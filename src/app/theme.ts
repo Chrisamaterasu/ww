@@ -1,0 +1,34 @@
+// Loads a theme folder. Nothing here knows what any theme looks like.
+import type { Labels } from '../core/words.ts';
+import { recall, save } from './state.ts';
+import { html, type Safe } from './html.ts';
+
+interface Theme { name: string; labels: Labels; stickers: { id: string; label: string }[]; browserColour: { light: string; dark: string } }
+export const theme = { id: '', base: '', name: '', labels: {} as Labels, stickers: [] as Theme['stickers'], all: [] as { id: string; name: string }[] };
+
+export async function loadTheme(id?: string): Promise<void> {
+  if (!theme.all.length) theme.all = await (await fetch('themes/themes.json')).json();
+  const wanted = id ?? recall<string>('theme') ?? '';
+  const pick = theme.all.find(t => t.id === wanted) ?? theme.all[0]!;
+  const base = `themes/${pick.id}/`;
+  const [info, symbols] = await Promise.all([
+    fetch(`${base}theme.json`).then(r => r.json() as Promise<Theme>), fetch(`${base}symbols.svg`).then(r => r.text()),
+    new Promise<void>(done => {
+      const sheet = document.querySelector<HTMLLinkElement>('#theme')!;
+      if (sheet.getAttribute('href') === `${base}theme.css`) return done();
+      sheet.onload = sheet.onerror = () => done();
+      sheet.href = `${base}theme.css`;
+    }),
+  ]);
+  document.querySelector('#symbols')!.innerHTML = symbols;
+  for (const mode of ['light', 'dark'] as const)
+    document.querySelector(`meta[name="theme-color"][media*="${mode}"]`)?.setAttribute('content', info.browserColour[mode]);
+  Object.assign(theme, { ...info, labels: info.labels ?? {}, id: pick.id, base });
+  if (id) save('theme', id);
+}
+
+export const icon = (id: string): Safe => html`<svg class="icon" aria-hidden="true"><use href="#${id}"/></svg>`;
+export const sticker = (id: string, spoken = false): Safe => {
+  const s = theme.stickers.find(x => x.id === id);
+  return s ? html`<img class="sticker" src="${theme.base}stickers/${id}.svg" alt="${spoken ? s.label : ''}" width="120" height="120" draggable="false">` : html``;
+};

@@ -1,0 +1,92 @@
+{
+  "points": {
+    "weekend-oncall": 4,
+    "ward": 3, "work": 3, "weekend-work": 3,
+    "oncall": 2, "clinic": 2,
+    "appointment": 1, "exercise": 1, "social": 1, "driving": 1, "kids": 1, "gaming": 1, "club": 1, "other": 1,
+    "recharge": 0, "leave": 0, "away": 0
+  },
+  "levels": { "light": 1, "busy": 3, "flat": 5 },
+  "levelWords": { "free": "Free", "light": "Light", "busy": "Busy", "flat": "Flat out", "leave": "Leave", "away": "Away" },
+  "overnightCountsAfter": "06:00",
+  "evening": {
+    "start": "18:00", "end": "22:00", "unknownFinishBlocksFrom": "15:00",
+    "allDayLeavesEveningOpen": ["work", "ward", "weekend-work", "clinic", "leave"]
+  },
+  "battery": {
+    "start": 80, "days": 7,
+    "change": { "free": 30, "light": 10, "busy": -10, "flat": -25 },
+    "ignore": ["gaming", "recharge"],
+    "charged": 70, "okay": 40, "tired": 15,
+    "words": { "charged": "charged", "okay": "okay", "tired": "tired", "very-tired": "very tired" }
+  },
+  "labels": {
+    "ward": { "title": "Hospital quest", "under": "Ward week" },
+    "oncall": { "title": "Phone glued to hand", "under": "On call" },
+    "weekend-oncall": { "title": "Phone glued to hand", "under": "Weekend on call" },
+    "weekend-work": { "title": "Weekend shift, send snacks", "under": "Working weekend" },
+    "clinic": { "title": "Clinic mode", "under": "Clinic" },
+    "work": { "title": "Work mode", "under": "Work day" },
+    "leave": { "title": "Holiday mode", "under": "Leave" },
+    "away": { "title": "Off adventuring", "under": "Away" },
+    "appointment": { "title": "Grown-up errand", "under": "Appointment" },
+    "exercise": { "title": "Earning the snacks", "under": "Exercise" },
+    "social": { "title": "Out and about", "under": "Social" },
+    "driving": { "title": "Family taxi", "under": "Driving family" },
+    "kids": { "title": "Small person logistics", "under": "Kids' activity" },
+    "gaming": { "title": "Gone questing", "under": "Gaming" },
+    "club": { "title": "Club night", "under": "Club" },
+    "recharge": { "title": "Recharging", "under": "Recharge" },
+    "other": { "title": "Something on", "under": "Plan" }
+  },
+  "add": {
+    "choices": [
+      { "type": "work", "label": "Work" },
+      { "type": "appointment", "label": "Appointment" },
+      { "type": "exercise", "label": "Exercise" },
+      { "type": "social", "label": "Social" },
+      { "type": "driving", "label": "Driving family" },
+      { "type": "kids", "label": "Kids' activity" },
+      { "type": "gaming", "label": "Gaming" },
+      { "type": "club", "label": "Club" },
+      { "type": "recharge", "label": "Recharge" },
+      { "type": "away", "label": "Away" },
+      { "type": "other", "label": "Something else" }
+    ],
+    "startsAllDay": ["work", "away", "leave", "ward", "oncall", "weekend-work", "weekend-oncall"],
+    "startTimes": {
+      "default": ["09:00", "12:00", "15:00", "18:00", "19:30"],
+      "clinic": ["08:30", "13:00", "14:00"],
+      "exercise": ["06:30", "09:00", "17:30", "18:30"],
+      "driving": ["08:00", "12:00", "15:15", "17:30"],
+      "kids": ["09:00", "10:30", "15:45", "17:00"],
+      "gaming": ["19:00", "20:00", "21:00"],
+      "recharge": ["10:00", "14:00", "19:00", "20:00"]
+    },
+    "noteLimit": 200, "titleLimit": 60
+  },
+  "feelings": {
+    "how": [
+      { "id": "great", "label": "Great", "says": "Great day", "sticker": "sunny" },
+      { "id": "good", "label": "Good", "says": "Good day", "sticker": "sunny-spells" },
+      { "id": "okay", "label": "Okay", "says": "Okay day", "sticker": "cloudy" },
+      { "id": "tough", "label": "Tough", "says": "Tough day", "sticker": "drizzle" }
+    ],
+    "needs": [
+      { "id": "space", "label": "Space", "says": "space" },
+      { "id": "quiet", "label": "Quiet", "says": "quiet" },
+      { "id": "company", "label": "Company", "says": "company" },
+      { "id": "chat", "label": "A chat", "says": "a chat" },
+      { "id": "hug", "label": "A hug", "says": "a hug" }
+    ],
+    "recharge": ["Gaming night", "Puzzle night", "Getting things done"],
+    "rechargeLimit": 40
+  },
+  "fun": { "phraseLimit": 60, "gifMaxMB": 3, "photoMaxPixels": 1280, "keepDays": 7 },
+  "guessType": {
+    "exercise": ["pilates", "gym", "yoga"],
+    "driving": ["mum", "drop-off", "drop off", "pick-up", "pick up"],
+    "kids": ["violin", "swimming"],
+    "appointment": ["doctor", "dentist", "appointment"]
+  }
+}

@@ -1,0 +1,129 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { Entry, EntryType, Level } from '../src/core/types.ts';
+import { batteryPercent, batteryWord, dayLevel, eveningOpen, guessBattery, guessType, nextCountdown } from '../src/core/week.ts';
+import { batteryText, dayWords, feelingText, labelsFor, timeText } from '../src/core/words.ts';
+
+const MON = '2026-06-15', SAT = '2026-06-20';
+let n = 0;
+const e = (type: EntryType, x: Partial<Entry> = {}): Entry => {
+  const startDate = x.startDate ?? MON;
+  return { id: `t${n++}`, type, owner: 'a', allDay: !x.start, startDate, endDate: startDate, ...x };
+};
+const level = (types: EntryType[], date = MON) => dayWords(dayLevel(types.map(t => e(t, { startDate: date })), 'a', date));
+
+test('busy levels from the brief', () => {
+  assert.equal(level(['clinic']), 'Light');
+  assert.equal(level(['ward', 'gaming']), 'Busy');
+  assert.equal(level(['ward', 'clinic']), 'Flat out');
+  assert.equal(level(['ward', 'oncall']), 'Flat out');
+  assert.equal(level(['weekend-oncall'], SAT), 'Busy');
+  assert.equal(level([]), 'Free');
+});
+
+test('on call entered on a Saturday scores as weekend on call', () => {
+  const day = [e('oncall', { startDate: SAT }), e('gaming', { startDate: SAT })];
+  assert.equal(dayLevel(day, 'a', SAT).level, 'flat');
+});
+
+test('recharge, leave and away add nothing; away wins; leave shows its level', () => {
+  assert.equal(level(['recharge']), 'Free');
+  assert.equal(level(['away', 'work']), 'Away');
+  assert.equal(level(['leave']), 'Leave, free');
+  assert.equal(level(['leave', 'appointment']), 'Leave, light');
+});
+
+test('an own level wins, and shared entries count for both', () => {
+  assert.deepEqual(dayLevel([e('ward')], 'a', MON, 'free'), { level: 'free', kind: 'normal', set: true });
+  const both = [e('social', { owner: 'both' })];
+  assert.equal(dayLevel(both, 'a', MON).level, 'light');
+  assert.equal(dayLevel(both, 'b', MON).level, 'light');
+  assert.equal(dayLevel([e('ward')], 'b', MON).level, 'free');
+});
+
+test('a ward week covers Monday to Friday only', () => {
+  const ward = [e('ward', { endDate: '2026-06-21' })];
+  assert.equal(dayLevel(ward, 'a', '2026-06-19').level, 'busy');
+  assert.equal(dayLevel(ward, 'a', '2026-06-20').level, 'free');
+  assert.equal(dayLevel(ward, 'a', '2026-06-21').level, 'free');
+});
+
+test('a late finish does not make tomorrow busy, a night shift does', () => {
+  const late = e('social', { start: '19:00', end: '01:00', endDate: '2026-06-16' });
+  const night = e('work', { start: '21:00', end: '07:30', endDate: '2026-06-16' });
+  assert.equal(dayLevel([late], 'a', '2026-06-16').level, 'free');
+  assert.equal(dayLevel([night], 'a', '2026-06-16').level, 'busy');
+});
+
+test('battery examples from the brief', () => {
+  const f = (free: number, x: Level, k: number) => batteryPercent([...Array(free).fill('free'), ...Array(k).fill(x)]);
+  assert.equal(f(2, 'busy', 5), 50);
+  assert.equal(f(3, 'flat', 4), 0);
+  assert.deepEqual([100, 70, 69, 40, 39, 15, 14, 0].map(batteryWord),
+    ['charged', 'charged', 'okay', 'okay', 'tired', 'tired', 'very-tired', 'very-tired']);
+});
+
+test('battery reads the seven days before today, ignores rest, and treats leave as free', () => {
+  const today = '2026-06-22'; // the week before is 15 to 21 June
+  const wards = [e('ward', { endDate: '2026-06-19' })];
+  assert.equal(guessBattery(wards, 'a', today), 90); // 80, five busy = 30, two free = 90
+  const games = [0, 1, 2, 3, 4].map(i => e('gaming', { startDate: `2026-06-${15 + i}` }));
+  assert.equal(guessBattery([...wards, ...games], 'a', today), 90);
+  const leave = [e('leave', { endDate: '2026-06-21' }), ...wards];
+  assert.equal(guessBattery(leave, 'a', today), 100);
+  assert.equal(guessBattery([e('ward', { startDate: today })], 'a', today), 100, 'today itself is not counted');
+});
+
+test('a guess always says probably and an answer never does', () => {
+  for (const word of ['charged', 'okay', 'tired', 'very-tired'] as const) {
+    assert.match(batteryText({ word, percent: 1, guess: true }), /^Probably /);
+    assert.doesNotMatch(batteryText({ word, percent: 1, guess: false }), /probably/i);
+  }
+});
+
+test('open evenings', () => {
+  assert.ok(eveningOpen([], MON));
+  assert.ok(eveningOpen([e('ward'), e('work', { owner: 'b' })], MON), 'a work day leaves the evening alone');
+  assert.ok(!eveningOpen([e('oncall')], MON), 'on call is never open');
+  assert.ok(!eveningOpen([e('weekend-oncall', { startDate: SAT })], SAT));
+  assert.ok(!eveningOpen([e('gaming', { start: '20:00' })], MON));
+  assert.ok(!eveningOpen([e('exercise', { owner: 'b', start: '17:30', end: '18:30' })], MON));
+  assert.ok(eveningOpen([e('exercise', { start: '17:00', end: '18:00' })], MON));
+  assert.ok(eveningOpen([e('clinic', { start: '13:15' })], MON));
+  assert.ok(!eveningOpen([e('driving', { start: '16:00' })], MON), 'no known finish, so not claimed as open');
+  assert.ok(!eveningOpen([e('away', { endDate: '2026-06-17' })], '2026-06-16'));
+});
+
+test('an unknown finish is never filled in', () => {
+  assert.equal(timeText(e('clinic', { start: '13:15' })), 'from 1:15 pm');
+  assert.equal(timeText(e('clinic', { start: '08:30', end: '12:00' })), '8:30 am to 12 pm');
+});
+
+test('labels: fun title, plain meaning, theme override, own words', () => {
+  assert.deepEqual(labelsFor(e('ward', { site: 'Northside' })), { title: 'Hospital quest', under: 'Ward week, Northside' });
+  assert.equal(labelsFor(e('ward'), { ward: { title: 'All hands' } }).title, 'All hands');
+  assert.deepEqual(labelsFor(e('appointment', { title: 'Dentist' })), { title: 'Dentist', under: 'Appointment' });
+  assert.deepEqual(labelsFor(e('appointment', { brief: true })), { title: 'Appointment', under: '' });
+});
+
+test('feelings read as a sentence', () => {
+  assert.equal(feelingText({ how: 'tough', needs: ['space'], imOkay: true }), "Tough day, need space, I'm okay");
+  assert.equal(feelingText({ needs: ['hug', 'quiet'] }), 'Need quiet and a hug');
+  assert.equal(feelingText(null), '');
+});
+
+test('countdown uses the nearest shared plan that is looked forward to', () => {
+  const list = [
+    e('social', { owner: 'both', forward: true, startDate: '2026-07-01', title: 'Later' }),
+    e('social', { owner: 'both', forward: true, startDate: '2026-06-18', title: 'Sooner' }),
+    e('social', { owner: 'both', startDate: '2026-06-16' }), e('social', { forward: true, startDate: '2026-06-16' }),
+    e('social', { owner: 'both', forward: true, startDate: '2026-06-01', title: 'Past' }),
+  ];
+  assert.equal(nextCountdown(list, MON)?.title, 'Sooner');
+  assert.equal(nextCountdown([], MON), null);
+});
+
+test('types guessed from titles', () => {
+  const g = Object.fromEntries(['Pilates', 'Gym with Jo', 'Drop-off', 'Pick up Mum', 'Violin', 'Dentist', 'Doctors', 'Book club', 'Gymnastics show', 'Mumbai call'].map(t => [t, guessType(t)]));
+  assert.deepEqual(g, { Pilates: 'exercise', 'Gym with Jo': 'exercise', 'Drop-off': 'driving', 'Pick up Mum': 'driving', Violin: 'kids', Dentist: 'appointment', Doctors: 'appointment', 'Book club': 'other', 'Gymnastics show': 'other', 'Mumbai call': 'other' });
+});

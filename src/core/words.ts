@@ -1,0 +1,52 @@
+// Turning entries and feelings into words. A theme may override the labels.
+import settings from '../settings.json' with { type: 'json' };
+import type { BatteryView, DayLevel, Entry, EntryType, Feeling } from './types.ts';
+import { isWeekend, sayTime } from './dates.ts';
+
+export type Labels = Partial<Record<EntryType, { title?: string; under?: string }>>;
+
+export function labelsFor(e: Entry, theme: Labels = {}, date = e.startDate): { title: string; under: string } {
+  const type = e.type === 'oncall' && isWeekend(date) ? 'weekend-oncall' : e.type;
+  const base = settings.labels[type], over = theme[type];
+  const plain = over?.under ?? base.under;
+  // An entry in someone's own words keeps them; the plain meaning goes underneath.
+  const title = e.title || (e.brief ? plain : over?.title ?? base.title);
+  const under = [e.brief ? '' : plain, e.site].filter(Boolean).join(', ');
+  return { title, under };
+}
+
+/** Only ever states times that are known. */
+export function timeText(e: Entry, date = e.startDate): string {
+  if (e.allDay || !e.start) return e.type === 'other' || e.type === 'social' ? 'All day' : '';
+  const overnight = e.endDate > e.startDate;
+  if (overnight && date > e.startDate) return e.end && date === e.endDate ? `until ${sayTime(e.end)}` : 'continues';
+  if (!e.end) return `from ${sayTime(e.start)}`;
+  return `${sayTime(e.start)} to ${sayTime(e.end)}${overnight ? ' next day' : ''}`;
+}
+
+const list = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
+
+export function feelingText(f: Feeling | null): string {
+  if (!f) return '';
+  const how = settings.feelings.how.find(h => h.id === f.how)?.says;
+  const needs = settings.feelings.needs.filter(n => f.needs?.includes(n.id as never)).map(n => n.says);
+  const bits = [how, needs.length ? `need ${list(needs)}` : '', f.imOkay ? "I'm okay" : ''].filter(Boolean) as string[];
+  const text = bits.join(', ');
+  return text && text[0]!.toUpperCase() + text.slice(1);
+}
+
+export const feelingSticker = (f: Feeling | null) => settings.feelings.how.find(h => h.id === f?.how)?.sticker;
+
+export function batteryText(b: BatteryView): string {
+  const word = settings.battery.words[b.word];
+  return b.guess ? `Probably ${word}` : word[0]!.toUpperCase() + word.slice(1);
+}
+
+export function dayWord(d: DayLevel): string {
+  return d.kind === 'normal' ? settings.levelWords[d.level] : settings.levelWords[d.kind];
+}
+
+/** "Leave, busy" when there is still something on; plain "Leave" when there is not. */
+export function dayWords(d: DayLevel): string {
+  return d.kind === 'leave' ? `Leave, ${settings.levelWords[d.level].toLowerCase()}` : dayWord(d);
+}

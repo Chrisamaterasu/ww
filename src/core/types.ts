@@ -1,0 +1,114 @@
+// The shared vocabulary of the app: what an entry is, and what the phone and back end say to each other.
+export type PersonId = 'a' | 'b';
+export type Owner = PersonId | 'both';
+export type EntryType =
+  | 'weekend-oncall' | 'ward' | 'work' | 'weekend-work' | 'oncall' | 'clinic'
+  | 'appointment' | 'exercise' | 'social' | 'driving' | 'kids' | 'gaming' | 'club' | 'other'
+  | 'recharge' | 'leave' | 'away';
+export type Level = 'free' | 'light' | 'busy' | 'flat';
+export type DayKind = 'normal' | 'leave' | 'away';
+
+/** Dates are Melbourne calendar days ("2026-12-26"); times are Melbourne clock times ("18:30"). */
+export interface Entry {
+  id: string;
+  type: EntryType;
+  owner: Owner;
+  title?: string;
+  site?: string;
+  allDay: boolean;
+  startDate: string;
+  endDate: string;
+  start?: string;
+  /** Missing means the finish time is not known. It is never filled in. */
+  end?: string;
+  note?: string;
+  forward?: boolean;
+  repeats?: boolean;
+  /** Came straight from the calendar with no owner set. */
+  untagged?: boolean;
+  /** Read-only, from someone's own calendar. */
+  outside?: boolean;
+  /** Only ever sent to the person who hid it. */
+  hidden?: boolean;
+  /** Details were withheld by its owner. */
+  brief?: boolean;
+}
+
+export type EntryDraft = Pick<Entry,
+  'type' | 'owner' | 'title' | 'allDay' | 'startDate' | 'endDate' | 'start' | 'end' | 'note' | 'forward' | 'repeats'>;
+
+export interface DayLevel { level: Level; kind: DayKind; set?: boolean }
+
+export type How = 'great' | 'good' | 'okay' | 'tough';
+export type Need = 'space' | 'quiet' | 'company' | 'chat' | 'hug';
+export interface Feeling { how?: How; needs?: Need[]; imOkay?: boolean; recharge?: string }
+
+export type BatteryWord = 'charged' | 'okay' | 'tired' | 'very-tired';
+export type BatteryMode = 'auto' | 'manual' | 'hidden';
+export interface BatteryView { word: BatteryWord; percent: number; guess: boolean }
+
+export interface FunView { sticker?: string; phrase?: string; picture?: string }
+export interface PictureInfo { id: string; owner: PersonId; date: string; keep: boolean }
+export interface Prefs { battery: BatteryMode; briefAppointments: boolean }
+
+export interface PersonInfo { name: string; workKinds?: EntryType[]; order?: EntryType[] }
+
+export interface Snapshot {
+  v: 1;
+  me: PersonId;
+  today: string;
+  people: Record<PersonId, PersonInfo>;
+  entries: Entry[];
+  days: Record<PersonId, Record<string, DayLevel>>;
+  open: string[];
+  countdown: { id: string; title: string; date: string } | null;
+  feelings: Record<PersonId, Feeling | null>;
+  battery: Record<PersonId, BatteryView | null>;
+  fun: Record<PersonId, FunView | null>;
+  pictures: PictureInfo[];
+  keen: { mine: boolean; match: boolean };
+  prefs: Prefs;
+  planner: boolean;
+}
+
+export interface Suggestion {
+  id: string; type: EntryType; site?: string; startDate: string; endDate: string; start?: string; end?: string;
+}
+
+export interface WidgetData {
+  v: 1; name: string; today: string; level: string; kind: DayKind | Level; feeling?: string; sticker?: string; line: string;
+}
+
+export type Request =
+  | { action: 'state' }
+  | { action: 'add'; entry: EntryDraft }
+  | { action: 'edit'; entryId: string; entry: EntryDraft; scope?: 'one' | 'all' }
+  | { action: 'delete'; entryId: string; scope?: 'one' | 'all' }
+  | { action: 'undo'; token: string }
+  | { action: 'owner'; entryId: string; owner: Owner }
+  | { action: 'hide'; entryId: string; hidden: boolean }
+  | { action: 'level'; date: string; level: Level | null }
+  | { action: 'feeling'; feeling: Feeling | null }
+  | { action: 'battery'; word: BatteryWord | null }
+  | { action: 'prefs'; prefs: Partial<Prefs> }
+  | { action: 'keen'; keen: boolean }
+  | { action: 'fun'; fun: { sticker?: string; phrase?: string; upload?: string } | null }
+  | { action: 'keep'; pictureId: string; keep: boolean }
+  | { action: 'picture'; pictureId: string }
+  | { action: 'suggestions' }
+  | { action: 'approve'; items: { id: string; title?: string; note?: string }[] }
+  | { action: 'dismiss'; ids: string[] }
+  | { action: 'widget' };
+
+export type Failure = 'key' | 'refused' | 'invalid' | 'gone' | 'busy' | 'offline' | 'too-big' | 'not-image';
+export interface Reply {
+  ok: boolean;
+  error?: Failure;
+  state?: Snapshot;
+  undo?: string;
+  picture?: string;
+  suggestions?: Suggestion[];
+  notRecognised?: number;
+  needsChecking?: number;
+  widget?: WidgetData;
+}

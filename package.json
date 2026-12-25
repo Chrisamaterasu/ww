@@ -1,0 +1,19 @@
+{
+  "name": "ww",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A small shared home-screen app for two people.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "art": "node art/storybook-stickers.mjs && node art/storybook-scene.mjs && node art/render-png.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2"
+  }
+}

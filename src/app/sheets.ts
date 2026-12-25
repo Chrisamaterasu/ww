@@ -1,0 +1,152 @@
+// Everything that slides up from the bottom.
+import settings from '../settings.json' with { type: 'json' };
+import type { BatteryMode, BatteryWord, DayLevel, Entry, Feeling, Level, PersonId, Snapshot, Suggestion } from '../core/types.ts';
+import { dayName, longDate, relativeDate, shortDate } from '../core/dates.ts';
+import { batteryText, feelingText, labelsFor, timeText } from '../core/words.ts';
+import { covers } from '../core/week.ts';
+import { battery, choice, entryRow, levelChip, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
+import { html, type Safe } from './html.ts';
+import { icon, sticker, theme } from './theme.ts';
+import { app, recall } from './state.ts';
+import { demo } from './no-demo.ts';
+
+export interface Sheet { title: string; body: Safe; foot?: Safe }
+export const isMine = (s: Snapshot, e: Entry) => !e.outside && (e.owner === s.me || e.owner === 'both');
+
+export function daySheet(s: Snapshot, date: string): Sheet {
+  const you = other(s.me), list = onDay(s, date), mine = s.days[s.me][date];
+  const f = date === s.today ? s.feelings[you] : null, power = date === s.today ? s.battery[you] : null;
+  const row = (who: PersonId, l?: DayLevel) => l && html`<div class="day-person" data-who="${who}"><b>${who === s.me ? 'You' : s.people[who].name}</b>${levelChip(l, true)}${who === you && power && battery(power)}</div>`;
+  return {
+    title: relativeDate(date, s.today),
+    body: html`${(date === s.today || relativeDate(date, s.today) === 'Tomorrow') && html`<p class="sub">${longDate(date)}</p>`}
+      ${f && feelingText(f) && html`<p class="said"><span>${s.people[you].name}</span>${feelingText(f)}</p>`}
+      ${f?.recharge && html`<p class="chip recharge">${icon('type-recharge')}${f.recharge}</p>`}
+      <div class="day-people">${row(you, s.days[you][date])}${row(s.me, mine)}</div>
+      ${list.length ? html`<ul class="entries">${list.map(e => entryRow(s, e, date))}</ul>` : html`<p class="nothing">${mine ? html`${icon('level-free')}Nothing on.` : 'This day is not saved on this phone. It will show once you are back online.'}</p>`}
+      ${s.open.includes(date) && html`<p class="open-line">${icon('ui-moon')}Evening: open</p>`}
+      ${mine && html`<h3>Your day feels</h3><div class="choices">${choice('level', `${date}|`, 'Automatic', !mine.set)}${(['free', 'light', 'busy', 'flat'] as Level[]).map(l => choice('level', `${date}|${l}`, settings.levelWords[l], !!mine.set && mine.level === l))}</div>`}`,
+    foot: html`<button class="main-button" data-do="add" data-v="${date}">${icon('ui-plus')}Add to ${date === s.today ? 'today' : dayName(date)}</button>`,
+  };
+}
+
+export function entrySheet(s: Snapshot, id: string, date: string): Sheet {
+  const e = s.entries.find(x => x.id === id);
+  if (!e) {
+    const c = s.countdown;
+    if (c?.id === id) return { title: c.title, body: html`<p class="sub">${longDate(c.date)}</p><p class="nothing">This one is further off than the plans kept on this phone.</p>` };
+    return { title: 'Plan', body: html`<p class="nothing">That plan isn't there any more.</p>` };
+  }
+  const { title, under } = labelsFor(e, theme.labels, date), when = timeText(e, date), more = e.repeats ? '|ask' : '';
+  const span = e.endDate > e.startDate && e.allDay ? `${shortDate(e.startDate)} to ${shortDate(e.endDate)}` : longDate(covers(e, date) ? date : e.startDate);
+  return {
+    title,
+    body: html`<div class="entry-head">${typeIcon(e, date)}<div>${under && html`<p class="under">${under}</p>`}<p>${span}${when && html`<br>${when}`}</p>
+        <p class="marks-line">${ownerTag(s, e.owner)}${e.repeats && html`<span class="chip">${icon('ui-repeat')}Every week</span>`}${e.forward && html`<span class="chip glow">${icon('ui-star')}Looking forward to this</span>`}</p></div></div>
+      ${e.note && html`<p class="note">${e.note}</p>`}
+      ${e.untagged && html`<h3>Whose is this?</h3><div class="choices">${choice('owner', `${id}|${s.me}`, 'Mine', false)}${choice('owner', `${id}|${other(s.me)}`, s.people[other(s.me)].name, false)}${choice('owner', `${id}|both`, 'Both', false)}</div>`}
+      ${e.owner === s.me && toggle('hide', `${id}|${e.hidden ? '' : '1'}`, 'Hide this entry', !!e.hidden, `Only you will see it. It won't count towards how busy you look.`)}
+      ${e.outside && html`<p class="hint">From ${e.owner === s.me ? 'your' : `${s.people[other(s.me)].name}'s`} own calendar, so it can only be changed there.</p>`}
+      ${!e.outside && !isMine(s, e) && html`<p class="hint">Only ${s.people[other(s.me)].name} can change this one.</p>`}`,
+    ...(isMine(s, e) && { foot: html`<button class="plain-button" data-do="delete" data-v="${id}${more}">${icon('ui-trash')}Delete</button><button class="main-button" data-do="edit" data-v="${id}">${icon('ui-pencil')}Change</button>` }),
+  };
+}
+
+export function deleteSheet(id: string): Sheet {
+  return { title: 'This one repeats', body: html`<p class="sub">Which would you like to delete?</p>`,
+    foot: html`<button class="plain-button" data-do="delete" data-v="${id}|all">All of them</button><button class="main-button" data-do="delete" data-v="${id}|one">Just this one</button>` };
+}
+
+export function meSheet(s: Snapshot): Sheet {
+  const f: Feeling = s.feelings[s.me] ?? {}, b = s.battery[s.me], mode = s.prefs.battery, fs = settings.feelings;
+  const custom = !!f.recharge && !fs.recharge.includes(f.recharge);
+  const writing = app.forms.rechargeOpen === '1';
+  return {
+    title: 'How are you going?',
+    body: html`<p class="sub">All optional. Clears at midnight.</p>
+      <h3>How's today?</h3>
+      <div class="faces">${fs.how.map(h => choice('how', h.id, html`${sticker(h.sticker)}<span>${h.label}</span>`, f.how === h.id, 'face'))}</div>
+      <h3>What I need</h3>
+      <div class="choices">${fs.needs.map(n => choice('need', n.id, n.label, !!f.needs?.includes(n.id as never)))}${choice('im-okay', '', "I'm okay", !!f.imOkay, 'okay')}</div>
+      <h3>Recharging with</h3>
+      <div class="choices">${fs.recharge.map(r => choice('recharge', r, r, f.recharge === r))}${choice('recharge-own', '', custom ? f.recharge! : 'My own words', custom || writing)}</div>
+      ${writing && html`<div class="inline-form"><input id="own-recharge" name="recharge" maxlength="${fs.rechargeLimit}" placeholder="Long bath, loud music" aria-label="Recharging with, in your own words" value="${app.forms.recharge ?? ''}" enterkeyhint="done"><button class="small-button" data-do="recharge-save">Save</button></div>`}
+      <h3>Tiredness battery</h3>
+      ${mode !== 'hidden' && b?.guess && html`<p class="guess">${battery(b)}<small>A guess from your last seven days. Tap to correct it.</small></p>`}
+      ${mode !== 'hidden' && html`<div class="choices">${(['charged', 'okay', 'tired', 'very-tired'] as BatteryWord[]).map(w => choice('battery', w, batteryText({ word: w, percent: 0, guess: false }), !!b && !b.guess && b.word === w))}</div>`}
+      <div class="segments" role="group" aria-label="Battery shows">${([['auto', 'Automatic'], ['manual', 'Only if I set it'], ['hidden', 'Hidden']] as [BatteryMode, string][]).map(([m, l]) => choice('battery-mode', m, l, mode === m, 'segment'))}</div>
+      <h3>Tonight</h3>
+      ${s.keen.match ? html`<p class="both-keen">${icon('ui-star')}You're both keen tonight!</p>`
+        : toggle('keen', s.keen.mine ? '' : '1', 'Keen for something tonight', s.keen.mine, `Stays private. It only shows if ${s.people[other(s.me)].name} taps it too.`)}
+      <h3>Your day</h3>
+      <button class="link-row" data-do="day" data-v="${s.today}"><span>See today's plans</span>${icon('ui-right')}</button>`,
+    foot: html`${s.feelings[s.me] && html`<button class="plain-button" data-do="clear-feeling">Clear</button>`}<button class="main-button" data-do="close">Done</button>`,
+  };
+}
+
+export const funDraft: { sticker?: string; upload?: string; problem?: string; working?: boolean } = {};
+export function funSheet(s: Snapshot): Sheet {
+  const limit = settings.fun.phraseLimit, text = app.forms.phrase ?? '';
+  return {
+    title: 'How was your day?',
+    body: html`<div class="stickers">${theme.stickers.map(x => choice('pick-sticker', x.id, html`${sticker(x.id)}<span>${x.label}</span>`, funDraft.sticker === x.id && !funDraft.upload, 'pick'))}</div>
+      <label class="field"><span>A word or a few</span><input name="phrase" maxlength="${limit}" value="${text}" placeholder="Survived. Need noodles." enterkeyhint="done" autocomplete="off"></label>
+      <label class="file-button">${icon('ui-picture')}<span>${funDraft.upload ? 'Choose a different picture' : 'Add a picture or GIF'}</span><input type="file" accept="image/*" data-file="fun"></label>
+      ${funDraft.working && html`<p class="hint">Getting it ready...</p>`}
+      ${funDraft.problem && html`<p class="problem" role="alert">${funDraft.problem}</p>`}
+      ${funDraft.upload && html`<div class="preview"><img src="${funDraft.upload}" alt="Your picture"></div>`}
+      ${s.pictures.length > 0 && html`<h3>Recent pictures</h3><p class="hint">These go after ${settings.fun.keepDays} days unless you keep them.</p>
+        <div class="gallery" data-scroll="gallery">${s.pictures.map(p => html`<figure data-who="${p.owner}"><span class="picture" data-picture="${p.id}"></span><figcaption>${p.owner === s.me ? 'You' : s.people[p.owner].name}, ${shortDate(p.date)}</figcaption>${choice('keep', `${p.id}|${p.keep ? '' : '1'}`, p.keep ? 'Kept' : 'Keep', p.keep)}</figure>`)}</div>`}`,
+    foot: html`${s.fun[s.me] && html`<button class="plain-button" data-do="fun-clear">Take it down</button>`}<button class="main-button" data-do="fun-save">Put it up</button>`,
+  };
+}
+
+export const planner: { items: Suggestion[] | null; notRecognised: number; needsChecking: number; open: string; problem?: boolean } = { items: null, notRecognised: 0, needsChecking: 0, open: '' };
+export function plannerSheet(): Sheet {
+  const line = (n: number, one: string, many: string) => n > 0 && html`<span>${n} ${n === 1 ? one : many}</span>`;
+  return {
+    title: 'From your planner',
+    body: planner.problem ? html`<p class="nothing">Couldn't reach the planner. Try again in a bit.</p>` : !planner.items ? html`<p class="nothing">Having a look...</p>` : html`
+      <p class="sub">Nothing goes in the calendar until you say so.</p>
+      ${planner.items.length ? html`<ul class="entries">${planner.items.map(x => {
+        const e: Entry = { ...x, owner: 'a', allDay: !x.start }, { title, under } = labelsFor(e, theme.labels), when = timeText(e);
+        const open = planner.open === x.id;
+        return html`<li class="suggestion"><div class="suggestion-head">${typeIcon(e)}<span class="entry-text"><b>${title}</b><span class="under">${under}</span><span class="when">${x.endDate > x.startDate ? `${shortDate(x.startDate)} to ${shortDate(x.endDate)}` : shortDate(x.startDate)}${when && `, ${when}`}</span></span></div>
+          ${open && html`<label class="field"><span>In your own words (optional)</span><input name="title-${x.id}" maxlength="${settings.add.titleLimit}" value="${app.forms[`title-${x.id}`] ?? ''}"></label><label class="field"><span>Note (optional)</span><input name="note-${x.id}" maxlength="${settings.add.noteLimit}" value="${app.forms[`note-${x.id}`] ?? ''}"></label>`}
+          <div class="suggestion-foot"><button class="small-button quiet" data-do="dismiss" data-v="${x.id}">Skip</button>${!open && html`<button class="small-button quiet" data-do="plan-words" data-v="${x.id}">Edit</button>`}<button class="small-button" data-do="approve" data-v="${x.id}">Add it</button></div></li>`;
+      })}</ul>` : html`<p class="nothing">${icon('ui-check')}All caught up.</p>`}
+      <p class="hint counts">${line(planner.notRecognised, 'line not recognised', 'lines not recognised')}${line(planner.needsChecking, 'needs checking', 'need checking')}</p>`,
+    ...(planner.items && planner.items.length > 1 && { foot: html`<button class="main-button" data-do="approve" data-v="*">Add all ${planner.items.length}</button>` }),
+  };
+}
+
+export function settingsSheet(s: Snapshot): Sheet {
+  return {
+    title: 'Settings',
+    body: html`
+      ${s.planner && html`<button class="link-row" data-do="planner">${icon('ui-list')}<span>Suggestions from your planner</span>${icon('ui-right')}</button>`}
+      <h3>Look</h3>
+      <div class="choices">${theme.all.map(t => choice('theme', t.id, t.name, theme.id === t.id))}</div>
+      <p class="hint">Light or dark follows your phone.</p>
+      <h3>Private bits</h3>
+      ${toggle('brief', s.prefs.briefAppointments ? '' : '1', 'Show my appointments without details', s.prefs.briefAppointments, `${s.people[other(s.me)].name} sees "Appointment" and the time, nothing else.`)}
+      <p class="hint">To keep a single plan to yourself, open it and choose "Hide this entry".</p>
+      ${demo.settings()}
+      <h3>This phone</h3>
+      <button class="link-row" data-do="unpair">${icon('ui-close')}<span>Unpair this phone</span></button>`,
+  };
+}
+
+export function welcomeSheet(s: Snapshot): Sheet {
+  return {
+    title: `Hello, ${s.people[s.me].name}`,
+    body: html`<div class="welcome">${sticker(theme.stickers[0]?.id ?? '')}</div>
+      <p>This is a small shared place for the two of you: what's on, how you're both going, and what's coming up. Everything in it is optional.</p>
+      <p>Two things worth knowing:</p>
+      <ul class="tips"><li>${icon('ui-hidden')}<span>Any plan of yours can be hidden. Open it and choose <b>Hide this entry</b>.</span></li>
+      <li>${icon('type-appointment')}<span>You can show appointments <b>without details</b>. The switch is just below, and in Settings.</span></li></ul>
+      ${toggle('brief', s.prefs.briefAppointments ? '' : '1', 'Show my appointments without details', s.prefs.briefAppointments)}`,
+    foot: html`<button class="main-button" data-do="welcomed">Got it</button>`,
+  };
+}
+export const needsWelcome = () => recall<boolean>('welcomed') !== true;

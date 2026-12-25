@@ -1,0 +1,278 @@
+// Starts the app and connects every tap to what it does.
+import type { Failure, Feeling, How, Level, Need, Owner, Reply, Request, Snapshot, EntryType } from '../core/types.ts';
+import { agoText, isDate, isTime } from '../core/dates.ts';
+import settings from '../settings.json' with { type: 'json' };
+import { readPairingCode, type Link } from './api.ts';
+import { app, current, pair, save, send } from './state.ts';
+import { html, paint, type Safe } from './html.ts';
+import { icon, loadTheme } from './theme.ts';
+import { closeSheet, goTo, onMove, openSheet, place, startAtHome } from './nav.ts';
+import { home, plans, WEEKS } from './home.ts';
+import { entryRow, onDay } from './bits.ts';
+import * as sheets from './sheets.ts';
+import * as add from './add.ts';
+import { prepare, still } from './image.ts';
+import { demo } from './no-demo.ts';
+
+const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!;
+const root = $('#app'), dialog = $<HTMLDialogElement>('#sheet'), sheetRoot = $('#sheet-root'), toastBox = $('#toast');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+// ---- drawing
+
+function pairing(problem = ''): Safe {
+  return html`<main class="pairing scene"><div class="panel">
+    <h1>WW</h1><p>Paste your pairing code to open the app on this phone.</p>
+    <label class="field"><span>Pairing code</span><textarea name="code" rows="3" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="WW1..."></textarea></label>
+    ${problem && html`<p class="problem" role="alert">${problem}</p>`}
+    <button class="main-button" data-do="pair">Open</button>${demo.pairing()}</div></main>`;
+}
+
+function draw(): void {
+  const s = current(), at = place();
+  if (!app.link) { paint(root, pairing()); if (dialog.open) dialog.close(); document.body.append(toastBox); return; }
+  if (!s) { paint(root, html`<main class="waiting scene"><p>${app.offline ? "Can't reach it just now. Try again in a moment." : 'Opening...'}</p>${app.offline && html`<button class="small-button" data-do="refresh">Try again</button>`}</main>`); return; }
+  paint(root, html`${at.view === 'home' ? home(s) : plans(s, entryRow, onDay)}
+    <nav class="bar" aria-label="Main"><button data-do="go" data-v="home" aria-current="${at.view === 'home' ? 'page' : 'false'}">${icon('ui-home')}<span>Home</span></button>
+      <button class="add" data-do="add" data-v="${s.today}" aria-label="Add a plan">${icon('ui-plus')}</button>
+      <button data-do="go" data-v="plans" aria-current="${at.view === 'plans' ? 'page' : 'false'}">${icon('ui-list')}<span>Plans</span></button></nav>`);
+  drawSheet(s);
+  ago(); weekName(); pictures();
+}
+
+function sheetFor(s: Snapshot): sheets.Sheet | null {
+  const { sheet, p = {} } = place();
+  switch (sheet) {
+    case 'day': return sheets.daySheet(s, p.date!);
+    case 'entry': return sheets.entrySheet(s, p.id!, p.date!);
+    case 'delete': return sheets.deleteSheet(p.id!);
+    case 'me': return sheets.meSheet(s);
+    case 'fun': return sheets.funSheet(s);
+    case 'add': return add.addSheet(s);
+    case 'settings': return sheets.settingsSheet(s);
+    case 'planner': return s.planner ? sheets.plannerSheet() : null;
+    case 'welcome': return sheets.welcomeSheet(s);
+    default: return null;
+  }
+}
+
+let shown = '';
+function drawSheet(s: Snapshot): void {
+  const it = sheetFor(s), name = JSON.stringify([place().sheet, place().p]);
+  if (!it) { if (dialog.open) dialog.close(); if (dialog.contains(toastBox)) document.body.append(toastBox); shown = ''; return; }
+  paint(sheetRoot, html`<div class="sheet-in"><div class="sheet-top"><h2 id="sheet-title" tabindex="-1">${it.title}</h2><button class="round" data-do="close" aria-label="Close">${icon('ui-close')}</button></div>
+    <div class="sheet-body" data-scroll="sheet">${it.body}</div>${it.foot && html`<div class="sheet-foot">${it.foot}</div>`}</div>`);
+  if (!dialog.open) dialog.showModal();
+  if (name !== shown) { $('.sheet-body').scrollTop = 0; $('#sheet-title').focus({ preventScroll: true }); }
+  shown = name;
+}
+
+function ago(): void {
+  const e = document.querySelector('#ago');
+  if (e && app.last) e.textContent = app.offline ? `Offline. Saved ${agoText(app.last.at, Date.now())}` : `Updated ${agoText(app.last.at, Date.now())}`;
+}
+
+function weekName(): void {
+  const box = document.querySelector<HTMLElement>('.weeks'); if (!box) return;
+  const i = Math.round(box.scrollLeft / box.clientWidth), page = box.children[i] as HTMLElement | undefined;
+  if (page) $('#week-title').textContent = page.dataset.title!;
+  const [back, on] = document.querySelectorAll<HTMLButtonElement>('.pager button');
+  back!.disabled = i <= 0; on!.disabled = i >= WEEKS - 1;
+}
+
+const seen = new Map<string, string>();
+async function pictures(): Promise<void> {
+  for (const box of document.querySelectorAll<HTMLElement>('[data-picture]')) {
+    const id = box.dataset.picture!;
+    if (box.firstChild) continue;
+    if (!seen.has(id)) {
+      seen.set(id, '');
+      const r = await send({ action: 'picture', pictureId: id });
+      if (r.picture) seen.set(id, calm.matches && r.picture.startsWith('data:image/gif') ? await still(r.picture) : r.picture); else { seen.delete(id); continue; }
+    }
+    const data = seen.get(id);
+    if (!data) continue;
+    for (const b of document.querySelectorAll<HTMLElement>(`[data-picture="${CSS.escape(id)}"]`))
+      if (!b.firstChild) { const i = new Image(); i.src = data; i.alt = 'Shared picture'; b.append(i); }
+  }
+}
+
+let toastTimer = 0;
+function toast(text: string, undo?: string): void {
+  clearTimeout(toastTimer);
+  // Sits inside the open sheet when there is one, since nothing outside it can be tapped.
+  (dialog.open ? dialog : document.body).append(toastBox);
+  toastBox.innerHTML = html`<span>${text}</span>${undo && html`<button data-do="undo" data-v="${undo}">Undo</button>`}`.text;
+  toastBox.classList.add('up');
+  toastTimer = window.setTimeout(() => toastBox.classList.remove('up'), undo ? 9000 : 3200);
+}
+
+// ---- doing
+
+const PROBLEMS: Record<Failure, string> = {
+  offline: "Couldn't save. You look offline.", busy: 'Busy for a second. Try that again.', refused: "That one isn't yours to change.",
+  gone: "That isn't there any more.", invalid: "Something didn't look right there.", key: 'This phone needs pairing again.',
+  'too-big': 'That picture is a bit big.', 'not-image': "That file doesn't look like a picture.",
+};
+async function act(request: Request, said = ''): Promise<Reply> {
+  const r = await send(request);
+  if (r.error === 'key') { pair(null); toast(PROBLEMS.key); } else if (!r.ok) toast(PROBLEMS[r.error ?? 'busy']); else if (said) toast(said, r.undo);
+  draw();
+  return r;
+}
+let refreshing = false;
+async function refresh(): Promise<void> {
+  if (!app.link || refreshing) return;
+  refreshing = true; root.classList.add('loading');
+  const r = await send({ action: 'state' });
+  refreshing = false; root.classList.remove('loading');
+  if (r.error === 'key') pair(null);
+  draw();
+}
+
+const feeling = (change: (f: Feeling) => void) => {
+  const f: Feeling = structuredClone(current()?.feelings[current()!.me] ?? {});
+  change(f);
+  return act({ action: 'feeling', feeling: f });
+};
+async function connect(link: Link): Promise<void> {
+  pair(link); draw();
+  const r = await send({ action: 'state' });
+  if (!r.ok) { pair(null); paint(root, pairing(r.error === 'key' ? "That code wasn't accepted. Check you copied all of it." : "Couldn't reach it. Check the connection and try again.")); return; }
+  startAtHome(); draw();
+  if (sheets.needsWelcome()) openSheet('welcome');
+}
+
+const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
+  pair: () => { const l = readPairingCode(app.forms.code ?? ''); if (l) return connect(l); paint(root, pairing("That doesn't look like a whole pairing code. It starts with WW1.")); },
+  unpair: () => { if (confirm('Unpair this phone? You will need your pairing code to come back.')) { closeSheet(); pair(null); setTimeout(draw, 50); } },
+  // Used only by the made-up-data demo, which offers its codes as buttons.
+  'pair-with': v => { const l = readPairingCode(v); if (l) return connect(l); },
+  refresh, close: closeSheet, go: v => goTo(v as 'home' | 'plans'),
+  welcomed: () => { save('welcomed', true); closeSheet(); },
+  settings: () => openSheet('settings'), me: () => openSheet('me'),
+  day: v => openSheet('day', { date: v }),
+  entry: v => { const [id, date] = v.split('|'); openSheet('entry', { id: id!, date: date! }); },
+  week: v => { const b = $('.weeks'); b.scrollBy({ left: +v * b.clientWidth, behavior: calm.matches ? 'instant' : 'smooth' }); },
+  theme: async v => { await loadTheme(v); draw(); },
+
+  how: v => feeling(f => { if (f.how === v) delete f.how; else f.how = v as How; }),
+  need: v => feeling(f => { const n = v as Need; f.needs = f.needs?.includes(n) ? f.needs.filter(x => x !== n) : [...(f.needs ?? []), n]; }),
+  'im-okay': () => feeling(f => { f.imOkay = !f.imOkay; }),
+  recharge: v => { delete app.forms.rechargeOpen; return feeling(f => { if (f.recharge === v) delete f.recharge; else f.recharge = v; }); },
+  'recharge-own': () => {
+    const now = current()?.feelings[current()!.me]?.recharge;
+    app.forms.recharge = now && !settings.feelings.recharge.includes(now) ? now : '';
+    app.forms.rechargeOpen = app.forms.rechargeOpen ? '' : '1'; draw(); document.querySelector<HTMLElement>('#own-recharge')?.focus();
+  },
+  'recharge-save': () => { delete app.forms.rechargeOpen; const text = app.forms.recharge?.trim(); return feeling(f => { if (text) f.recharge = text; else delete f.recharge; }); },
+  'clear-feeling': () => act({ action: 'feeling', feeling: null }),
+  battery: (v, el) => act({ action: 'battery', word: el.getAttribute('aria-pressed') === 'true' ? null : v as never }),
+  'battery-mode': v => act({ action: 'prefs', prefs: { battery: v as never } }),
+  keen: v => act({ action: 'keen', keen: !!v }),
+  brief: v => act({ action: 'prefs', prefs: { briefAppointments: !!v } }),
+  level: v => { const [date, l] = v.split('|'); return act({ action: 'level', date: date!, level: (l || null) as Level | null }); },
+  owner: v => { const [entryId, owner] = v.split('|'); return act({ action: 'owner', entryId: entryId!, owner: owner as Owner }, 'Saved'); },
+  hide: v => { const [entryId, on] = v.split('|'); return act({ action: 'hide', entryId: entryId!, hidden: !!on }, on ? 'Hidden' : 'Showing again'); },
+
+  add: v => { add.startAdd(v); openSheet('add'); },
+  'add-forward': () => { add.startAdd(current()!.today, true); openSheet('add'); },
+  edit: v => { const e = current()?.entries.find(x => x.id === v); if (e) { add.startEdit(e); openSheet('add'); } },
+  'pick-type': v => { if (v) add.pickType(v as EntryType); else delete add.draft.type; draw(); $('.sheet-body').scrollTop = 0; },
+  'pick-day': v => { add.draft.date = v; if (add.draft.until && add.draft.until <= v) delete add.draft.until; draw(); },
+  'pick-start': v => { const d = add.draft; if (v) { d.allDay = false; d.start = v; delete d.end; } else { d.allDay = true; delete d.start; delete d.end; } draw(); },
+  'pick-end': v => { if (v) add.draft.end = v; else delete add.draft.end; draw(); },
+  'one-day': () => { delete add.draft.until; draw(); },
+  who: v => { add.draft.both = !!v; if (!v) add.draft.forward = false; draw(); },
+  forward: () => { add.draft.forward = !add.draft.forward; if (add.draft.forward) add.draft.more = true; draw(); },
+  repeats: () => { add.draft.repeats = !add.draft.repeats; draw(); },
+  more: () => { add.draft.more = true; draw(); },
+  'save-entry': async (v, el) => {
+    const s = current()!; if (!add.ready()) return;
+    (el as HTMLButtonElement).disabled = true;
+    const entry = add.toEntry(s), id = add.draft.id;
+    const r = await act(id ? { action: 'edit', entryId: id, entry, scope: v as 'one' | 'all' } : { action: 'add', entry }, 'Saved');
+    if (r.ok) { if (!id) add.countUse(entry.type); closeSheet(); }
+  },
+  delete: async v => {
+    const [entryId, scope] = v.split('|');
+    if (scope === 'ask') { openSheet('delete', { id: entryId! }); return; }
+    const r = await send({ action: 'delete', entryId: entryId!, scope: scope as 'one' | 'all' | undefined });
+    closeSheet();
+    setTimeout(() => { draw(); toast(r.ok ? 'Deleted' : PROBLEMS[r.error ?? 'busy'], r.undo); }, 60);
+  },
+  undo: v => { toastBox.classList.remove('up'); return act({ action: 'undo', token: v }, 'Back again'); },
+
+  fun: () => {
+    const f = current()?.fun[current()!.me];
+    Object.assign(sheets.funDraft, { sticker: f?.sticker, upload: undefined, problem: undefined, working: false });
+    app.forms.phrase = f?.phrase ?? ''; openSheet('fun');
+  },
+  'pick-sticker': v => { const d = sheets.funDraft; d.sticker = d.sticker === v && !d.upload ? undefined : v; d.upload = undefined; draw(); },
+  'fun-save': async () => {
+    const d = sheets.funDraft, phrase = app.forms.phrase?.trim();
+    if (!d.sticker && !d.upload && !phrase) { closeSheet(); return; }
+    const r = await act({ action: 'fun', fun: { ...(phrase && { phrase }), ...(d.upload ? { upload: d.upload } : d.sticker && { sticker: d.sticker }) } }, "It's up");
+    if (r.ok) closeSheet();
+  },
+  'fun-clear': async () => { if ((await act({ action: 'fun', fun: null }, 'Taken down')).ok) closeSheet(); },
+  keep: v => { const [pictureId, on] = v.split('|'); return act({ action: 'keep', pictureId: pictureId!, keep: !!on }); },
+
+  planner: async () => { sheets.planner.items = null; sheets.planner.problem = false; openSheet('planner'); listed(await send({ action: 'suggestions' })); },
+  'plan-words': v => { sheets.planner.open = v; draw(); },
+  approve: async v => {
+    const all = sheets.planner.items ?? [];
+    const items = all.filter(x => v === '*' || x.id === v).map(x => ({ id: x.id, title: app.forms[`title-${x.id}`], note: app.forms[`note-${x.id}`] }));
+    listed(await act({ action: 'approve', items }, items.length > 1 ? 'All added' : 'Added'));
+  },
+  dismiss: async v => listed(await act({ action: 'dismiss', ids: [v] }, 'Skipped')),
+};
+function listed(r: Reply): void {
+  if (r.suggestions) Object.assign(sheets.planner, { items: r.suggestions, notRecognised: r.notRecognised, needsChecking: r.needsChecking });
+  else if (!sheets.planner.items) sheets.planner.problem = true;
+  draw();
+}
+
+// ---- listening
+
+addEventListener('click', e => {
+  const el = (e.target as Element).closest<HTMLElement>('[data-do]');
+  if (el) { const f = doing[el.dataset.do!] ?? demo.actions[el.dataset.do!]; void f?.(el.dataset.v ?? '', el as never); return; }
+  if (e.target === dialog) closeSheet();
+});
+dialog.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
+addEventListener('input', e => {
+  const i = e.target as HTMLInputElement;
+  if (i.name === 'add-title') add.draft.title = i.value; else if (i.name === 'add-note') add.draft.note = i.value; else if (i.name) app.forms[i.name] = i.value;
+});
+document.addEventListener('keydown', e => {
+  const i = e.target as HTMLElement;
+  if (e.key === 'Enter' && i.tagName === 'INPUT') { e.preventDefault(); if ((i as HTMLInputElement).name === 'recharge') doing['recharge-save']!('', i); else i.blur(); }
+});
+addEventListener('change', async e => {
+  const i = e.target as HTMLInputElement, d = add.draft;
+  if (i.dataset.file && i.files?.[0]) {
+    const f = sheets.funDraft; f.working = true; f.problem = undefined;
+    const r = await prepare(i.files[0]); f.working = false;
+    if ('data' in r) { f.upload = r.data; f.sticker = undefined; } else f.problem = r.problem;
+  } else if (i.name === 'add-date' && isDate(i.value)) d.date = i.value;
+  else if (i.name === 'add-until' && isDate(i.value)) { if (i.value > d.date) d.until = i.value; else delete d.until; }
+  else if (i.name === 'add-start' && isTime(i.value)) { d.allDay = false; d.start = i.value; delete d.end; }
+  else if (i.name === 'add-end' && isTime(i.value)) d.end = i.value;
+  else return;
+  draw();
+});
+let settle = 0;
+addEventListener('scroll', e => { if ((e.target as Element).classList?.contains('weeks')) { clearTimeout(settle); settle = window.setTimeout(weekName, 60); } }, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
+addEventListener('online', () => void refresh());
+addEventListener('offline', () => { app.offline = true; draw(); });
+setInterval(ago, 20_000);
+setInterval(() => { if (!document.hidden) void refresh(); }, 5 * 60_000);
+
+app.repaint = draw;
+startAtHome(); onMove(draw);
+await loadTheme();
+draw();
+void refresh().then(() => { if (current() && sheets.needsWelcome() && !place().sheet) openSheet('welcome'); });
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

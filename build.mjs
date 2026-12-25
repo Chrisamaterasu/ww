@@ -1,0 +1,74 @@
+// Turns the source into plain files for a web server. "npm run build" writes to dist/.
+import { build as bundle } from 'esbuild';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+export const DEFAULT_THEME = 'storybook';
+
+/** A theme may leave files out and borrow them from the theme it "extends". */
+async function assembleThemes(out) {
+  const ids = (await readdir(path.join(here, 'themes'))).filter(d => existsSync(path.join(here, 'themes', d, 'theme.json')));
+  ids.sort((a, b) => (a === DEFAULT_THEME ? -1 : b === DEFAULT_THEME ? 1 : a.localeCompare(b)));
+  const list = [], infos = {};
+  for (const id of ids) {
+    const read = async x => JSON.parse(await readFile(path.join(here, 'themes', x, 'theme.json'), 'utf8'));
+    let info = await read(id);
+    if (info.extends) {
+      const base = await read(info.extends);
+      await cp(path.join(here, 'themes', info.extends), path.join(out, 'themes', id), { recursive: true });
+      info = { ...base, ...info };
+    }
+    await cp(path.join(here, 'themes', id), path.join(out, 'themes', id), { recursive: true });
+    await writeFile(path.join(out, 'themes', id, 'theme.json'), JSON.stringify(info));
+    list.push({ id, name: info.name }); infos[id] = info;
+  }
+  await writeFile(path.join(out, 'themes/themes.json'), JSON.stringify(list));
+  return infos;
+}
+
+async function filesIn(dir, base = dir) {
+  const out = [];
+  for (const f of await readdir(dir, { withFileTypes: true }))
+    out.push(...(f.isDirectory() ? await filesIn(path.join(dir, f.name), base) : [path.relative(base, path.join(dir, f.name)).replaceAll('\\', '/')]));
+  return out;
+}
+
+export async function build({ out = path.join(here, 'dist'), plugins = [] } = {}) {
+  await rm(out, { recursive: true, force: true });
+  await mkdir(path.join(out, 'widget'), { recursive: true });
+  const themes = await assembleThemes(out), t = themes[DEFAULT_THEME];
+  const common = { bundle: true, minify: true, format: 'esm', target: ['es2022', 'safari17'], logLevel: 'warning', plugins };
+  await bundle({ ...common, entryPoints: [path.join(here, 'src/app/main.ts')], outfile: path.join(out, 'app.js') });
+  await bundle({ ...common, plugins: [], entryPoints: [path.join(here, 'src/app/layout.css')], outfile: path.join(out, 'app.css') });
+
+  const page = (await readFile(path.join(here, 'index.html'), 'utf8'))
+    .replaceAll('{{theme}}', DEFAULT_THEME).replace('{{light}}', t.browserColour.light).replace('{{dark}}', t.browserColour.dark);
+  await writeFile(path.join(out, 'index.html'), page);
+  await writeFile(path.join(out, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
+  await writeFile(path.join(out, '.nojekyll'), '');
+  await writeFile(path.join(out, 'manifest.webmanifest'), JSON.stringify({
+    name: 'WW', short_name: 'WW', start_url: './', scope: './', id: './', display: 'standalone', orientation: 'portrait', lang: 'en-AU',
+    background_color: t.browserColour.light, theme_color: t.browserColour.light,
+    icons: [
+      { src: `themes/${DEFAULT_THEME}/icon-192.png`, sizes: '192x192', type: 'image/png' },
+      { src: `themes/${DEFAULT_THEME}/icon-512.png`, sizes: '512x512', type: 'image/png' },
+      { src: `themes/${DEFAULT_THEME}/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  }));
+  const widget = path.join(here, 'widget/ww-widget.js');
+  if (existsSync(widget))
+    await writeFile(path.join(out, 'widget/ww-widget.js'), (await readFile(widget, 'utf8')).replace('/*THEME*/ null', JSON.stringify(t.widget)));
+
+  const files = (await filesIn(out)).filter(f => !/^widget\/|OFL-|stickers\/.*png$|\.nojekyll|robots/.test(f)).sort();
+  const hash = createHash('sha256');
+  for (const f of files) hash.update(f).update(await readFile(path.join(out, f)));
+  await bundle({ ...common, plugins: [], format: 'iife', entryPoints: [path.join(here, 'src/app/sw.ts')], outfile: path.join(out, 'sw.js'),
+    define: { VERSION: JSON.stringify(hash.digest('hex').slice(0, 12)), FILES: JSON.stringify(['./', ...files.filter(f => f !== 'index.html')]) } });
+  return files.length;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) console.log(`built ${await build()} files into dist/`);

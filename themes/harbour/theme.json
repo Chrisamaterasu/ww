@@ -1,0 +1,6 @@
+{
+  "name": "Harbour",
+  "extends": "storybook",
+  "browserColour": { "light": "#bfe0ea", "dark": "#17384a" },
+  "labels": { "ward": { "title": "All hands on deck" }, "leave": { "title": "Shore leave" } }
+}

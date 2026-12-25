@@ -1,0 +1,140 @@
+/* Storybook: a warm picture-book evening. Every visual value in the app comes from a file like this one.
+   THEMES.md explains each value. */
+@font-face { font-family: "Averia Serif Libre"; font-weight: 400; font-display: swap; src: url("fonts/averia-serif-libre-400.woff2") format("woff2"); }
+@font-face { font-family: "Averia Serif Libre"; font-weight: 700; font-display: swap; src: url("fonts/averia-serif-libre-700.woff2") format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 400 800; font-display: swap; src: url("fonts/nunito-400-800.woff2") format("woff2"); }
+@font-face { font-family: "Patrick Hand"; font-weight: 400; font-display: swap; src: url("fonts/patrick-hand-400.woff2") format("woff2"); }
+
+:root {
+  color-scheme: light dark;
+
+  --page: #f3f0dc;
+  --card: #fffcf2;
+  --card-edge: #e6dcc2;
+  --ink: #3b2f2a;
+  --ink-soft: #6a574b;
+  --line: #e9dfc8;
+  --accent: #7a3b5e;
+  --accent-ink: #ffffff;
+  --accent-soft: #f3e0e6;
+  --accent-soft-ink: #6a2f50;
+  --focus: #2b6280;
+
+  --person-a: #2f6a85;
+  --person-a-soft: #dcebf0;
+  --person-b: #a53b53;
+  --person-b-soft: #fae0e1;
+
+  --free: #cfe5b8;    --free-ink: #2f4422;
+  --light: #f1e4a0;   --light-ink: #4a3d10;
+  --busy: #f5b868;    --busy-ink: #4a2a08;
+  --flat: #bd4b17;    --flat-ink: #ffffff;
+  --leave: #cdd6f2;   --leave-ink: #2c3563;
+  --away: #c0e0e4;    --away-ink: #1d454c;
+
+  --battery-charged: #6d9b4e;
+  --battery-okay: #c9a227;
+  --battery-tired: #db8a35;
+  --battery-very-tired: #a86f8c;
+  --battery-empty: #ebe2cd;
+
+  --glow: #ffd976;    --glow-ink: #4a3200;
+  --note: #fff1b8;    --note-ink: #4a3a22;
+  --toast: #3b2f2a;   --toast-ink: #fff6e3;
+  --shade: rgb(45 32 38 / 0.45);
+  --scene-sky: #f8cf95;
+  --scene-ink: #3b2a22;
+  --scene-button: rgb(255 252 242 / 0.72);
+  --scene-button-ink: #3b2a22;
+
+  --font-title: "Averia Serif Libre", Georgia, serif;
+  --font-body: "Nunito", system-ui, sans-serif;
+  --font-note: "Patrick Hand", "Segoe Print", cursive;
+  --weight-title: 700;
+  --weight-strong: 750;
+  --leading: 1.35;
+  --text-cell: min(0.7rem, 3.7vw);
+  --text-2xs: 0.7rem;
+  --text-xs: 0.78rem;
+  --text-s: 0.88rem;
+  --text-m: 1rem;
+  --text-l: 1.18rem;
+  --text-xl: 1.5rem;
+  --text-count: 4.6rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.25rem;
+  --gutter: 12px;
+  --touch: 44px;
+
+  --round-s: 10px;
+  --round-m: 16px;
+  --round-l: 24px;
+  --round-pill: 999px;
+  --edge: 1.5px;
+  --shadow-card: 0 2px 0 #e3d8ba, 0 8px 18px -12px rgb(90 64 40 / 0.4);
+  --shadow-sheet: 0 -10px 40px rgb(45 32 38 / 0.25);
+  --shadow-note: 0 3px 6px -2px rgb(90 64 40 / 0.35);
+  --note-tilt: -1.2deg;
+
+  --scene-height: 15.5rem;
+  --sticker-card: 5.4rem;
+  --sticker-fun: 6.4rem;
+  --motion: 260ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Artwork slots */
+.scene { background: var(--scene-sky) url("scene.svg") center bottom / min(133%, 34rem) auto no-repeat; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1f1d2b;
+    --card: #2c2939;
+    --card-edge: #3f3a50;
+    --ink: #f6ecdd;
+    --ink-soft: #cbbfd0;
+    --line: #413c52;
+    --accent: #f0b9cd;
+    --accent-ink: #41162d;
+    --accent-soft: #4a3048;
+    --accent-soft-ink: #fbdbe7;
+    --focus: #a5d8ef;
+
+    --person-a: #93cbe3;
+    --person-a-soft: #2b4553;
+    --person-b: #f3a2b1;
+    --person-b-soft: #533240;
+
+    --free: #46683c;    --free-ink: #eef8e2;
+    --light: #756a2c;   --light-ink: #fff8d8;
+    --busy: #9a5f18;    --busy-ink: #ffffff;
+    --flat: #ee8650;    --flat-ink: #35130a;
+    --leave: #46518a;   --leave-ink: #eef1ff;
+    --away: #2f6068;    --away-ink: #e5f8fa;
+
+    --battery-charged: #93c573;
+    --battery-okay: #e0c050;
+    --battery-tired: #ee9f52;
+    --battery-very-tired: #c795b4;
+    --battery-empty: #464057;
+
+    --glow: #ffd976;    --glow-ink: #4a3200;
+    --note: #54492c;    --note-ink: #fff0c4;
+    --toast: #f6ecdd;   --toast-ink: #2c2530;
+    --shade: rgb(10 8 18 / 0.6);
+    --scene-sky: #1d1f3d;
+    --scene-ink: #fff3dc;
+    --scene-button: rgb(20 18 38 / 0.55);
+    --scene-button-ink: #fff3dc;
+
+    --shadow-card: 0 2px 0 #191724, 0 8px 18px -12px rgb(0 0 0 / 0.7);
+    --shadow-sheet: 0 -10px 40px rgb(0 0 0 / 0.5);
+    --shadow-note: 0 3px 6px -2px rgb(0 0 0 / 0.5);
+  }
+  .scene { background-image: url("scene-dark.svg"); }
+}

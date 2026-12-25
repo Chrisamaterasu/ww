@@ -1,0 +1,58 @@
+// Small pieces shared by several screens.
+import type { BatteryView, DayLevel, Entry, Owner, PersonId, Snapshot } from '../core/types.ts';
+import { batteryText, dayWord, dayWords, labelsFor, timeText } from '../core/words.ts';
+import { daysBetween, isWeekend } from '../core/dates.ts';
+import { covers, isFor, pointsFor } from '../core/week.ts';
+import { html, type Safe } from './html.ts';
+import { icon, theme } from './theme.ts';
+
+export const other = (p: PersonId): PersonId => (p === 'a' ? 'b' : 'a');
+export const nameOf = (s: Snapshot, o: Owner) => (o === 'both' ? 'Both' : o === s.me ? 'You' : s.people[o].name);
+
+/** Missing when an old saved copy does not reach this far. */
+export const levelKey = (d?: DayLevel) => (!d ? 'unknown' : d.kind === 'normal' ? d.level : d.kind);
+export const levelChip = (d?: DayLevel, long = false): Safe | false => !!d &&
+  html`<span class="chip level" data-level="${levelKey(d)}">${icon(`level-${levelKey(d)}`)}${long ? dayWords(d) : dayWord(d)}</span>`;
+
+export function battery(b: BatteryView): Safe {
+  const bars = { charged: 4, okay: 3, tired: 2, 'very-tired': 1 }[b.word];
+  return html`<span class="battery" data-word="${b.word}"><span class="cell" aria-hidden="true">${[1, 2, 3, 4].map(n => html`<i class="${n <= bars ? 'on' : ''}"></i>`)}</span><span>${batteryText(b)}</span></span>`;
+}
+
+export const typeIcon = (e: Entry, date = e.startDate): Safe =>
+  html`<span class="type-icon">${icon(`type-${e.type === 'oncall' && isWeekend(date) ? 'weekend-oncall' : e.type}`)}</span>`;
+
+export function ownerTag(s: Snapshot, o: Owner): Safe {
+  return html`<span class="owner" data-who="${o}">${nameOf(s, o)}</span>`;
+}
+
+/** Most of the day first, then by the clock. */
+export const onDay = (s: Snapshot, date: string, who?: PersonId) => s.entries
+  .filter(e => covers(e, date) && (!who || isFor(e, who)))
+  .sort((x, y) => Number(y.allDay) - Number(x.allDay) || (x.start ?? '').localeCompare(y.start ?? ''));
+
+export const mainThing = (s: Snapshot, date: string, who: PersonId) =>
+  onDay(s, date, who).filter(e => !e.hidden).sort((x, y) => pointsFor(y, date) - pointsFor(x, date))[0];
+
+export function entryRow(s: Snapshot, e: Entry, date: string): Safe {
+  const { title, under } = labelsFor(e, theme.labels, date), when = timeText(e, date);
+  const nth = e.endDate > e.startDate && e.allDay ? `Day ${daysBetween(e.startDate, date) + 1} of ${daysBetween(e.startDate, e.endDate) + 1}` : '';
+  return html`<li class="entry">
+    <button class="entry-main" data-do="entry" data-v="${e.id}|${date}">
+      ${typeIcon(e, date)}
+      <span class="entry-text"><b>${title}</b>${under && html`<span class="under">${under}</span>`}
+        ${(when || nth) && html`<span class="when">${when || nth}</span>`}</span>
+      <span class="entry-side">${ownerTag(s, e.owner)}
+        <span class="marks">${e.forward && icon('ui-star')}${e.repeats && icon('ui-repeat')}${e.hidden && icon('ui-hidden')}</span></span>
+    </button>
+    ${e.note && html`<p class="note">${e.note}</p>`}
+  </li>`;
+}
+
+export function choice(action: string, value: string, label: string | Safe, on: boolean, extra = ''): Safe {
+  return html`<button type="button" class="choice ${extra}" data-do="${action}" data-v="${value}" aria-pressed="${on ? 'true' : 'false'}">${label}</button>`;
+}
+export function toggle(action: string, value: string, label: string, on: boolean, hint = ''): Safe {
+  return html`<button type="button" class="toggle" role="switch" data-do="${action}" data-v="${value}" aria-checked="${on ? 'true' : 'false'}">
+    <span><b>${label}</b>${hint && html`<small>${hint}</small>`}</span><span class="switch" aria-hidden="true"></span></button>`;
+}
