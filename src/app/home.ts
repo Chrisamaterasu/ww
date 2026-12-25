@@ -1,6 +1,6 @@
 // The home screen: countdown, two cards, the week, the fun corner. Nothing else.
 import type { FunView, PersonId, Snapshot } from '../core/types.ts';
-import { addDays, dayNumber, dayShort, daysBetween, longDate, mondayOf, range } from '../core/dates.ts';
+import { addDays, dayNumber, dayShort, daysBetween, longDate, mondayOf, range, shortDate } from '../core/dates.ts';
 import { dayWord, dayWords, feelingSticker, feelingText, labelsFor, timeText } from '../core/words.ts';
 import { battery, levelChip, levelKey, mainThing, other, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
@@ -17,7 +17,7 @@ function countdown(s: Snapshot): Safe {
   const n = daysBetween(s.today, c.date);
   return html`<button class="countdown" data-do="entry" data-v="${c.id}|${c.date}">
     ${n > 1 && html`<span class="count">${n}</span>`}
-    <span class="count-words">${n > 1 ? 'days until' : n === 1 ? 'Tomorrow' : 'Today'}<b>${c.title}</b><small>${longDate(c.date)}</small></span></button>`;
+    <span class="count-words">${n > 1 ? 'days until' : n === 1 ? 'Tomorrow' : 'Today'}<b>${c.title}</b><small>${shortDate(c.date)}</small></span></button>`;
 }
 
 function card(s: Snapshot, who: PersonId): Safe {
