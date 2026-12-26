@@ -65,12 +65,12 @@ test('words on a photo: bright gets dark words, dark gets pale ones, and a mixed
 });
 
 test('the shade makes every place behind the words safe, wherever they are, and leaves the rest alone', () => {
-  const w = 200, h = 130, d = new Uint8ClampedArray(w * h * 4), lum = (c: number[]) => { const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(c[0]!) + 0.7152 * f(c[1]!) + 0.0722 * f(c[2]!); };
+  const w = 400, h = 260, d = new Uint8ClampedArray(w * h * 4), lum = (c: number[]) => { const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(c[0]!) + 0.7152 * f(c[1]!) + 0.0722 * f(c[2]!); };
   // A bright sky with dark trunks across it, over grass.
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d.set(y > h * 0.62 ? [96, 150, 70, 255] : x % 50 < 13 ? [40, 34, 26, 255] : [170, 215, 245, 255], (y * w + x) * 4);
-  for (const ink of ['light', 'dark'] as const) for (const lines of [[[20, 40, 60, 12]], [[20, 40, 150, 12], [20, 54, 170, 12]], [[8, 90, 180, 14]]] as [number, number, number, number][][]) {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d.set(y > h * 0.62 ? [96, 150, 70, 255] : x % 100 < 26 ? [40, 34, 26, 255] : [170, 215, 245, 255], (y * w + x) * 4);
+  for (const ink of ['light', 'dark'] as const) for (const lines of [[[40, 80, 120, 24]], [[40, 80, 300, 24], [40, 108, 340, 24]], [[16, 180, 360, 28]]] as [number, number, number, number][][]) {
     const { nx, map, over } = shade(d, w, h, lines, ink); let bad = 0, all = 0;
-    for (const [x0, y0, a, b] of lines) for (let y = y0; y < y0 + b; y++) for (let x = x0; x < x0 + a; x++) { const t = map[Math.floor(y / 6) * nx + Math.floor(x / 6)]!, k = (y * w + x) * 4, l = lum([0, 1, 2].map(c => d[k + c]! * (1 - t) + over[c]! * t)); all++; if (ink === 'light' ? l > 0.16 : l < 0.3) bad++; }
+    for (const [x0, y0, a, b] of lines) for (let y = y0; y < y0 + b; y++) for (let x = x0; x < x0 + a; x++) { const t = map[Math.floor(y / 12) * nx + Math.floor(x / 12)]!, k = (y * w + x) * 4, l = lum([0, 1, 2].map(c => d[k + c]! * (1 - t) + over[c]! * t)); all++; if (ink === 'light' ? l > 0.16 : l < 0.3) bad++; }
     assert.ok(bad / all < 0.04, `${ink} words: ${bad} of ${all} still hard to read`);
     assert.equal(map[0], 0, 'the far corner is untouched'); assert.ok(map.filter(t => t === 0).length > map.length * 0.2, 'most of what is far from the words is untouched');
   }

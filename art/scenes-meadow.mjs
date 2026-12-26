@@ -19,7 +19,8 @@ function rounds(line, r, size, gap, colour, when = () => 1) {
   for (let x = -10; x < 1020; x += gap * (0.6 + r() * 0.9)) { const q = line.find(p => p[0] >= x) ?? line.at(-1), k = when(x); if (k > 0) { const s = size * k * (0.7 + r() * 0.6), y = q[1] + 6; stems += `M${n(x - 3 * s)} ${n(y)}h${n(6 * s)}v${n(-22 * s)}h${n(-6 * s)}z`; all = all.concat(clump(x, y - 38 * s, 26 * s, 24 * s, r, 12 * s, 9)); } }
   return `<path d="${stems}" fill="${colour}"/>${dots(all, colour)}`;
 }
-const shafts = (c, light, from, o = 1) => light === 'night' ? '' : `<g fill="${c.sun}" opacity="${n((light === 'day' ? 0.3 : light === 'dusk' ? 0.07 : 0.24) * o * 100) / 100}">${[[0, 30], [62, 18], [104, 44], [176, 22]].map(([x, w]) => `<path d="M${from + x} 0l${w} 0L${from - 210 + x * 1.7 + w * 2.2} 640H${from - 210 + x * 1.7}z"/>`).join('')}</g>`;
+/** Light coming down through the leaves, only while the sun is high. */
+const shafts = (c, light, from, o = 1) => light !== 'day' ? '' : `<g fill="${c.sun}" opacity="${n(0.3 * o * 100) / 100}">${[[0, 30], [62, 18], [104, 44], [176, 22]].map(([x, w]) => `<path d="M${from + x} 0l${w} 0L${from - 210 + x * 1.7 + w * 2.2} 640H${from - 210 + x * 1.7}z"/>`).join('')}</g>`;
 /** Fireflies after dark, drifting seeds by day. */
 function specks(c, light, seed, box, count = 16) {
   const r = random(seed), dark = light === 'night' || light === 'dusk', [x0, y0, x1, y1] = box;
@@ -82,7 +83,7 @@ ${fill(smooth([[0, 612], [200, 596], [300, 640], [430, 668], [600, 640], [780, 5
     const wings = (x, y, s, col, tilt) => `<g transform="translate(${x} ${y}) rotate(${tilt}) scale(${s})" fill="${col}"><path d="M0 0C-4 -14 -20 -18 -20 -6S-6 4 0 0C-4 4 -16 6 -13 13S-2 8 0 0ZM0 0C4 -14 20 -18 20 -6S6 4 0 0C4 4 16 6 13 13S2 8 0 0Z"/></g>`;
     return { defs: fade('back', c.ridge[0], c.ridge[1], 0, 0.6) + fade('fa', c.land[0], c.mist, 0, 0.5) + fade('fb', c.land[1], c.land[0], 0, 0.6) + fade('fd', c.land[1], c.land[2], 0, 0.6),
       art: `${fill(path(back), 'url(#back)')}${mist(374, 40, 0.8, c)}${fill(path(a), 'url(#fa)')}${rounds(a, random(4), 0.62, 26, c.ridge[2], x => (x < 210 || (x > 330 && x < 520) ? 1 : 0))}${mist(436, 32, 0.55, c)}${fill(path(b), 'url(#fb)')}<path d="${pines(b, 9, 0.7, 26, x => (x > 880 ? 1 : 0))}" fill="${c.ridge[3]}"/>
-<g transform="translate(476 -22)"><path d="M196 500q10 -40 4 -86l-22 -30l6 -4l22 22l4 -34h9l2 40l22 -26l6 5l-24 38q-2 40 8 76z" fill="${c.trunk[1]}"/>${dots(clump(212, 344, 78, 50, r, 24, 26), c.leaf[2])}${dots(clump(204, 330, 66, 38, r, 19, 22), c.leaf[1])}${dots(clump(190, 314, 40, 20, r, 12, 14), c.leaf[0])}</g>
+<g transform="translate(566 -22)"><path d="M196 500q10 -40 4 -86l-22 -30l6 -4l22 22l4 -34h9l2 40l22 -26l6 5l-24 38q-2 40 8 76z" fill="${c.trunk[1]}"/>${dots(clump(212, 344, 78, 50, r, 24, 26), c.leaf[2])}${dots(clump(204, 330, 66, 38, r, 19, 22), c.leaf[1])}${dots(clump(190, 314, 40, 20, r, 12, 14), c.leaf[0])}</g>
 ${fill(path(d), 'url(#fd)')}${far}${fill(smooth([[0, 590], [250, 578], [540, 604], [780, 566], [1000, 572]]), c.land[3])}${flowers(c, at, 23, c.near)}${light === 'day' || light === 'dawn' ? wings(500, 440, 0.8, c.petal[3], -18) + wings(540, 470, 0.55, c.petal[2], 24) + wings(396, 500, 0.6, c.petal[1], 10) : ''}
 <path d="${reeds([[30, 660], [90, 660], [150, 664], [420, 668], [500, 664], [960, 620], [988, 616]], 5, 1.5)}" fill="none" stroke="${c.near}" stroke-width="3.500" stroke-linecap="round"/>${light === 'dusk' || light === 'night' ? specks(c, light, 25, [60, 420, 700, 610], light === 'night' ? 22 : 12) : ''}` };
   },
