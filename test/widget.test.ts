@@ -54,7 +54,7 @@ test('first run with no connection, and a busy back end, still show something ca
 });
 test('pairing happens once inside Scriptable, and a replaced key forgets everything', async () => {
   const p = new Phone(); p.keys.clear(); assert.match(await p.run(), /run WW once to pair/); p.typed = 'nonsense'; assert.match(await p.run('app'), /to pair/); assert.equal(p.keys.size, 0);
-  p.typed = ` ${CODE}\n`; assert.match(await p.run('app'), /Kit/); assert.equal(p.keys.get('ww.pairing'), CODE);
+  p.typed = ` ${CODE}\n`; assert.match(await p.run('app'), /Kit/); assert.equal(p.keys.get('ww.pairing'), CODE); assert.equal(p.said.length, 0, 'pairing asks for the code and nothing else');
   p.reply = { ok: false, error: 'key' }; const out = await p.run(); assert.match(out, /to pair/); assert.doesNotMatch(out, /Kit/); assert.equal(p.keys.size, 0); assert.ok(!p.files.has('/lib/ww/last.json'));
 });
 

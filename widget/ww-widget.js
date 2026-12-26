@@ -167,7 +167,8 @@ const localToday = () => { const p = parts(Date.now()); return `${p.year}-${two(
 /** home: the app's address. folder: where the loader keeps its files. */
 async function run({ home, folder }) {
   const files = FileManager.local(), store = files.joinPath(folder, 'last.json');
-  if (config.runsInApp && !Keychain.contains(KEY)) await askForCode();
+  const known = Keychain.contains(KEY); // one question at a time: the calendar waits until the next time it is opened
+  if (config.runsInApp && !known) await askForCode();
   const link = Keychain.contains(KEY) ? openCode(Keychain.get(KEY)) : null, unpaired = () => layout({ name: 'WW', line: 'Open Scriptable and run WW once to pair', when: ' ' }, config.widgetFamily || 'small');
   if (!link) return unpaired();
 
@@ -175,7 +176,7 @@ async function run({ home, folder }) {
   const choice = files.joinPath(folder, 'calendar.txt'), extra = {};
   // "new" and "stop" wait here until the back end has heard them, so neither is lost without a connection.
   let mode = files.fileExists(choice) ? files.readString(choice) : '';
-  if (config.runsInApp) {
+  if (config.runsInApp && known) {
     const wish = await calendarMenu(mode.split(' ')[0], saved && saved.data.name);
     if (wish) { mode = wish === 'stop' ? wish : `${wish} new`; files.writeString(choice, mode); }
   }
