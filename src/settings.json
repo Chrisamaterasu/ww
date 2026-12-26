@@ -66,6 +66,7 @@
     },
     "noteLimit": 200, "titleLimit": 60
   },
+  "opening": { "limit": 600 },
   "feelings": {
     "how": [
       { "id": "great", "label": "Great", "says": "Great day", "sticker": "sunny" },

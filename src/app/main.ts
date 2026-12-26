@@ -3,7 +3,7 @@ import type { Failure, Feeling, How, Level, Need, Owner, Reply, Request, Snapsho
 import { agoText, isDate, isTime } from '../core/dates.ts';
 import settings from '../settings.json' with { type: 'json' };
 import { readPairingCode, type Link } from './api.ts';
-import { app, current, pair, pending, save, send } from './state.ts';
+import { app, current, onPair, pair, pending, recall, save, send } from './state.ts';
 import { html, paint, type Safe } from './html.ts';
 import { icon, loadTheme } from './theme.ts';
 import { closeSheet, goTo, onMove, openSheet, place, startAtHome } from './nav.ts';
@@ -64,6 +64,8 @@ function sheetFor(s: Snapshot): sheets.Sheet | null {
     case 'scene': return pool.sceneSheet(s, p.id!);
     case 'photos': return pool.adding.files.length ? pool.addingSheet(s) : pool.poolSheet(s);
     case 'welcome': return sheets.welcomeSheet(s);
+    case 'letter': return sheets.letterSheet(s);
+    case 'opening': return sheets.openingSheet(s);
     default: return null;
   }
 }
@@ -136,7 +138,7 @@ async function refresh(): Promise<void> {
   refreshing = false; root.classList.remove('loading');
   if (r.error === 'key') pair(null);
   draw();
-  if (r.state) void keepOnly(r.state.scenes.photos.map(p => p.id));
+  if (r.state) void keepOnly([...r.state.scenes.photos.map(p => p.id), ...(r.state.opening?.picture ? [r.state.opening.picture] : [])]);
 }
 
 const feeling = (change: (f: Feeling) => void) => {
@@ -151,8 +153,10 @@ async function connect(link: Link): Promise<void> {
   problem = ''; delete app.forms.code;
   void navigator.storage?.persist?.().catch(() => {}); // asks the phone not to clear the pairing when space is short
   startAtHome(); draw();
-  if (sheets.needsWelcome()) openSheet('welcome');
+  greet();
 }
+/** The first time: the other person's note if there is one, then how things work. */
+function greet(): void { const s = current(); if (s && !place().sheet) { if (sheets.needsLetter(s)) openSheet('letter'); else if (sheets.needsWelcome()) openSheet('welcome'); } }
 
 const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   pair: () => { const l = readPairingCode(app.forms.code ?? ''); if (l) return connect(l); problem = "That doesn't look like a whole pairing code. It starts with WW1."; draw(); },
@@ -161,6 +165,17 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   'pair-with': v => { const l = readPairingCode(v); if (l) return connect(l); },
   refresh, close: closeSheet, go: v => goTo(v as 'home' | 'plans'),
   welcomed: () => { save('welcomed', true); closeSheet(); },
+  letter: () => openSheet('letter'),
+  'letter-read': () => { save('noted', true); if (sheets.needsWelcome()) openSheet('welcome'); else closeSheet(); },
+  // What has been typed is kept on this phone until it is saved, so a stray tap or a phone call loses nothing.
+  opening: () => { const s = current()!; Object.assign(sheets.openingDraft, { upload: undefined, keep: true, problem: undefined, working: false, look: false }); app.forms.opening = recall<string>('note-draft') ?? s.opening?.note ?? ''; openSheet('opening'); },
+  'opening-look': () => { sheets.openingDraft.look = !sheets.openingDraft.look; draw(); $('.sheet-body').scrollTop = 0; },
+  'opening-bare': () => { Object.assign(sheets.openingDraft, { upload: undefined, keep: false }); draw(); },
+  'opening-save': async () => {
+    const d = sheets.openingDraft, note = app.forms.opening ?? '';
+    if ((await act({ action: 'opening', opening: { note, ...(d.upload ? { upload: d.upload } : d.keep && { keep: true }) } })).ok) { save('note-draft', null); closeSheet(); setTimeout(() => toast('Saved. It will be there when WW is opened.'), 60); }
+  },
+  'opening-clear': async () => { if (confirm('Delete your note and its photo?') && (await act({ action: 'opening', opening: null })).ok) { save('note-draft', null); closeSheet(); setTimeout(() => toast('Deleted'), 60); } },
   settings: () => openSheet('settings'), me: () => openSheet('me'),
   day: v => openSheet('day', { date: v }),
   entry: v => { const [id, date] = v.split('|'); openSheet('entry', { id: id!, date: date! }); },
@@ -306,6 +321,7 @@ dialog.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
 addEventListener('input', e => {
   const i = e.target as HTMLInputElement;
   if (i.name === 'add-title') add.draft.title = i.value; else if (i.name === 'add-note') add.draft.note = i.value; else if (i.name) app.forms[i.name] = i.value;
+  if (i.name === 'opening') { save('note-draft', i.value); for (const b of document.querySelectorAll<HTMLButtonElement>('.sheet-foot button')) b.disabled = !i.value.trim() && !document.querySelector('.sheet-body .preview'); }
 });
 document.addEventListener('keydown', e => {
   const i = e.target as HTMLElement;
@@ -317,6 +333,11 @@ async function picked(i: HTMLInputElement): Promise<void> {
     const room = settings.scenes.most - (current()?.scenes.photos.length ?? 0);
     Object.assign(pool.adding, { files: [...i.files].slice(0, room), at: 0, look: { painted: true, part: 'middle' }, sent: 0 });
     openSheet('photos'); return pool.develop(true);
+  }
+  if (i.dataset.file === 'opening') {
+    const d = sheets.openingDraft; d.working = true; d.problem = undefined; draw();
+    const r = await prepare(i.files[0]); d.working = false; if ('data' in r) d.upload = r.data; else d.problem = r.problem;
+    draw(); return;
   }
   const f = sheets.funDraft; f.working = true; f.problem = undefined; draw();
   const r = await prepare(i.files[0]); f.working = false;
@@ -351,9 +372,10 @@ setInterval(() => {
 }, 20_000);
 setInterval(() => { if (!document.hidden) void refresh(); }, 5 * 60_000);
 
+onPair.push(() => save('note-draft', null));
 app.repaint = draw;
 startAtHome(); onMove(draw);
 await loadTheme();
 draw();
-void refresh().then(() => { if (current() && sheets.needsWelcome() && !place().sheet) openSheet('welcome'); });
+void refresh().then(greet);
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

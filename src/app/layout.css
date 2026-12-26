@@ -235,6 +235,9 @@ button[aria-busy="true"] { opacity: 0.55; cursor: progress; }
 .suggestion { padding: var(--space-3) 0; display: grid; gap: var(--space-3); } .suggestion + .suggestion { border-top: var(--edge) solid var(--line); } .suggestion-head { display: flex; gap: var(--space-3); align-items: center; } .suggestion-foot { display: flex; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; }
 .counts { display: grid; }
 .tips { display: grid; gap: var(--space-3); } .tips li { display: flex; gap: var(--space-3); } .tips .icon { color: var(--accent); }
+.letter { display: grid; gap: var(--space-4); background: var(--note); color: var(--note-ink); padding: var(--space-4); border-radius: calc(var(--round-s) / 2) var(--round-l) var(--round-s) var(--round-l); }
+.letter p { font-family: var(--font-note); font-size: var(--text-xl); line-height: 1.35; white-space: pre-line; } .letter .picture { background: none; } .letter .picture:empty { background: var(--line); }
+.letter .picture img { width: auto; max-width: 100%; max-height: 40dvh; margin: 0 auto; border-radius: var(--round-s); } .preview .picture img { object-fit: contain; }
 .welcome .sticker { width: var(--sticker-fun); margin: 0 auto; }
 
 .toast { position: fixed; z-index: 3; inset: auto var(--gutter) calc(var(--touch) + var(--space-6) + var(--safe-bottom)); max-width: 30rem; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 0 var(--space-2) 0 var(--space-4); min-height: calc(var(--touch) + var(--space-1)); border-radius: var(--round-m); background: var(--toast); color: var(--toast-ink); font-weight: var(--weight-strong); visibility: hidden; opacity: 0; transform: translateY(var(--space-4)); transition: opacity var(--motion) var(--ease), transform var(--motion) var(--ease), visibility var(--motion); pointer-events: none; }

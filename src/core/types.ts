@@ -70,6 +70,9 @@ export interface PersonInfo { name: string; workKinds?: EntryType[]; order?: Ent
 /** A plan read from someone's own calendar by their own phone. No title unless they chose to share titles. */
 export interface OwnPlan { id: string; type: EntryType; title?: string; allDay: boolean; startDate: string; endDate: string; start?: string; end?: string }
 
+/** A few words, and perhaps a photo, that one person writes for the other to find when they first open the app. */
+export interface Opening { note?: string; picture?: string }
+
 export interface Snapshot {
   v: 3;
   me: PersonId;
@@ -90,6 +93,10 @@ export interface Snapshot {
   lines: string[];
   words: OwnWords;
   planner: boolean;
+  /** Whether the shared calendar and storage are in this person's own account. */
+  host: boolean;
+  /** Written by the host, for the other person. */
+  opening: Opening | null;
   /** Whether this person's own phone is adding its calendar. Only ever about the person asking. */
   sharing: boolean;
 }
@@ -124,6 +131,8 @@ export type Request =
   | { action: 'scene-show'; scene: string; on: boolean }
   | { action: 'scene-remove'; pictureId: string }
   | { action: 'picture'; pictureId: string }
+  /** keep: leave the photo that is already with it. */
+  | { action: 'opening'; opening: { note: string; upload?: string; keep?: boolean } | null }
   | { action: 'suggestions' }
   | { action: 'approve'; items: { id: string; title?: string; note?: string }[] }
   | { action: 'dismiss'; ids: string[] }

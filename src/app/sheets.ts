@@ -11,6 +11,8 @@ import { app, recall } from './state.ts';
 import { demo } from './no-demo.ts';
 
 export interface Sheet { title: string; body: Safe; foot?: Safe }
+const languages = (s: Snapshot) => html`<h3>Show me plans in</h3>
+      <div class="choices">${([['en', 'English'], ['zh', '中文'], ['asis', 'As written']] as const).map(([v, t]) => choice('reads', v, t, (s.prefs.reads ?? 'asis') === v))}</div>`;
 export const isMine = (s: Snapshot, e: Entry) => !e.outside && (e.owner === s.me || e.owner === 'both');
 
 export function daySheet(s: Snapshot, date: string): Sheet {
@@ -49,7 +51,7 @@ export function entrySheet(s: Snapshot, id: string, date: string): Sheet {
           ? html`<label class="field"><span>Better words for "${e.title}"</span><input name="fixed" maxlength="${settings.add.titleLimit}" value="${app.forms.fixed ?? e.translated.title}"></label><button class="small-button" data-do="fix-save" data-v="${id}">Remember this</button>`
           : html`<button class="small-button quiet" data-do="fix-words" data-v="${id}">Fix the translation</button>`)}`}
       ${e.untagged && html`<h3>Whose is this?</h3><div class="choices">${choice('owner', `${id}|${s.me}`, 'Mine', false)}${choice('owner', `${id}|${other(s.me)}`, s.people[other(s.me)].name, false)}${choice('owner', `${id}|both`, 'Both', false)}</div>`}
-      ${e.owner === s.me && toggle('hide', `${id}|${e.hidden ? '' : '1'}`, 'Hide this entry', !!e.hidden, s.planner ? `Only you will see it. It won't count towards how busy you look.` : `Only you will see it in WW, and it won't count towards how busy you look. In the shared Google calendar it just says "Something on".`)}
+      ${e.owner === s.me && toggle('hide', `${id}|${e.hidden ? '' : '1'}`, 'Hide this entry', !!e.hidden, s.host ? `Only you will see it. It won't count towards how busy you look.` : `Only you will see it in WW, and it won't count towards how busy you look. In the shared Google calendar it just says "Something on".`)}
       ${e.outside && html`<p class="hint">From ${e.owner === s.me ? 'your' : `${s.people[other(s.me)].name}'s`} own calendar, so it can only be changed there.</p>`}
       ${!e.outside && !isMine(s, e) && html`<p class="hint">Only ${s.people[other(s.me)].name} can change this one.</p>`}`,
     ...(isMine(s, e) && { foot: html`<button class="plain-button" data-do="delete" data-v="${id}${more}">${icon('ui-trash')}Delete</button><button class="main-button" data-do="edit" data-v="${id}">${icon('ui-pencil')}Change</button>` }),
@@ -154,8 +156,9 @@ export function settingsSheet(s: Snapshot): Sheet {
       <button class="link-row" data-do="scenes">${icon('ui-picture')}<span>Pictures at the top</span>${icon('ui-right')}</button>
       <h3>The two of you</h3>
       <button class="link-row" data-do="ours">${icon('ui-pencil')}<span>Your own lines and words</span>${icon('ui-right')}</button>
-      <h3>Show me plans in</h3>
-      <div class="choices">${([['en', 'English'], ['zh', '中文'], ['asis', 'As written']] as const).map(([v, t]) => choice('reads', v, t, (s.prefs.reads ?? 'asis') === v))}</div>
+      ${s.host ? html`<button class="link-row" data-do="opening">${icon('ui-pencil')}<span>${s.opening ? 'Your note for' : 'Write a note for'} ${s.people[other(s.me)].name} to find</span>${icon('ui-right')}</button>`
+        : s.opening && html`<button class="link-row" data-do="letter">${icon('ui-star')}<span>The note from ${s.people[other(s.me)].name}</span>${icon('ui-right')}</button>`}
+      ${languages(s)}
       <p class="hint">Translates what ${s.people[other(s.me)].name} types, or anything for both of you, when it's in the other language. Each phrase is looked up once and remembered. Open a plan to see the original or fix the wording. Your own stay as you typed them.</p>
       <h3>Private bits</h3>
       ${toggle('brief', s.prefs.briefAppointments ? '' : '1', 'Show my appointments without details', s.prefs.briefAppointments, `${s.people[other(s.me)].name} sees "Appointment" and the time, nothing else.${s.sharing ? ' Plans from your iPhone that might be appointments count too.' : ''}`)}
@@ -169,6 +172,35 @@ export function settingsSheet(s: Snapshot): Sheet {
   };
 }
 
+/** As it looks to the person it's for. The words are shown as they were typed, never translated. */
+const letter = (o: { note?: string; picture?: string; upload?: string }) => html`<article class="letter">${o.upload ? html`<div class="picture"><img src="${o.upload}" alt="Your photo"></div>`
+  : o.picture && html`<div class="picture" data-picture="${o.picture}" data-keep="1"></div>`}${o.note && html`<p>${o.note}</p>`}</article>`;
+export function letterSheet(s: Snapshot): Sheet | null {
+  return s.opening && !s.host ? { title: `From ${s.people[other(s.me)].name}`, body: letter(s.opening),
+    foot: html`<button class="main-button" data-do="letter-read">${needsWelcome() ? 'Come on in' : 'Close'}</button>` } : null;
+}
+/** Shown until the button under it is tapped. That is remembered on this phone only, so nobody is told it was read. */
+export const needsLetter = (s: Snapshot) => !!s.opening && !s.host && recall<boolean>('noted') !== true;
+
+export const openingDraft: { upload?: string; keep?: boolean; problem?: string; working?: boolean; look?: boolean } = {};
+export function openingSheet(s: Snapshot): Sheet | null {
+  if (!s.host) return null;
+  const you = s.people[other(s.me)].name, d = openingDraft, note = app.forms.opening ?? '', picture = d.keep ? s.opening?.picture : undefined, any = !!(note.trim() || d.upload || picture);
+  const save = html`<button class="main-button" data-do="opening-save"${any ? '' : html` disabled`}>Save</button>`;
+  if (d.look && any) return { title: `What ${you} will see`, body: letter({ note, picture, ...(d.upload && { upload: d.upload }) }), foot: html`<button class="plain-button" data-do="opening-look">Back to writing</button>${save}` };
+  return {
+    title: `A note for ${you}`,
+    body: html`<p class="hint">It's the first thing ${you} sees, once, the next time WW is opened on ${you}'s phone. After that it's in Settings there, to read again. Nothing is sent to ${you} when you save it.</p>
+      <label class="field"><span>Your words</span><textarea name="opening" rows="7" maxlength="${settings.opening.limit}" placeholder="In your own words">${note}</textarea></label>
+      <label class="file-button">${icon('ui-picture')}<span>${d.upload || picture ? 'Choose a different photo' : 'Add a photo'}</span><input type="file" accept="image/*" data-file="opening"></label>
+      ${d.working && html`<p class="hint">Getting it ready...</p>`}
+      ${d.problem && html`<p class="problem" role="alert">${d.problem}</p>`}
+      ${(d.upload || picture) && html`<div class="preview">${d.upload ? html`<img src="${d.upload}" alt="Your photo">` : html`<div class="picture" data-picture="${picture!}" data-keep="1"></div>`}</div><button class="small-button quiet" data-do="opening-bare">Take the photo out</button>`}
+      ${s.opening && html`<button class="link-row" data-do="opening-clear">${icon('ui-close')}<span>Delete the whole note</span></button>`}`,
+    foot: html`<button class="plain-button" data-do="opening-look"${any ? '' : html` disabled`}>See how it looks</button>${save}`,
+  };
+}
+
 export function welcomeSheet(s: Snapshot): Sheet {
   return {
     title: `Hello, ${s.people[s.me].name}`,
@@ -177,7 +209,8 @@ export function welcomeSheet(s: Snapshot): Sheet {
       <p>Two things worth knowing:</p>
       <ul class="tips"><li>${icon('ui-hidden')}<span>Any plan of yours can be hidden. Open it and choose <b>Hide this entry</b>.</span></li>
       <li>${icon('type-appointment')}<span>You can show appointments <b>without details</b>. The switch is just below, and in Settings.</span></li></ul>
-      ${toggle('brief', s.prefs.briefAppointments ? '' : '1', 'Show my appointments without details', s.prefs.briefAppointments)}`,
+      ${toggle('brief', s.prefs.briefAppointments ? '' : '1', 'Show my appointments without details', s.prefs.briefAppointments)}
+      ${languages(s)}`,
     foot: html`<button class="main-button" data-do="welcomed">Got it</button>`,
   };
 }
