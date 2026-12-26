@@ -19,6 +19,8 @@ const HOLD = {
   pad: [fill('M-19-27Q0-34 19-27Q31-22 29-4Q26 7 17 1L10-6H-10L-17 1Q-26 7-29-4Q-31-22-19-27Z', '#e9e4f2'), mark('M-14-21v9M-18.500-16.500h9', INK, 3.6), soft(`${disc(12, -20, 2.7)}${disc(18, -14, 2.7)}`, '#c8556c')],
   puzzle: [fill('M-19-42h11a7.500 7.500 0 1 1 14 0h12v13a7.500 7.500 0 1 1 0 14v13h-37v-13a7.500 7.500 0 1 0 0-14z', '#7fb7a4'), soft('M-14-37h9v5h-9z', '#c9e8da', 0.9)],
   tea: [line('M4-34L10-60', INK, 9), line('M4-34L10-60', '#c8556c', 4.5), fill('M-16-36h32l-5 34q-1 5-6 5h-10q-5 0-6-5z', '#f1d3ae'), fill('M-19-41h38v7h-38z', PAPER, 4), soft([[-6, -4], [1, -2], [7, -5], [-3, -10], [5, -11]].map(p => disc(...p, 2.9)).join(''), '#3a221a')],
+  balloon: [line('M0 2Q7-12-2-26', INK, 7), line('M0 2Q7-12-2-26', PAPER, 2.6), fill('M-2-30C-26-38-32-64-20-78C-8-91 14-88 21-73C28-56 18-35-2-30Z', '#e58a3c', 5), fill('M-8-25L-2-32L5-26Z', '#e58a3c', 4), mark('M-17-64q3-10 12-12', '#fbd3a4', 4.5)],
+  cake: [fill('M-25-14L24-29V-3H-25Z', '#f7e0b6', 5), mark('M-23-6H22', '#c8556c', 5, { cap: 'butt' }), fill('M-25-14L24-29Q28-39 17-42Q-14-40-25-22Z', '#f3a9b8', 5), fill(disc(6, -44, 6.5), '#c9334c', 4), mark('M8-50q2-6 8-7', '#3f7a4c', 3.4), fill('M-31-3H30L25 5H-26Z', PAPER, 4.5)],
 };
 const held = (what, x, y, turn = 0) => HOLD[what].map(s => ({ ...s, at: `translate(${x} ${y}) rotate(${turn})` }));
 
@@ -56,6 +58,8 @@ const GLASSES = [mark(`${oval(-13, -58, 11.5, 10.5)}${oval(13, -58, 11.5, 10.5)}
 const PHONES = [line('M-38-58C-42-122 42-122 38-58', INK, 11), line('M-38-58C-42-122 42-122 38-58', '#e9e4f2', 5.5), fill('M-47-70h11v24h-11q-6-12 0-24zM47-70h-11v24h11q6-12 0-24z', '#e6a23c', 4.5)];
 const CAP = [fill('M-37-74C-34-112 8-124 40-104C54-94 60-76 57-62C46-80 36-84 28-80C8-90-18-86-37-74Z', '#6f86c9', 5), fill(disc(57, -58, 8), CREAM, 4.5), fill('M-40-72Q-6-94 34-78L31-68Q-6-82-37-62Z', CREAM, 4.5), mark('M-10-104l4 16M12-108l3 18M32-102l-2 16', CREAM, 3.6, { o: 0.75 })];
 const MASK = [fill('M-33-84Q0-94 33-84Q36-68 20-68Q8-68 0-76Q-8-68-20-68Q-36-68-33-84Z', '#e8c4d8', 4.5), mark('M-20-78q5 4 10 0M10-78q5 4 10 0', '#8a4b6d', 3)];
+/** A paper hat each, for the day itself. */
+const hat = (colour, dots, x = 0) => [fill(`M${x - 21}-94Q${x}-102 ${x + 21}-94L${x + 2}-142Z`, colour, 5), soft([[-8, -103], [7, -104], [0, -117], [-3, -129]].map(p => disc(p[0] + x, p[1], 3.2)).join(''), dots), fill(disc(x + 2, -143, 7), PAPER, 4)];
 const ZED = [mark('M52-122h13l-13 14h13M74-146h10l-10 11h10', PAPER, 5)];
 
 const A = { coat: '#3b7a98', trim: '#ffe3ad', pattern: 'stripes', boots: '#5b3a34' }, B = { coat: '#c9536c', trim: '#ffe9d2', pattern: 'dots', boots: '#d99a3d' };
@@ -63,6 +67,8 @@ const PAIRS = {
   dawn: [{ ...A, face: 'sleepy', hair: MESSY, wear: GLASSES, hold: held('mug', -84, -76, -8) }, { ...B, face: 'yawn', hair: FRINGE, back: BOB_BACK }],
   day: [{ ...A, face: 'cheeky', hair: SHORT, wear: GLASSES, hold: held('violin', -84, -66, -16) }, { ...B, face: 'wink', hair: [...FRINGE, ...CLIP], back: BOB_BACK, hold: held('puzzle', 86, -76, 12) }],
   dusk: [{ ...A, face: 'happy', hair: SHORT, wear: [...GLASSES, ...PHONES], hold: held('pad', -86, -78, -12) }, { ...B, face: 'happy', hair: [...FRINGE, ...CLIP], back: BOB_BACK, hold: held('tea', 86, -74, 8) }],
+  // The day they've been counting down to.
+  party: [{ ...A, face: 'happy', hair: SHORT, wear: [...GLASSES, ...hat('#e6a23c', '#fff3dc', -4)], hold: held('balloon', -84, -72, -6) }, { ...B, face: 'wink', hair: [...FRINGE, ...CLIP], back: BOB_BACK, wear: hat('#4f97a8', '#ffe9d2', 4), hold: held('cake', 86, -76, 6) }],
   icon: [{ ...A, face: 'cheeky', hair: SHORT, wear: GLASSES }, { ...B, face: 'wink', hair: [...FRINGE, ...CLIP], back: BOB_BACK }],
   night: [{ ...A, face: 'asleep', hair: SHORT, wear: CAP }, { ...B, face: 'asleep', hair: FRINGE, back: BOB_BACK, wear: [...MASK, ...ZED] }],
 };

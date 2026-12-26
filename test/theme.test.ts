@@ -42,7 +42,7 @@ for (const id of ids) {
     // Dark words on the bright pictures, pale words on the dark ones.
     const lights = ['dawn', 'day', 'dusk', 'night'], v = modes(id).light;
     for (const l of lights) assert.ok(contrast(v[`scene-ink-${l === 'dawn' || l === 'day' ? 'day' : 'night'}`]!, info.skies[l]) >= 4.5, `words on the ${l} sky`);
-    assert.deepEqual(lights.flatMap(l => [`pair/${l}.svg`, ...info.scenes.map((s: { id: string }) => `scenes/${s.id}-${l}.svg`)]).filter(f => !has(f)), []);
+    assert.ok(has('pair/party.svg'), `${id}: party`); assert.deepEqual(lights.flatMap(l => [`pair/${l}.svg`, ...info.scenes.map((s: { id: string }) => `scenes/${s.id}-${l}.svg`)]).filter(f => !has(f)), []);
     for (const h of settings.feelings.how) assert.ok(info.stickers.some((s: { id: string }) => s.id === h.sticker), h.sticker);
     for (const k of Object.keys(info.labels)) assert.ok(k in settings.labels, k);
     for (const w of ['light', 'dark']) { const x = info.widget[w]; for (const bg of ['top', 'bottom']) for (const c of ['ink', 'soft']) assert.ok(contrast(x[c], x[bg]) >= 4.5, `widget ${w} ${c} on ${bg}`); }

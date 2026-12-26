@@ -17,7 +17,7 @@ A theme is one folder inside `themes/`. Everything you can see comes from it: co
 | `theme.css` | Every value below, light and dark | | No |
 | `symbols.svg` | Small line icons, one `<symbol>` each | 24 x 24 grid, `stroke="currentColor"` | Yes |
 | `scenes/<id>-<light>.svg` | Pictures behind the countdown. Each place needs four: `dawn`, `day`, `dusk`, `night` | 1000 x 640, anchored to the bottom | Yes |
-| `pair/<light>.svg` | The two W's who stand in front, for the same four times | 472 x 288, transparent, with a pale cut-out edge | Yes |
+| `pair/<light>.svg` | The two W's who stand in front, for the same four times, and `party.svg` for the day a countdown reaches | 472 x 288, transparent, with a pale cut-out edge | Yes |
 | `stickers/<id>.svg` | The mood stickers | 120 x 120 with a white cut-out edge | Yes |
 | `stickers/png/<id>.png` | Copies for the iPhone widget | 180 x 180, transparent | Yes |
 | `icon.svg` | App icon | 512 x 512, no transparency | Yes |

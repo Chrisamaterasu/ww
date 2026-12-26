@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { belongs, choose, moment, ownLights, sun } from '../src/core/scene.ts';
+import { belongs, choose, moment, outfit, ownLights, sun } from '../src/core/scene.ts';
 import { readable } from '../src/app/photo.ts';
 import { shade } from '../src/app/shade.ts';
 import { instant, minutes } from '../src/core/dates.ts';
@@ -15,6 +15,11 @@ test('sunrise and sunset match Melbourne within a few minutes, summer time inclu
     const s = sun(d); assert.ok(Math.abs(s.rise - minutes(rise)) <= 5, `${d} rise ${s.rise}`); assert.ok(Math.abs(s.set - minutes(set)) <= 5, `${d} set ${s.set}`);
   }
   assert.ok(sun('2026-10-04').rise - sun('2026-10-03').rise > 50, 'clocks go forward');
+});
+
+test('they dress up on the day a countdown reaches, but not in bed', () => {
+  assert.equal(outfit('day', '2026-06-20', '2026-06-20'), 'party'); assert.equal(outfit('dusk', '2026-06-20', '2026-06-20'), 'party');
+  assert.equal(outfit('night', '2026-06-20', '2026-06-20'), 'night'); assert.equal(outfit('day', '2026-06-20', '2026-06-19'), 'day'); assert.equal(outfit('dawn', undefined, '2026-06-19'), 'dawn');
 });
 
 test('the light follows the day, and the small hours belong to the night before', () => {
