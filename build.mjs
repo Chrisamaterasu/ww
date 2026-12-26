@@ -9,22 +9,22 @@ import path from 'node:path';
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_THEME = 'storybook';
 
-/** A theme may leave files out and borrow them from the theme it "extends". */
+/** A theme may leave files out and borrow them from the theme it "extends". Nothing is copied: the theme lists the files it has, and the rest are fetched from the other one. */
 async function assembleThemes(out) {
   const ids = (await readdir(path.join(here, 'themes'))).filter(d => existsSync(path.join(here, 'themes', d, 'theme.json')));
   ids.sort((a, b) => (a === DEFAULT_THEME ? -1 : b === DEFAULT_THEME ? 1 : a.localeCompare(b)));
   const list = [], infos = {};
   for (const id of ids) {
     const read = async x => JSON.parse(await readFile(path.join(here, 'themes', x, 'theme.json'), 'utf8'));
-    let info = await read(id);
+    let info = await read(id); const own = await filesIn(path.join(here, 'themes', id)), to = path.join(out, 'themes', id);
+    await cp(path.join(here, 'themes', id), to, { recursive: true });
     if (info.extends) {
-      const base = await read(info.extends);
-      await cp(path.join(here, 'themes', info.extends), path.join(out, 'themes', id), { recursive: true });
-      info = { ...base, ...info };
+      info = { ...await read(info.extends), ...info, own: own.filter(f => !/^theme\./.test(f)) };
+      await writeFile(path.join(to, 'theme.css'), (await readFile(path.join(to, 'theme.css'), 'utf8')).replace(/url\("([^"]+)"\)/g, (all, f) => (own.includes(f) ? all : `url("../${info.extends}/${f}")`)));
     }
-    await cp(path.join(here, 'themes', id), path.join(out, 'themes', id), { recursive: true });
-    await writeFile(path.join(out, 'themes', id, 'theme.json'), JSON.stringify(info));
-    list.push({ id, name: info.name }); infos[id] = info;
+    await writeFile(path.join(to, 'theme.json'), JSON.stringify(info));
+    const first = `scenes/${info.scenes[0].id}-`;
+    list.push({ id, name: info.name, picture: `themes/${!info.extends || own.includes(`${first}day.svg`) ? id : info.extends}/${first}` }); infos[id] = info;
   }
   await writeFile(path.join(out, 'themes/themes.json'), JSON.stringify(list));
   return infos;

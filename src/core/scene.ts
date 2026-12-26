@@ -1,7 +1,7 @@
 // Which picture sits behind the countdown. It changes five times a day, follows Melbourne's real sunrise and sunset,
 // and works out the same answer on both phones, so nothing about it needs sending.
 import settings from '../settings.json' with { type: 'json' };
-import type { Light, Scenes, ScenePhoto } from './types.ts';
+import type { Light, PictureSet, Scenes, ScenePhoto } from './types.ts';
 import { addDays, daysBetween, instant, melbourne, minutes } from './dates.ts';
 
 const LAT = -37.81, LONG = 144.96, rad = Math.PI / 180;
@@ -27,16 +27,24 @@ export function moment(ms: number): Moment {
   return { pose, light: LIGHTS[part]!, turn: daysBetween('2026-01-01', early ? addDays(date, -1) : date) * 5 + part };
 }
 
-const suits = (p: ScenePhoto, light: Light) => p.when === 'any' || (p.when === 'day') === (light === 'dawn' || light === 'day');
+const suits = (p: ScenePhoto, light: Light, theme: string) => p.set ? p.set.look === theme && p.set.light === light : p.when === 'any' || (p.when === 'day') === (light === 'dawn' || light === 'day');
 const mix = (text: string) => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return (h ^ (h >>> 13)) >>> 0; };
 
+/** A picture made for one look says so in a hidden line near its start, or in its file name: "WW meadow dusk.jpg". */
+export function belongs(start: string, name: string, looks: string[]): PictureSet | undefined {
+  const m = /WW look=([a-z0-9-]{1,24}) light=(dawn|day|dusk|night)\b/.exec(start) ?? /^WW ([a-z0-9-]{1,24}) (dawn|day|dusk|night)\b/i.exec(name), look = m?.[1]!.toLowerCase();
+  return look && looks.includes(look) ? { look, light: m![2]!.toLowerCase() as Light } : undefined;
+}
+/** The lights for which a look has pictures of its own, switched on. The drawn ones rest at those times. */
+export const ownLights = (scenes: Scenes, theme: string): Light[] => [...new Set(scenes.photos.filter(p => p.set?.look === theme && !scenes.off.includes(p.id)).map(p => p.set!.light))];
+
 /** Goes through everything that suits the light before starting again in a new order, and avoids showing the same one twice in a row. */
-export function choose(scenes: Scenes, drawn: string[], { light, turn }: Pick<Moment, 'light' | 'turn'>, look = 12): string {
-  const off = new Set(scenes.off), all = [...scenes.photos.filter(p => suits(p, light)).map(p => p.id), ...drawn].filter(id => !off.has(id));
+export function choose(scenes: Scenes, drawn: string[], { light, turn }: Pick<Moment, 'light' | 'turn'>, theme = '', look = 12): string {
+  const off = new Set(scenes.off), all = [...scenes.photos.filter(p => suits(p, light, theme)).map(p => p.id), ...(ownLights(scenes, theme).includes(light) ? [] : drawn)].filter(id => !off.has(id));
   const pool = all.length ? all : drawn; // with everything switched off, there is still a picture
   const round = Math.floor(turn / pool.length), order = [...pool].sort((x, y) => mix(x + round) - mix(y + round) || (x < y ? -1 : 1));
   const i = turn % pool.length, pick = order[i]!;
   if (look === 0 || pool.length < 2) return pick;
-  const before = choose(scenes, drawn, { light: LIGHTS[(((turn - 1) % 5) + 5) % 5]!, turn: turn - 1 }, look - 1);
+  const before = choose(scenes, drawn, { light: LIGHTS[(((turn - 1) % 5) + 5) % 5]!, turn: turn - 1 }, theme, look - 1);
   return pick === before ? order[(i + 1) % order.length]! : pick;
 }

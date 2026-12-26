@@ -93,7 +93,7 @@
 }
 
 /* Artwork slots */
-.scene { background: var(--scene-sky) url("scenes/valley-day.svg") center bottom / cover no-repeat; }
+.scene { background: var(--scene-sky) url("scenes/coast-day.svg") center bottom / cover no-repeat; }
 
 @media (prefers-color-scheme: dark) {
   :root {
@@ -142,5 +142,5 @@
     --shadow-sheet: 0 -10px 40px rgb(0 0 0 / 0.5);
     --shadow-note: 0 3px 6px -2px rgb(0 0 0 / 0.5);
   }
-  .scene { background-image: url("scenes/valley-night.svg"); }
+  .scene { background-image: url("scenes/coast-night.svg"); }
 }

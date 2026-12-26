@@ -1,0 +1,150 @@
+/* Village: a toy box of blocks, blue skies and lantern light. Rounder letters and chunkier edges.
+   Borrows its stickers, symbols, fonts and the two W's from Storybook. The pictures are drawn by art/scenes-village.mjs.
+   THEMES.md explains each value. */
+@font-face { font-family: "Nunito"; font-weight: 400 800; font-display: swap; src: url("fonts/nunito-400-800.woff2") format("woff2"); }
+@font-face { font-family: "Patrick Hand"; font-weight: 400; font-display: swap; src: url("fonts/patrick-hand-400.woff2") format("woff2"); }
+
+:root {
+  color-scheme: light dark;
+
+  --page: #f6f3e8;
+  --card: #ffffff;
+  --card-edge: #e2dac6;
+  --ink: #262b36;
+  --ink-soft: #555e6e;
+  --line: #ebe5d6;
+  --accent: #654bb0;
+  --accent-ink: #ffffff;
+  --accent-soft: #eae4fb;
+  --accent-soft-ink: #4e3795;
+  --focus: #1c6bb8;
+
+  --person-a: #1a6391;
+  --person-a-soft: #d9ecf8;
+  --person-b: #b0345a;
+  --person-b-soft: #fde1e8;
+
+  --free: #c5e9a4;    --free-ink: #29461a;
+  --light: #fae392;   --light-ink: #4b3d0a;
+  --busy: #fbb65c;    --busy-ink: #4b2b04;
+  --flat: #c2470f;    --flat-ink: #ffffff;
+  --leave: #d6d9fa;   --leave-ink: #30336d;
+  --away: #b7e2f0;    --away-ink: #124554;
+
+  --battery-charged: #5fae4a;
+  --battery-good: #a9b52f;
+  --battery-average: #e0ae22;
+  --battery-tired: #ea8d32;
+  --battery-very-tired: #a877b8;
+  --battery-empty: #ece5d3;
+
+  --glow: #ffd95e;    --glow-ink: #4a3300;
+  --note: #fff0b0;    --note-ink: #4a3a1c;
+  --toast: #262b36;   --toast-ink: #fffaf0;
+  --shade: rgb(34 32 52 / 0.45);
+  --scene-sky: #84c8f0;
+  --scene-ink-day: #1f2a44;
+  --scene-ink-night: #fff6e2;
+  --scene-button-day: rgb(255 255 255 / 0.74);
+  --scene-button-night: rgb(16 22 56 / 0.52);
+  --scene-halo-day: rgb(255 255 255 / 0.55);
+  --scene-halo-night: rgb(14 18 48 / 0.6);
+  --scene-halo: var(--scene-halo-day);
+  --scene-ink: var(--scene-ink-day);
+  --scene-button: var(--scene-button-day);
+  --scene-dim: 1;
+  --pair-width: min(9.6rem, 41vw);
+
+  --font-title: "Nunito", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-body: "Nunito", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-note: "Patrick Hand", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", "Segoe Print", cursive;
+  --weight-title: 800;
+  --weight-strong: 800;
+  --leading: 1.35;
+  --text-cell: min(0.7rem, 3.7vw);
+  --text-2xs: 0.7rem;
+  --text-xs: 0.78rem;
+  --text-s: 0.88rem;
+  --text-m: 1rem;
+  --text-l: 1.18rem;
+  --text-xl: 1.5rem;
+  --text-count: 4.6rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.25rem;
+  --gutter: 12px;
+  --touch: 44px;
+
+  --round-s: 10px;
+  --round-m: 16px;
+  --round-l: 22px;
+  --round-pill: 999px;
+  --edge: 2px;
+  --shadow-card: 0 3px 0 #ddd4bd, 0 10px 18px -14px rgb(60 60 90 / 0.4);
+  --shadow-sheet: 0 -10px 40px rgb(34 32 52 / 0.25);
+  --shadow-note: 0 3px 0 #ecd98f;
+  --note-tilt: -1deg;
+
+  --scene-height: 16.5rem;
+  --sticker-card: 5.4rem;
+  --sticker-fun: 6.4rem;
+  --motion: 260ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Artwork slots */
+.scene { background: var(--scene-sky) url("scenes/cottage-day.svg") center bottom / cover no-repeat; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #101630;
+    --card: #1b2446;
+    --card-edge: #303c68;
+    --ink: #f4f1ea;
+    --ink-soft: #b7c0db;
+    --line: #303b62;
+    --accent: #c6b6ff;
+    --accent-ink: #26144f;
+    --accent-soft: #3a336c;
+    --accent-soft-ink: #e8e1ff;
+    --focus: #9fd2ff;
+
+    --person-a: #90cdf0;
+    --person-a-soft: #23426a;
+    --person-b: #fba9bd;
+    --person-b-soft: #552f50;
+
+    --free: #3d6b46;    --free-ink: #f0fae6;
+    --light: #76692a;   --light-ink: #fff9da;
+    --busy: #9c5e14;    --busy-ink: #ffffff;
+    --flat: #f48c50;    --flat-ink: #36150a;
+    --leave: #4a53a0;   --leave-ink: #f0f2ff;
+    --away: #28627c;    --away-ink: #e6f8ff;
+
+    --battery-charged: #8ccf6c;
+    --battery-good: #c9d05a;
+    --battery-average: #f0c24c;
+    --battery-tired: #f3a04e;
+    --battery-very-tired: #c89ada;
+    --battery-empty: #39446f;
+
+    --glow: #ffd95e;    --glow-ink: #4a3300;
+    --note: #544a2a;    --note-ink: #fff1c6;
+    --toast: #f4f1ea;   --toast-ink: #232842;
+    --shade: rgb(6 8 22 / 0.6);
+    --scene-sky: #0f1842;
+    --scene-halo: var(--scene-halo-night);
+    --scene-ink: var(--scene-ink-night);
+    --scene-button: var(--scene-button-night);
+    --scene-dim: 0.94;
+
+    --shadow-card: 0 3px 0 #0b1026, 0 10px 18px -14px rgb(0 0 0 / 0.7);
+    --shadow-sheet: 0 -10px 40px rgb(0 0 0 / 0.5);
+    --shadow-note: 0 3px 0 #3d3519;
+  }
+  .scene { background-image: url("scenes/cottage-night.svg"); }
+}

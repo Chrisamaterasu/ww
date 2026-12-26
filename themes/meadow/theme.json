@@ -1,0 +1,7 @@
+{
+  "name": "Meadow",
+  "extends": "storybook",
+  "browserColour": { "light": "#93cbd8", "dark": "#071a28" },
+  "scenes": [{ "id": "elder", "name": "The old tree" }, { "id": "forest", "name": "Forest path" }, { "id": "wildflowers", "name": "Wildflowers" }],
+  "skies": { "dawn": "#b7c0cf", "day": "#93cbd8", "dusk": "#2a2b4c", "night": "#071a28" }
+}

@@ -1,5 +1,6 @@
 // Draws the pictures behind the countdown: a few places, each at dawn, by day, at dusk and at night. "npm run art".
 // To add a place: write a function like the ones below, add it to PLACES, and list it under "scenes" in theme.json.
+// The other looks have their own places and light, drawn with the same tools: see scenes-meadow.mjs and scenes-village.mjs.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -12,27 +13,34 @@ const LIGHT = {
   night: { sky: ['#0d1230', '#182148', '#2a3766', '#46547f'], sun: '#fdf0cf', at: [735, 160, 30], glow: '#8ea3d6', ridge: ['#3f4c78', '#323f69', '#263258', '#1c2646', '#141c36'], near: '#101730', land: ['#303e66', '#263357', '#1c2847', '#151f39'], water: ['#46547f', '#18224a'], snow: '#8796c4', wall: '#4a5480', roof: '#272c50', lit: '#ffd98a', leaf: '#182340', trunk: ['#53618f', '#243059'], mist: '#4c5b8a' },
 };
 
-function random(seed) { let s = seed * 7919; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const n = x => Math.round(x * 10) / 10;
+export function random(seed) { let s = seed * 7919; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export const n = x => Math.round(x * 10) / 10;
 /** A skyline from a few chosen points, with smaller and smaller bumps added between them. */
-function ridge(points, rough, seed, steps = 5) {
+export function ridge(points, rough, seed, steps = 5) {
   const r = random(seed); let line = points;
   for (let k = 0, size = rough; k < steps; k++, size *= 0.55) line = line.flatMap(([x, y], i) => { const next = line[i + 1]; return next ? [[x, y], [(x + next[0]) / 2, (y + next[1]) / 2 + (r() - 0.5) * size]] : [[x, y]]; });
   return line;
 }
-const path = line => line.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)} ${n(y)}`).join('');
-const smooth = pts => pts.map(([x, y], i) => { if (!i) return `M${x} ${y}`; const [px, py] = pts[i - 1], m = (px + x) / 2; return `C${n(m)} ${py} ${n(m)} ${y} ${x} ${y}`; }).join('');
-const fill = (d, c, more = '') => `<path d="${d}V${H + UP}H0Z" fill="${c}"${more}/>`;
-const fade = (id, a, b, from = 0, to = 1, ob = 1) => `<linearGradient id="${id}" x1="0" y1="${from}" x2="0" y2="${to}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"${ob < 1 ? ` stop-opacity="${ob}"` : ''}/></linearGradient>`;
-const mist = (y, h, o, c) => `<ellipse cx="500" cy="${y}" rx="760" ry="${h}" fill="url(#mist)" opacity="${o}"/>`;
+export const path = line => line.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)} ${n(y)}`).join('');
+/** Many rounds of one colour, kept tiny: each is a dot of a thick, round-ended line. rounds: [x, y, radius]. */
+export function dots(rounds, colour, more = '') {
+  const by = new Map(); for (const [x, y, r] of rounds) { const k = r > 6 ? Math.round(r / 1.5) * 1.5 : Math.max(0.5, Math.round(r * 2) / 2); by.set(k, `${by.get(k) ?? ''}M${Math.round(x)} ${Math.round(y)}h.1`); }
+  return `<g fill="none" stroke="${colour}" stroke-linecap="round"${more}>${[...by].map(([k, d]) => `<path d="${d}" stroke-width="${n(k * 2)}"/>`).join('')}</g>`;
+}
+export const smooth = pts => pts.map(([x, y], i) => { if (!i) return `M${x} ${y}`; const [px, py] = pts[i - 1], m = (px + x) / 2; return `C${n(m)} ${py} ${n(m)} ${y} ${x} ${y}`; }).join('');
+export const fill = (d, c, more = '') => `<path d="${d}V${H + UP}H0Z" fill="${c}"${more}/>`;
+export const fade = (id, a, b, from = 0, to = 1, ob = 1) => `<linearGradient id="${id}" x1="0" y1="${from}" x2="0" y2="${to}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"${ob < 1 ? ` stop-opacity="${ob}"` : ''}/></linearGradient>`;
+export const mist = (y, h, o, c) => `<ellipse cx="500" cy="${y}" rx="760" ry="${h}" fill="url(#mist)" opacity="${o}"/>`;
 const pine = (x, y, s) => `M${n(x)} ${n(y - 46 * s)}l${n(7 * s)} ${n(15 * s)}h${n(-3 * s)}l${n(7 * s)} ${n(14 * s)}h${n(-3.5 * s)}l${n(8 * s)} ${n(17 * s)}h${n(-31 * s)}l${n(8 * s)} ${n(-17 * s)}h${n(-3.5 * s)}l${n(7 * s)} ${n(-14 * s)}h${n(-3 * s)}z`;
-function pines(line, seed, size, gap, when = () => 1) {
+export function pines(line, seed, size, gap, when = () => 1) {
   const r = random(seed); let d = '';
   for (let x = -5; x < W + 10; x += gap * (0.5 + r())) { const i = line.findIndex(p => p[0] >= x), q = line[Math.max(0, i)] ?? line.at(-1), k = when(x); if (k > 0) d += pine(x, q[1] + 5, size * k * (0.65 + r() * 0.7)); }
   return d;
 }
-const curve = (pts, step = 10) => { const out = []; for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [c, d] = pts[i]; for (let x = a; x < c; x += step) { const t = (x - a) / (c - a), e = t * t * (3 - 2 * t); out.push([x, b + (d - b) * e]); } } return [...out, pts.at(-1)]; };
+export const curve = (pts, step = 10) => { const out = []; for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [c, d] = pts[i]; for (let x = a; x < c; x += step) { const t = (x - a) / (c - a), e = t * t * (3 - 2 * t); out.push([x, b + (d - b) * e]); } } return [...out, pts.at(-1)]; };
 
+/** Chunky toy clouds, for looks that would rather not have wisps. */
+const puffs = colour => `<g fill="${colour}">${[[690, 96, 1], [860, 214, 0.72], [486, 40, 0.62]].map(([x, y, s]) => `<path transform="translate(${x} ${y}) scale(${s})" d="M16 26H46V14a14 14 0 0 1 14-14H98a14 14 0 0 1 14 14v2h26a14 14 0 0 1 14 14v0h14a13 13 0 0 1 0 26H16a15 15 0 0 1 0-30z"/>`).join('')}</g>`;
 function sky(c, light, seed) {
   const r = random(seed), [sx, sy, sr] = c.at, night = light === 'night';
   const stars = night || light === 'dusk' ? Array.from({ length: night ? 90 : 16 }, () => { const y = r() ** 1.6 * (night ? 330 : 130); return `<circle cx="${n(r() * W)}" cy="${n(y)}" r="${n(0.7 + r() ** 4 * 2)}" opacity="${n((0.35 + r() * 0.6) * (night ? 1 : 0.6))}"/>`; }).join('') : '';
@@ -40,7 +48,7 @@ function sky(c, light, seed) {
   return `<path d="M0 0h${W}v${H}H0z" fill="url(#sky)"/>${stars && `<g fill="#fff3d6">${stars}</g>`}
 <circle cx="${sx}" cy="${sy}" r="${sr * 7}" fill="url(#glow)"/>
 ${night ? `<path d="M${sx} ${sy - sr}a${sr} ${sr} 0 1 0 ${sr} ${n(sr * 1.25)}a${n(sr * 0.86)} ${n(sr * 0.86)} 0 0 1 ${-sr} ${n(-sr * 1.25)}z" fill="${c.sun}"/>` : `<circle cx="${sx}" cy="${sy}" r="${sr}" fill="${c.sun}"/>`}
-${wisp(520, 112, 400, 24, night ? 0.14 : 0.62)}${wisp(760, 232, 330, 17, night ? 0.14 : 0.55)}${wisp(-90, 268, 420, 18, night ? 0.1 : 0.42)}`;
+${c.puff ? puffs(c.puff) : wisp(520, 112, 400, 24, night ? 0.14 : 0.62) + wisp(760, 232, 330, 17, night ? 0.14 : 0.55) + wisp(-90, 268, 420, 18, night ? 0.1 : 0.42)}`;
 }
 
 const PLACES = {
@@ -92,16 +100,23 @@ ${gum(742, 158, 13, 38, c.trunk, 0.94)}<path d="${crown(792, 140, 1)}" fill="${c
 <path d="${layer(560, 0.8)}" fill="${c.ridge[3]}"/>${mist(560, 26, 0.26, c)}${fill(smooth([[0, 592], [260, 574], [560, 602], [790, 570], [1000, 566]]), c.near)}<path d="${ferns([[84, 592], [178, 582], [300, 580], [842, 574], [946, 570]])}" fill="none" stroke="${c.near}" stroke-width="4" stroke-linecap="round"/>` };
   },
 };
-const reeds = (at, seed, s = 1) => { const r = random(seed); return at.map(([x, y]) => Array.from({ length: 6 }, () => { const l = (r() - 0.5) * 34 * s, h = (16 + r() * 26) * s; return `M${n(x + (r() - 0.5) * 16)} ${y + 4}q${n(l * 0.2)} ${n(-h * 0.6)} ${n(l)} ${n(-h)}`; }).join('')).join(''); };
-const ferns = at => at.map(([x, y]) => [-62, -38, -10, 22, 48, 68].map(a => { const l = a * 0.9, h = 52 - Math.abs(a) * 0.42; return `M${x} ${y + 6}q${n(l * 0.35)} ${n(-h)} ${n(l)} ${n(-h * 0.62)}`; }).join('')).join('');
+export const reeds = (at, seed, s = 1) => { const r = random(seed); return at.map(([x, y]) => Array.from({ length: 6 }, () => { const l = (r() - 0.5) * 34 * s, h = (16 + r() * 26) * s; return `M${n(x + (r() - 0.5) * 16)} ${y + 4}q${n(l * 0.2)} ${n(-h * 0.6)} ${n(l)} ${n(-h)}`; }).join('')).join(''); };
+export const ferns = at => at.map(([x, y]) => [-62, -38, -10, 22, 48, 68].map(a => { const l = a * 0.9, h = 52 - Math.abs(a) * 0.42; return `M${x} ${y + 6}q${n(l * 0.35)} ${n(-h)} ${n(l)} ${n(-h * 0.62)}`; }).join('')).join('');
 
-export function draw(place, light) {
-  const c = { ...LIGHT[light], ...(place === 'coast' && { at: [light === 'day' || light === 'night' ? 640 : 600, light === 'day' ? 170 : light === 'night' ? 160 : light === 'dawn' ? 300 : 306, light === 'night' ? 30 : 38] }) }, { defs, art } = PLACES[place](c, light), stops = [0, 0.3, 0.52, 0.7];
+function draw(place, light) {
+  const c = { ...LIGHT[light], ...(place === 'coast' && { at: [light === 'day' || light === 'night' ? 640 : 600, light === 'day' ? 170 : light === 'night' ? 160 : light === 'dawn' ? 300 : 306, light === 'night' ? 30 : 38] }) };
+  return frame(c, light, PLACES[place](c, light));
+}
+/** The sky and everything the places share, around one place's own drawing. */
+export function frame(c, light, { defs, art }) {
+  const stops = [0, 0.3, 0.52, 0.7];
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">${c.sky.map((s, i) => `<stop offset="${stops[i]}" stop-color="${s}"/>`).join('')}</linearGradient><radialGradient id="glow"><stop offset="0" stop-color="${c.glow}" stop-opacity="${{ night: 0.4, dusk: 0.6 }[light] ?? 0.85}"/><stop offset=".35" stop-color="${c.glow}" stop-opacity="${{ night: 0.14, dusk: 0.16 }[light] ?? 0.32}"/><stop offset="1" stop-color="${c.glow}" stop-opacity="0"/></radialGradient><linearGradient id="wisp">${[[0, 0], [0.3, 1], [0.65, 0.9], [1, 0]].map(([o, a]) => `<stop offset="${o}" stop-color="${light === 'night' ? c.glow : light === 'dusk' ? '#f7b08a' : '#fffdf6'}" stop-opacity="${a}"/>`).join('')}</linearGradient><radialGradient id="mist"><stop offset="0" stop-color="${c.mist}" stop-opacity=".9"/><stop offset="1" stop-color="${c.mist}" stop-opacity="0"/></radialGradient><radialGradient id="lamp"><stop offset="0" stop-color="${c.lit}" stop-opacity=".55"/><stop offset=".4" stop-color="${c.lit}" stop-opacity=".16"/><stop offset="1" stop-color="${c.lit}" stop-opacity="0"/></radialGradient>${defs}</defs>${sky(c, light, 7)}<g transform="translate(0 ${-UP})">${art}</g></svg>\n`;
 }
-export const places = Object.keys(PLACES), lights = Object.keys(LIGHT);
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const out = new URL('../themes/storybook/scenes/', import.meta.url); mkdirSync(out, { recursive: true });
-  for (const p of places) for (const l of lights) writeFileSync(new URL(`${p}-${l}.svg`, out), draw(p, l));
-  console.log(`${places.length * lights.length} scenes`);
+/** Writes four pictures of every place into a look's folder, when that file is the one being run. */
+export function drawAll(self, look, places, make) {
+  if (!process.argv[1] || self !== pathToFileURL(process.argv[1]).href) return;
+  const out = new URL(`../themes/${look}/scenes/`, import.meta.url), lights = Object.keys(LIGHT); mkdirSync(out, { recursive: true });
+  for (const p of places) for (const l of lights) writeFileSync(new URL(`${p}-${l}.svg`, out), make(p, l));
+  console.log(`${look}: ${places.length * lights.length} scenes`);
 }
+drawAll(import.meta.url, 'storybook', Object.keys(PLACES), draw);

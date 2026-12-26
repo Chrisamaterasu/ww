@@ -266,7 +266,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   scene: v => openSheet('scene', { id: v }),
   'scene-show': v => { const [scene, on] = v.split('|'); return act({ action: 'scene-show', scene: scene!, on: !!on }); },
   'scene-when': v => { const [pictureId, when] = v.split('|'); return act({ action: 'scene-when', pictureId: pictureId!, when: when as never }); },
-  'scene-remove': async v => { if (confirm('Delete this photo from the app? It goes from both phones.') && (await act({ action: 'scene-remove', pictureId: v }, 'Deleted')).ok) openSheet('scenes'); },
+  'scene-remove': async v => { if (confirm('Delete this photo from the app? It goes from both phones.') && (await act({ action: 'scene-remove', pictureId: v }, 'Deleted')).ok && stillOn('scene')) openSheet('scenes'); },
   'look-painted': v => { pool.adding.look.painted = !!v; return pool.develop(); },
   'look-part': v => { pool.adding.look.part = v as never; return pool.develop(); },
   'look-when': v => { pool.adding.when = v as never; draw(); },
@@ -280,7 +280,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
       if (a.made && !(await addPhoto(true))) { a.sent = 0; draw(); return; }
       a.made = undefined;
     }
-    a.sent = 0; a.files = []; openSheet('scenes'); toast('All added');
+    a.sent = 0; a.files = []; if (stillOn('photos')) openSheet('scenes'); toast('All added');
   },
 
   planner: async () => { sheets.planner.items = null; sheets.planner.problem = false; openSheet('planner'); listed(await send({ action: 'suggestions' })); },
@@ -299,7 +299,10 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
 async function addPhoto(quiet = false): Promise<boolean> {
   const photo = pool.upload(); return !!photo && (await act({ action: 'scene-add', ...photo }, quiet ? '' : 'Added')).ok;
 }
+/** Whoever closed the panel while something was saving doesn't want it back. */
+const stillOn = (sheet: string) => place().sheet === sheet;
 async function nextPhoto(): Promise<void> {
+  if (!stillOn('photos')) { pool.adding.files = []; return; }
   if (++pool.adding.at < pool.adding.files.length) await pool.develop(true); else { pool.adding.files = []; openSheet('scenes'); }
 }
 function listed(r: Reply): void {
@@ -335,7 +338,7 @@ async function picked(i: HTMLInputElement): Promise<void> {
   if (!i.files?.[0]) return;
   if (i.dataset.file === 'scenes') {
     const room = settings.scenes.most - (current()?.scenes.photos.length ?? 0);
-    Object.assign(pool.adding, { files: [...i.files].slice(0, room), at: 0, look: { painted: true, part: 'middle' }, sent: 0 });
+    Object.assign(pool.adding, { files: [...i.files].slice(0, room), at: 0, look: { painted: true, part: 'middle' }, sent: 0, set: undefined });
     openSheet('photos'); return pool.develop(true);
   }
   if (i.dataset.file === 'opening') {

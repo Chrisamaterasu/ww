@@ -2,10 +2,10 @@
 
 A theme is one folder inside `themes/`. Everything you can see comes from it: colours, fonts, spacing, corners, artwork, stickers, the icon and, if you like, the wording of the fun labels. Adding a theme needs no change to the app's code. Drop the folder in, build, and it appears under Settings, Look.
 
-`themes/storybook` is the complete example. `themes/harbour` is a small one that borrows most things.
+`themes/storybook` is the complete example. `themes/meadow` and `themes/village` have their own colours and places and borrow the rest. `themes/harbour` is the smallest: its own colours, nothing else.
 
 ## Start here
-1. Copy `themes/harbour` to `themes/your-theme`. Use lower-case letters and dashes.
+1. Copy `themes/harbour` to `themes/your-theme`, or `themes/meadow` if you want your own places too. Use lower-case letters and dashes.
 2. Edit `theme.json` and `theme.css`.
 3. Run `npm test`. It checks that nothing is missing and every colour pair is readable, and names whatever fails.
 4. Look at it (see Previewing).
@@ -24,13 +24,15 @@ A theme is one folder inside `themes/`. Everything you can see comes from it: co
 | `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | Copies of the icon | 192, 512 and 180 | Yes |
 | `fonts/` | Font files and their licences | `.woff2` | Yes |
 
-"Borrowed" means: add `"extends": "storybook"` to `theme.json` and any file you leave out comes from there. The PNG files are made from the SVG files by `npm run art`.
+"Borrowed" means: add `"extends": "storybook"` to `theme.json` and any file you leave out is fetched from there. Nothing is copied, so an extra theme costs only what is new in it. The PNG files are made from the SVG files by `npm run art`.
 
-**Scenes:** the middle four fifths is always visible across, so keep anything important between 110 and 890. The bottom always shows; the top may be trimmed. Keep the left two thirds calm from 80 to 380 down, because the countdown sits there. Everything below 540 is behind the cards. Dawn and day get dark words, dusk and night get pale ones. The two W's stand at the bottom right, so don't draw people. `art/scenes.mjs` draws the built-in ones, and its first lines say how to add a place.
+**Scenes:** the middle four fifths is always visible across, so keep anything important between 110 and 890. The bottom always shows; the top may be trimmed. Keep the left two thirds calm from 80 to 380 down, because the countdown sits there. Everything below 540 is behind the cards. Dawn and day get dark words, dusk and night get pale ones. The two W's stand at the bottom right, so don't draw people. `art/scenes.mjs` draws the Storybook ones, and its first lines say how to add a place. `art/scenes-meadow.mjs` and `art/scenes-village.mjs` use the same tools with their own light. Give each place an id no other theme uses, since switching one off is remembered by its id.
 
 **Icon:** keep the drawing inside the middle 80%, since Android trims the edges into a circle.
 
 **Animated GIF or photo artwork:** not supported in themes. Use SVG. Photos are added in the app itself, under Settings, Pictures at the top, and never go in this folder.
+
+**Your own pictures for one look:** add them in the app too. A JPEG with the comment `WW look=meadow light=dusk` near its start, or simply named `WW meadow dusk.jpg`, is filed under that look and time of day (`dawn`, `day`, `dusk` or `night`), and takes the place of the drawn ones then. Such pictures stay in the app's private storage.
 
 ## theme.json
 ```json
@@ -47,7 +49,7 @@ A theme is one folder inside `themes/`. Everything you can see comes from it: co
 ```
 - `browserColour`: the strip around the clock and battery. Match the top of the scene.
 - `labels`: optional. Names are those in `src/settings.json`. Change `title`, `under` or `short`. Keep `under` plain, since it says what the entry really is. `short` is for the small timetable: nine letters at most.
-- `scenes`: the places, in the order shown. The app takes turns through them and any photos. `skies` is the colour at the very top of each light, used for the strip around the clock.
+- `scenes`: the places, in the order shown. The first one stands for the theme under Settings, Look. The app takes turns through them and any photos. `skies` is the colour at the very top of each light, used for the strip around the clock.
 - `stickers`: order is the order shown. Keep `sunny`, `sunny-spells`, `cloudy` and `drizzle`, which stand for Great, Good, Okay and Tough.
 - `widget`: `top` and `bottom` are the background, `ink` and `soft` the text. `levels` gives `[background, text]` for each busy level. Only the default theme's widget colours are used on the iPhone.
 

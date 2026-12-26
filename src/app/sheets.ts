@@ -152,8 +152,8 @@ export function settingsSheet(s: Snapshot): Sheet {
     body: html`
       ${s.planner && html`<button class="link-row" data-do="planner">${icon('ui-list')}<span>Suggestions from your planner</span>${icon('ui-right')}</button>`}
       <h3>Look</h3>
-      <div class="choices">${theme.all.map(t => choice('theme', t.id, t.name, theme.id === t.id))}</div>
-      <p class="hint">Light or dark follows your phone.</p>
+      <div class="scene-tiles looks">${theme.all.map(t => html`<button type="button" class="scene-tile" data-do="theme" data-v="${t.id}" aria-pressed="${String(theme.id === t.id)}"><picture><source srcset="${t.picture}night.svg" media="(prefers-color-scheme: dark)"><img class="picture" src="${t.picture}day.svg" alt=""></picture><span><b>${t.name}</b>${theme.id === t.id && html`<small>In use</small>`}</span></button>`)}</div>
+      <p class="hint">Just for this phone. Light or dark follows your phone's own setting.</p>
       <button class="link-row" data-do="scenes">${icon('ui-picture')}<span>Pictures at the top</span>${icon('ui-right')}</button>
       <h3>The two of you</h3>
       <button class="link-row" data-do="ours">${icon('ui-pencil')}<span>Your own lines and words</span>${icon('ui-right')}</button>

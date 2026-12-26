@@ -59,7 +59,9 @@ export interface PictureInfo { id: string; owner: PersonId; date: string; keep: 
 export type Light = 'dawn' | 'day' | 'dusk' | 'night';
 export type When = 'day' | 'night' | 'any';
 /** ink: whether dark or light words read best on it. ground and sky: colours taken from the photo itself. */
-export interface ScenePhoto { id: string; owner: PersonId; when: When; ink: 'dark' | 'light'; ground: string; sky: string }
+export interface ScenePhoto { id: string; owner: PersonId; when: When; ink: 'dark' | 'light'; ground: string; sky: string; set?: PictureSet }
+/** A picture that belongs to one look and one time of day, where it takes the place of the drawn ones. */
+export interface PictureSet { look: string; light: Light }
 export interface Scenes { off: string[]; photos: ScenePhoto[] }
 /** The language someone reads plans in. */
 export type Reads = 'asis' | 'en' | 'zh';
@@ -126,7 +128,7 @@ export type Request =
   | { action: 'lines'; lines: string[] }
   | { action: 'words'; words: OwnWords }
   | { action: 'keep'; pictureId: string; keep: boolean }
-  | { action: 'scene-add'; upload: string; when: When; ink: 'dark' | 'light'; ground: string; sky: string }
+  | { action: 'scene-add'; upload: string; when: When; ink: 'dark' | 'light'; ground: string; sky: string; set?: PictureSet }
   | { action: 'scene-when'; pictureId: string; when: When }
   | { action: 'scene-show'; scene: string; on: boolean }
   | { action: 'scene-remove'; pictureId: string }
