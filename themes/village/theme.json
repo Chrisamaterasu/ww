@@ -2,6 +2,6 @@
   "name": "Village",
   "extends": "storybook",
   "browserColour": { "light": "#84c8f0", "dark": "#0f1842" },
-  "scenes": [{ "id": "cottage", "name": "Water wheel cottage" }, { "id": "steps", "name": "Garden steps" }, { "id": "camp", "name": "Campfire" }],
+  "scenes": [{ "id": "cottage", "name": "Water wheel cottage" }, { "id": "steps", "name": "Garden steps" }, { "id": "camp", "name": "Campfire" }, { "id": "windmill", "name": "Windmill" }],
   "skies": { "dawn": "#b9c4e4", "day": "#84c8f0", "dusk": "#2f2a5e", "night": "#0f1842" }
 }

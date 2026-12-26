@@ -2,6 +2,6 @@
   "name": "Harbour",
   "extends": "storybook",
   "browserColour": { "light": "#9ccbd9", "dark": "#0d1230" },
-  "scenes": [{ "id": "coast", "name": "Long beach" }, { "id": "lake", "name": "Mountain lake" }],
+  "scenes": [{ "id": "lighthouse", "name": "The lighthouse" }, { "id": "boxes", "name": "Bathing boxes" }, { "id": "coast", "name": "Long beach" }, { "id": "lake", "name": "Mountain lake" }],
   "labels": { "ward": { "title": "All hands on deck" }, "leave": { "title": "Shore leave" } }
 }

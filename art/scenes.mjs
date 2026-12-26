@@ -1,12 +1,12 @@
 // Draws the pictures behind the countdown: a few places, each at dawn, by day, at dusk and at night. "npm run art".
 // To add a place: write a function like the ones below, add it to PLACES, and list it under "scenes" in theme.json.
-// The other looks have their own places and light, drawn with the same tools: see scenes-meadow.mjs and scenes-village.mjs.
+// The other looks have their own places and light, drawn with the same tools: see scenes-harbour.mjs, scenes-meadow.mjs and scenes-village.mjs.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 // Everything below the sky is lifted by UP, since the cards cover the bottom edge.
 const W = 1000, H = 640, UP = 50;
-const LIGHT = {
+export const LIGHT = {
   dawn: { sky: ['#b9bcd6', '#e6c3cb', '#f8d9bf', '#fdeed3'], sun: '#fff4d8', at: [650, 300, 34], glow: '#ffe2b4', ridge: ['#c9b9cc', '#a9a0bd', '#8388a8', '#5f7389', '#46606c'], near: '#3a5058', land: ['#b7bfae', '#8ea598', '#648780', '#496d6a'], water: ['#f3d2c2', '#a9adc6'], snow: '#fbeee6', wall: '#f6e6d6', roof: '#a8596a', lit: '#ffd98f', leaf: '#4f7068', trunk: ['#e9d8cf', '#b3a3a8'], mist: '#fdeee0' },
   day: { sky: ['#9ccbd9', '#bcdcdc', '#dfeadb', '#f7f0db'], sun: '#fffbe9', at: [735, 170, 40], glow: '#fff6d2', ridge: ['#b5cdd0', '#90b4ba', '#6a979c', '#4b7d7d', '#3b685f'], near: '#33594e', land: ['#bdcf9f', '#98b983', '#73a070', '#53855f'], water: ['#cfe6e0', '#6fa9b3'], snow: '#fdfaf0', wall: '#fff6e6', roof: '#b75a54', lit: '#7fa8b8', leaf: '#4c7d5a', trunk: ['#f2eadb', '#b8b7a6'], mist: '#f6f3e2' },
   dusk: { sky: ['#26254f', '#412f66', '#713d73', '#ee9a76'], sun: '#ffd9a0', at: [680, 318, 38], glow: '#ffb27a', ridge: ['#74456f', '#5d3a66', '#4a345f', '#3a2f57', '#2a2546'], near: '#231f3c', land: ['#6b4a72', '#523f69', '#3e3359', '#2e2849'], water: ['#e8967a', '#4a3a6b'], snow: '#f6b79a', wall: '#8a6480', roof: '#4d2f52', lit: '#ffd27a', leaf: '#332c50', trunk: ['#a3718b', '#4c3a63'], mist: '#a8627a' },
