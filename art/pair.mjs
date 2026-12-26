@@ -68,8 +68,12 @@ const zed = (x, y) => at(`translate(${x} ${y})`, [mark('M0 24h13l-13 14h13M22 0h
 // ---- what is on their shirts
 const flower = (x, y, c = '#c9b9e0') => [soft([0, 72, 144, 216, 288].map(a => oval(+(x + 3.2 * Math.cos(a * Math.PI / 180)).toFixed(1), +(y + 3.2 * Math.sin(a * Math.PI / 180)).toFixed(1), 2.1)).join(''), c), soft(oval(x, y, 1.7), GOLD)];
 const BADGE = {
-  /** A yellow mouse full of sparks: big round ears, a big grin and a tail like a bolt. */
-  mouse: (() => { const on = (d, colour, w = 2.4) => ({ d, fill: colour, stroke: INK, w, inside: true }); return [on('M9 17L18 12L15 6L24 1L22-9L33-14L31 0L25 4L28 9L14 20Z', YELLOW, 2.2), on(`${oval(-14, -18, 9)}${oval(14, -18, 9)}`, YELLOW), soft(`${oval(-14.5, -18.5, 5)}${oval(14.5, -18.5, 5)}`, '#f2a08a'), on('M-11 5Q-18 21 0 21T11 5Z', YELLOW), on(oval(0, -5, 16.5, 13.5), YELLOW), on(`${oval(-8, 20, 5, 3)}${oval(8, 20, 5, 3)}`, YELLOW, 2), soft(`${oval(-6.5, -8, 2.5, 3.2)}${oval(6.5, -8, 2.5, 3.2)}`, INK), soft(`${oval(-5.7, -9.2, 0.9)}${oval(7.3, -9.2, 0.9)}`, WHITE), soft(`${oval(-11.5, -0.5, 3.4, 3)}${oval(11.5, -0.5, 3.4, 3)}`, '#e8573f'), { d: 'M-4.500-2.500Q0-1 4.500-2.500Q4 4 0 4T-4.500-2.500Z', fill: '#a83a4a', stroke: INK, w: 1.7, inside: true }, { d: 'M2 9L-4.500 15H-.500L-2 19.500L4.500 13.500H.500Z', fill: WHITE, stroke: INK, w: 1.3, inside: true }]; })(),
+  /** A yellow mouse with big round ears, a big grin and a zigzag tail, all tipped with black. */
+  mouse: (() => {
+    const on = (d, colour, w = 2.4) => ({ d, fill: colour, stroke: INK, w, inside: true }), TAILS = 'M9 17L18 12L15 6L24 1L22-9L33-14L31 0L25 4L28 9L14 20Z', EARS = `${oval(-14, -18, 9)}${oval(14, -18, 9)}`, TORSO = 'M-11 5Q-18 21 0 21T11 5Z', HEAD = oval(0, -5, 16.5, 13.5), FEET = `${oval(-8, 20, 5, 3)}${oval(8, 20, 5, 3)}`;
+    return [mark(TAILS + EARS + TORSO + HEAD + FEET, CREAM, 7), on(TAILS, YELLOW, 2.2), soft('M22-9L33-14L32-6.500L22.800-3.500Z', INK), on(EARS, YELLOW), soft(`${oval(-11.5, -15, 5)}${oval(11.5, -15, 5)}`, '#f2a08a'), soft('M-22.900-16.500A9 9 0 0 1-9.500-25.800Q-14.500-19.500-22.900-16.500ZM22.900-16.500A9 9 0 0 0 9.500-25.800Q14.500-19.500 22.900-16.500Z', INK), on(TORSO, YELLOW), on(HEAD, YELLOW), on(FEET, YELLOW, 2),
+      soft(`${oval(-6.5, -8, 2.5, 3.2)}${oval(6.5, -8, 2.5, 3.2)}`, INK), soft(`${oval(-5.7, -9.2, 0.9)}${oval(7.3, -9.2, 0.9)}`, WHITE), soft(`${oval(-11.5, -0.5, 3.4, 3)}${oval(11.5, -0.5, 3.4, 3)}`, '#e8573f'), { d: 'M-4.500-2.500Q0-1 4.500-2.500Q4 4 0 4T-4.500-2.500Z', fill: '#a83a4a', stroke: INK, w: 1.7, inside: true }];
+  })(),
   /** A small golden sheep with a dark face, huge eyes and rosy horns. */
   sheep: (() => {
     const HORNS = 'M-12-14C-24-20-31-9-28 0C-26 7-19 8-17 3C-22 3-22-4-13-3ZM12-14C24-20 31-9 28 0C26 7 19 8 17 3C22 3 22-4 13-3Z', HEAD = 'M-17-4C-18-16-9-19-5-17Q0-15 5-17C9-19 18-16 17-4C16 6 8 9 0 9S-16 6-17-4Z', WOOL = 'M-11 4Q-16 9-12 13Q-13 18-9 18V22H-4V18H4V22H9V18Q13 18 12 13Q16 9 11 4Z';
