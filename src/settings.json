@@ -8,6 +8,7 @@
   },
   "levels": { "light": 1, "busy": 3, "flat": 5 },
   "levelWords": { "free": "Free", "light": "Light", "busy": "Busy", "flat": "Flat out", "leave": "Leave", "away": "Away" },
+  "today": { "rows": 6, "daysAhead": 6 },
   "overnightCountsAfter": "06:00",
   "evening": {
     "start": "18:00", "end": "22:00", "unknownFinishBlocksFrom": "15:00",
@@ -21,23 +22,23 @@
     "words": { "very-tired": "very tired", "tired": "tired", "average": "average", "good": "good", "charged": "charged" }
   },
   "labels": {
-    "ward": { "title": "Hospital quest", "under": "Ward week" },
-    "oncall": { "title": "Phone glued to hand", "under": "On call" },
-    "weekend-oncall": { "title": "Phone glued to hand", "under": "Weekend on call" },
-    "weekend-work": { "title": "Weekend shift, send snacks", "under": "Working weekend" },
-    "clinic": { "title": "Clinic mode", "under": "Clinic" },
-    "work": { "title": "Work mode", "under": "Work day" },
-    "leave": { "title": "Holiday mode", "under": "Leave" },
-    "away": { "title": "Off adventuring", "under": "Away" },
-    "appointment": { "title": "Grown-up errand", "under": "Appointment" },
-    "exercise": { "title": "Earning the snacks", "under": "Exercise" },
-    "social": { "title": "Out and about", "under": "Social" },
-    "driving": { "title": "Family taxi", "under": "Driving family" },
-    "kids": { "title": "Small person logistics", "under": "Kids' activity" },
-    "gaming": { "title": "Gone questing", "under": "Gaming" },
-    "club": { "title": "Club night", "under": "Club" },
-    "recharge": { "title": "Recharging", "under": "Recharge" },
-    "other": { "title": "Something on", "under": "Plan" }
+    "ward": { "title": "Hospital quest", "under": "Ward week", "short": "Ward" },
+    "oncall": { "title": "Phone glued to hand", "under": "On call", "short": "On call" },
+    "weekend-oncall": { "title": "Phone glued to hand", "under": "Weekend on call", "short": "On call" },
+    "weekend-work": { "title": "Weekend shift, send snacks", "under": "Working weekend", "short": "Work" },
+    "clinic": { "title": "Clinic mode", "under": "Clinic", "short": "Clinic" },
+    "work": { "title": "Work mode", "under": "Work day", "short": "Work" },
+    "leave": { "title": "Holiday mode", "under": "Leave", "short": "Leave" },
+    "away": { "title": "Off adventuring", "under": "Away", "short": "Away" },
+    "appointment": { "title": "Grown-up errand", "under": "Appointment", "short": "Appt" },
+    "exercise": { "title": "Earning the snacks", "under": "Exercise", "short": "Exercise" },
+    "social": { "title": "Out and about", "under": "Social", "short": "Out" },
+    "driving": { "title": "Family taxi", "under": "Driving family", "short": "Driving" },
+    "kids": { "title": "Small person logistics", "under": "Kids' activity", "short": "Kids" },
+    "gaming": { "title": "Gone questing", "under": "Gaming", "short": "Gaming" },
+    "club": { "title": "Club night", "under": "Club", "short": "Club" },
+    "recharge": { "title": "Recharging", "under": "Recharge", "short": "Recharge" },
+    "other": { "title": "Something on", "under": "Plan", "short": "Plan" }
   },
   "add": {
     "choices": [

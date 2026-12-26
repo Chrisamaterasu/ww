@@ -8,6 +8,7 @@ import { html, paint, type Safe } from './html.ts';
 import { icon, loadTheme } from './theme.ts';
 import { closeSheet, goTo, onMove, openSheet, place, startAtHome } from './nav.ts';
 import { home, plans, WEEKS } from './home.ts';
+import { peek, timetableMark } from './timetable.ts';
 import { entryRow, onDay } from './bits.ts';
 import * as sheets from './sheets.ts';
 import * as add from './add.ts';
@@ -20,14 +21,17 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---- drawing
 
-function pairing(problem = ''): Safe {
+// Kept here so that a redraw (coming back from copying the code, say) loses neither the text nor the message.
+let problem = '';
+function pairing(): Safe {
   return html`<main class="pairing scene"><div class="panel">
     <h1>WW</h1><p>Paste your pairing code to open the app on this phone.</p>
-    <label class="field"><span>Pairing code</span><textarea name="code" rows="3" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="WW1..."></textarea></label>
+    <label class="field"><span>Pairing code</span><textarea name="code" rows="3" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="WW1...">${app.forms.code ?? ''}</textarea></label>
     ${problem && html`<p class="problem" role="alert">${problem}</p>`}
     <button class="main-button" data-do="pair">Open</button>${demo.pairing()}</div></main>`;
 }
 
+let mark = '';
 function draw(): void {
   const s = current(), at = place();
   if (!app.link) { paint(root, pairing()); if (dialog.open) dialog.close(); document.body.append(toastBox); return; }
@@ -38,6 +42,7 @@ function draw(): void {
       <button data-do="go" data-v="plans" aria-current="${at.view === 'plans' ? 'page' : 'false'}">${icon('ui-list')}<span>Plans</span></button></nav>`);
   drawSheet(s);
   ago(); weekName(); pictures();
+  mark = timetableMark(s);
 }
 
 function sheetFor(s: Snapshot): sheets.Sheet | null {
@@ -77,7 +82,7 @@ function weekName(): void {
   const box = document.querySelector<HTMLElement>('.weeks'); if (!box) return;
   const i = Math.round(box.scrollLeft / box.clientWidth), page = box.children[i] as HTMLElement | undefined;
   if (page) $('#week-title').textContent = page.dataset.title!;
-  const [back, on] = document.querySelectorAll<HTMLButtonElement>('.pager button');
+  const [back, on] = document.querySelectorAll<HTMLButtonElement>('.week .pager button');
   back!.disabled = i <= 0; on!.disabled = i >= WEEKS - 1;
 }
 
@@ -139,14 +144,15 @@ const feeling = (change: (f: Feeling) => void) => {
 async function connect(link: Link): Promise<void> {
   pair(link); draw();
   const r = await send({ action: 'state' });
-  if (!r.ok) { pair(null); paint(root, pairing(r.error === 'key' ? "That code wasn't accepted. Check you copied all of it." : "Couldn't reach it. Check the connection and try again.")); return; }
+  if (!r.ok) { pair(null); problem = r.error === 'key' ? "That code wasn't accepted. Check you copied all of it." : "Couldn't reach it. Check the connection and try again."; draw(); return; }
+  problem = ''; delete app.forms.code;
   void navigator.storage?.persist?.().catch(() => {}); // asks the phone not to clear the pairing when space is short
   startAtHome(); draw();
   if (sheets.needsWelcome()) openSheet('welcome');
 }
 
 const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
-  pair: () => { const l = readPairingCode(app.forms.code ?? ''); if (l) return connect(l); paint(root, pairing("That doesn't look like a whole pairing code. It starts with WW1.")); },
+  pair: () => { const l = readPairingCode(app.forms.code ?? ''); if (l) return connect(l); problem = "That doesn't look like a whole pairing code. It starts with WW1."; draw(); },
   unpair: () => { if (confirm('Unpair this phone? You will need your pairing code to come back.')) { closeSheet(); pair(null); setTimeout(draw, 50); } },
   // Used only by the made-up-data demo, which offers its codes as buttons.
   'pair-with': v => { const l = readPairingCode(v); if (l) return connect(l); },
@@ -156,6 +162,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   day: v => openSheet('day', { date: v }),
   entry: v => { const [id, date] = v.split('|'); openSheet('entry', { id: id!, date: date! }); },
   week: v => { const b = $('.weeks'); b.scrollBy({ left: +v * b.clientWidth, behavior: calm.matches ? 'instant' : 'smooth' }); },
+  peek: v => { peek.ahead = Math.min(settings.today.daysAhead, Math.max(0, peek.ahead + +v)); draw(); },
   theme: async v => { await loadTheme(v); draw(); },
 
   how: v => feeling(f => { if (f.how === v) delete f.how; else f.how = v as How; }),
@@ -269,13 +276,23 @@ document.addEventListener('keydown', e => {
   const i = e.target as HTMLElement;
   if (e.key === 'Enter' && i.tagName === 'INPUT') { e.preventDefault(); if ((i as HTMLInputElement).name === 'recharge') doing['recharge-save']!('', i); else i.blur(); }
 });
-addEventListener('change', async e => {
+async function picked(i: HTMLInputElement): Promise<void> {
+  if (!i.files?.[0]) return;
+  const f = sheets.funDraft; f.working = true; f.problem = undefined; draw();
+  const r = await prepare(i.files[0]); f.working = false;
+  if ('data' in r) { f.upload = r.data; f.sticker = f.again = undefined; } else f.problem = r.problem;
+  draw();
+}
+// The screen may be redrawn while the photo picker is open, so this keeps hold of the box that opened it.
+let picker: HTMLInputElement | null = null;
+addEventListener('click', e => {
+  const i = e.target as HTMLInputElement;
+  if (i.dataset?.file && i !== picker) { picker = i; i.addEventListener('change', ev => { ev.stopPropagation(); void picked(i); }); }
+}, true);
+addEventListener('change', e => {
   const i = e.target as HTMLInputElement, d = add.draft;
-  if (i.dataset.file && i.files?.[0]) {
-    const f = sheets.funDraft; f.working = true; f.problem = undefined;
-    const r = await prepare(i.files[0]); f.working = false;
-    if ('data' in r) { f.upload = r.data; f.sticker = f.again = undefined; } else f.problem = r.problem;
-  } else if (i.name === 'add-date' && isDate(i.value)) d.date = i.value;
+  if (i.dataset.file) { void picked(i); return; }
+  if (i.name === 'add-date' && isDate(i.value)) d.date = i.value;
   else if (i.name === 'add-until' && isDate(i.value)) { if (i.value > d.date) d.until = i.value; else delete d.until; }
   else if (i.name === 'add-start' && isTime(i.value)) { d.allDay = false; d.start = i.value; delete d.end; }
   else if (i.name === 'add-end' && isTime(i.value)) d.end = i.value;
@@ -284,10 +301,14 @@ addEventListener('change', async e => {
 });
 let settle = 0;
 addEventListener('scroll', e => { if ((e.target as Element).classList?.contains('weeks')) { clearTimeout(settle); settle = window.setTimeout(weekName, 60); } }, true);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) peek.ahead = 0; else { if (current() && !place().sheet) draw(); void refresh(); } });
 addEventListener('online', () => void refresh());
 addEventListener('offline', () => { app.offline = true; draw(); });
-setInterval(ago, 20_000);
+setInterval(() => {
+  ago();
+  const s = current(); // the "now" line moves on by itself, but never while someone is in the middle of something
+  if (s && !document.hidden && place().view === 'home' && !place().sheet && timetableMark(s) !== mark) draw();
+}, 20_000);
 setInterval(() => { if (!document.hidden) void refresh(); }, 5 * 60_000);
 
 app.repaint = draw;

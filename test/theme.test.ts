@@ -18,7 +18,7 @@ const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sor
 
 /** Words on background. All must reach 4.5 to 1. Kept in step with the table in THEMES.md. */
 const TEXT = [['ink', 'page'], ['ink', 'card'], ['ink-soft', 'page'], ['ink-soft', 'card'], ['accent', 'page'], ['accent', 'card'], ['accent-ink', 'accent'], ['accent-soft-ink', 'accent-soft'],
-  ['person-a', 'card'], ['person-b', 'card'], ['person-a', 'page'], ['person-b', 'page'], ['person-a', 'person-a-soft'], ['person-b', 'person-b-soft'], ['ink', 'person-a-soft'], ['ink', 'person-b-soft'], ['ink', 'line'],
+  ['person-a', 'card'], ['person-b', 'card'], ['person-a', 'page'], ['person-b', 'page'], ['person-a', 'person-a-soft'], ['person-b', 'person-b-soft'], ['ink', 'person-a-soft'], ['ink', 'person-b-soft'], ['ink-soft', 'person-a-soft'], ['ink-soft', 'person-b-soft'], ['ink', 'line'],
   ['free-ink', 'free'], ['light-ink', 'light'], ['busy-ink', 'busy'], ['flat-ink', 'flat'], ['leave-ink', 'leave'], ['away-ink', 'away'],
   ['glow-ink', 'glow'], ['note-ink', 'note'], ['toast-ink', 'toast'], ['scene-ink', 'scene-sky']];
 

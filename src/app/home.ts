@@ -1,9 +1,10 @@
-// The home screen: countdown, two cards, the week, the fun corner. Nothing else.
+// The home screen: countdown, two cards, today's timetable, the week, the fun corner. Nothing else.
 import type { FunView, PersonId, Snapshot } from '../core/types.ts';
 import { addDays, dayNumber, dayShort, daysBetween, longDate, mondayOf, range, shortDate } from '../core/dates.ts';
 import { dayWord, dayWords, feelingSticker, feelingText, labelsFor, timeText } from '../core/words.ts';
 import { battery, levelChip, levelKey, mainThing, other, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
+import { timetablePanel } from './timetable.ts';
 import { icon, sticker, theme } from './theme.ts';
 import { demo } from './no-demo.ts';
 
@@ -59,13 +60,13 @@ export function funContent(f: FunView): Safe {
 
 function fun(s: Snapshot): Safe {
   const you = other(s.me), theirs = s.fun[you], mine = s.fun[s.me];
-  const peek = [theme.stickers[0], theme.stickers[9], theme.stickers[11]].filter(Boolean).map(x => sticker(x!.id));
+  const three = [theme.stickers[0], theme.stickers[9], theme.stickers[11]].filter(Boolean).map(x => sticker(x!.id));
   return html`<section class="panel fun"><h2>How was your day?</h2>
     <div class="fun-tiles">
       ${theirs && html`<div class="tile" data-who="${you}"><span class="tile-name">${s.people[you].name}</span>${funContent(theirs)}</div>`}
       <button class="tile ${mine ? '' : 'empty'}" data-who="${s.me}" data-do="fun">${mine
         ? html`<span class="tile-name">You</span>${funContent(mine)}`
-        : html`<span class="peek">${peek}</span><span class="phrase">A sticker, a word or a picture</span>`}</button>
+        : html`<span class="peek">${three}</span><span class="phrase">A sticker, a word or a picture</span>`}</button>
     </div></section>`;
 }
 
@@ -77,6 +78,7 @@ export function home(s: Snapshot): Safe {
     <main class="home">
       ${s.keen.match && html`<p class="both-keen">${icon('ui-star')}You're both keen tonight!</p>`}
       <div class="people">${card(s, other(s.me))}${card(s, s.me)}</div>
+      ${timetablePanel(s)}
       ${week(s)}
       ${fun(s)}
     </main>`;

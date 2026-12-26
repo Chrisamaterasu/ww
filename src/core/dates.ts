@@ -50,6 +50,9 @@ export function sayTime(t: string): string {
   return `${h % 12 || 12}${mm ? ':' + String(mm).padStart(2, '0') : ''} ${h < 12 ? 'am' : 'pm'}`;
 }
 
+/** For the timetable: "9am", "1:15pm". */
+export const shortTime = (t: string) => sayTime(t).replace(' ', '');
+
 export function agoText(from: number, now: number): string {
   const min = Math.max(0, Math.floor((now - from) / 60_000));
   if (min < 1) return 'just now';

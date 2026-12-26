@@ -42,8 +42,10 @@ async function talk(request: Request): Promise<Reply> {
   const reply = await ask(link, request);
   if (app.link !== link) return { ok: false, error: 'key' };
   app.offline = reply.error === 'offline';
-  // A slow answer to an earlier question must not replace a newer one.
-  if (reply.state && turn > shown) { shown = turn; sure = { state: reply.state, at: Date.now() }; save('last', sure); }
+  // A slow answer to an earlier question must not replace a newer one. The answer to a save always counts, and
+  // makes any refresh already on its way too old: that refresh may have been answered before the save went in.
+  const change = !READS.includes(request.action);
+  if (reply.state && (change || turn > shown)) { shown = change ? asked : turn; sure = { state: reply.state, at: Date.now() }; save('last', sure); }
   return reply;
 }
 
