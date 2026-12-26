@@ -3,7 +3,7 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Follows the text size chosen in iPhone settings. */
 @supports (font: -apple-system-body) and (-webkit-touch-callout: none) { html { font: -apple-system-body; } }
-body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font-body); font-size: var(--text-m); line-height: var(--leading); overflow-wrap: break-word; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font-body); font-size: var(--text-m); line-height: var(--leading); overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent; }
 h1, h2, h3, p, ul, figure { margin: 0; padding: 0; }
 ul { list-style: none; }
 h1, h2 { font-family: var(--font-title); font-weight: var(--weight-title); line-height: 1.15; }

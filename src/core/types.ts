@@ -123,7 +123,7 @@ export type Request =
   /** id: the same for every try at saving one new plan, so that trying again can't make two. */
   | { action: 'add'; entry: EntryDraft; id?: string }
   /** was: the plan as it stood when the panel was opened. Only what differs from it is changed. */
-  | { action: 'edit'; entryId: string; entry: EntryDraft; was?: EntryDraft; scope?: Scope }
+  | { action: 'edit'; entryId: string; entry: EntryDraft; was?: EntryDraft; scope?: Scope; id?: string }
   | { action: 'delete'; entryId: string; scope?: Scope }
   | { action: 'undo'; token: string }
   | { action: 'owner'; entryId: string; owner: Owner }

@@ -6,7 +6,7 @@ import { readPairingCode, type Link } from './api.ts';
 import { app, current, onPair, pair, pending, recall, save, send } from './state.ts';
 import { html, paint, type Safe } from './html.ts';
 import { icon, loadTheme, theme } from './theme.ts';
-import { closeSheet, goTo, onMove, openSheet, place, startAtHome } from './nav.ts';
+import { closer, closeSheet, goTo, onMove, openSheet, place, startAtHome } from './nav.ts';
 import { home, plans, WEEKS } from './home.ts';
 import { peek, timetableMark } from './timetable.ts';
 import { entryRow, find, onDay, routine } from './bits.ts';
@@ -74,13 +74,22 @@ function sheetFor(s: Snapshot): sheets.Sheet | null {
 let shown = '';
 function drawSheet(s: Snapshot): void {
   const it = sheetFor(s), name = JSON.stringify([place().sheet, place().p]);
-  if (!it) { if (dialog.open) dialog.close(); seat(); shown = ''; delete sheetRoot.dataset.screen; return; }
+  if (!it) { if (dialog.open) dialog.close(); seat(); shown = dayShown = ''; delete sheetRoot.dataset.screen; return; }
   paint(sheetRoot, html`<div class="sheet-in"><div class="sheet-top"><h2 id="sheet-title" tabindex="-1">${it.title}</h2><button class="round" data-do="close" aria-label="Close">${icon('ui-close')}</button></div>
     <div class="sheet-body" data-scroll="sheet">${it.body}</div>${it.foot && html`<div class="sheet-foot">${it.foot}</div>`}</div>`, name);
   if (!dialog.open) { dialog.showModal(); toastBox.classList.remove('up'); } // a message from before would cover part of the panel
   seat();
   if (name !== shown) { $('.sheet-body').scrollTop = 0; $('#sheet-title').focus({ preventScroll: true }); }
-  shown = name;
+  shown = name; dayInView();
+}
+/** The chosen day may be off to the right. Only when it changes, so that looking along the row is left alone. */
+let dayShown = '';
+function dayInView(): void {
+  const row = document.querySelector<HTMLElement>('[data-scroll=add-days]'), on = row?.querySelector('[aria-pressed=true], .on');
+  if (!row || !on) { dayShown = ''; return; }
+  if (dayShown === add.draft.date) return;
+  dayShown = add.draft.date; const box = row.getBoundingClientRect(), it = on.getBoundingClientRect();
+  if (it.left < box.left || it.right > box.right) row.scrollLeft += it.left - box.left - (box.width - it.width) / 2;
 }
 
 function ago(): void {
@@ -131,19 +140,20 @@ const PROBLEMS: Record<Failure, string> = {
   pattern: "That one repeats in its own way, so it can only be changed in Google Calendar.",
   'too-big': 'That picture is a bit big.', full: "That's all the photos that fit. Take one out first.", 'not-image': "That file doesn't look like a picture.",
 };
-async function act(request: Request, said = ''): Promise<Reply> {
-  const r = await send(request);
+const act = async (request: Request, said = ''): Promise<Reply> => tell(await send(request), said);
+function tell(r: Reply, said = ''): Reply {
   if (r.error === 'key') { pair(null); toast(PROBLEMS.key); } else if (!r.ok) toast(PROBLEMS[r.error ?? 'busy']); else if (said) toast(said, r.undo);
   if (r.error === 'gone' || r.error === 'refused') void refresh(); // this phone's copy is behind
   draw();
   return r;
 }
-let refreshing = false;
-async function refresh(): Promise<void> {
-  if (!app.link || refreshing) return;
-  refreshing = true; root.classList.add('loading');
+let refreshing: Promise<void> | null = null;
+const refresh = (): Promise<void> => refreshing ??= look().finally(() => { refreshing = null; });
+async function look(): Promise<void> {
+  if (!app.link) return;
+  root.classList.add('loading');
   const r = await send({ action: 'state' });
-  refreshing = false; root.classList.remove('loading');
+  root.classList.remove('loading');
   if (r.error === 'key') pair(null);
   draw();
   if (r.state) void keepOnly([...r.state.scenes.photos.map(p => p.id), ...(r.state.opening?.picture ? [r.state.opening.picture] : [])]);
@@ -180,10 +190,10 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   'opening-look': () => { sheets.openingDraft.look = !sheets.openingDraft.look; draw(); $('.sheet-body').scrollTop = 0; },
   'opening-bare': () => { Object.assign(sheets.openingDraft, { upload: undefined, keep: false }); draw(); },
   'opening-save': async () => {
-    const d = sheets.openingDraft, note = app.forms.opening ?? '';
-    if ((await act({ action: 'opening', opening: { note, ...(d.upload ? { upload: d.upload } : d.keep && { keep: true }) } })).ok) { save('note-draft', null); closeSheet(); setTimeout(() => toast('Saved. It will be there when WW is opened.'), 60); }
+    const d = sheets.openingDraft, note = app.forms.opening ?? '', done = closer();
+    if ((await act({ action: 'opening', opening: { note, ...(d.upload ? { upload: d.upload } : d.keep && { keep: true }) } })).ok) { save('note-draft', null); done(); setTimeout(() => toast('Saved. It will be there when WW is opened.'), 60); }
   },
-  'opening-clear': async () => { if (confirm('Delete your note and its photo?') && (await act({ action: 'opening', opening: null })).ok) { save('note-draft', null); closeSheet(); setTimeout(() => toast('Deleted'), 60); } },
+  'opening-clear': async () => { const done = closer(); if (confirm('Delete your note and its photo?') && (await act({ action: 'opening', opening: null })).ok) { save('note-draft', null); done(); setTimeout(() => toast('Deleted'), 60); } },
   settings: () => openSheet('settings'), me: () => openSheet('me'),
   day: v => openSheet('day', { date: v }),
   entry: v => { const [id, date] = v.split('|'); openSheet('entry', { id: id!, date: date! }); },
@@ -232,19 +242,29 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   repeats: () => { add.draft.repeats = !add.draft.repeats; draw(); },
   more: () => { add.draft.more = true; draw(); },
   'save-entry': async (_, el) => {
-    const s = current()!, d = add.draft; if (!add.ready()) return;
+    const s = current()!, d = add.draft, done = closer(); if (!add.ready()) return;
     (el as HTMLButtonElement).disabled = true; el.textContent = 'Saving...';
-    const entry = add.toEntry(s), id = d.id, far = entry.startDate >= addDays(mondayOf(s.today), WEEKS * 7);
-    const r = await act(id ? { action: 'edit', entryId: id, entry, was: d.was, scope: d.scope } : { action: 'add', id: d.once, entry }, far ? "Saved. It's at the end of Plans, under Later." : 'Saved');
-    if (r.ok) { if (!id) add.countUse(entry.type); closeSheet(); }
-    else if (id && r.error === 'gone') { add.asNew(); toast('That plan was deleted in the meantime. Save again to put it back.'); draw(); }
+    const entry = add.toEntry(s), far = entry.startDate >= addDays(mondayOf(s.today), WEEKS * 7);
+    const put = () => send(d.id ? { action: 'edit', id: d.once, entryId: d.id, entry, was: d.was, scope: d.scope } : { action: 'add', id: d.once, entry });
+    let r = await put();
+    if (r.error === 'gone' && d.was) {
+      await refresh(); const now = current(), again = now && add.findAgain(now, d.was, d.known!);
+      if (again) { d.id = again.id; r = await put(); }
+    }
+    if (r.error === 'gone' && d.id) {
+      const open = stillOn('add') && add.draft === d; if (open) add.asNew(current()!);
+      toast(open ? 'That plan was deleted in the meantime. Save again to put it back.' : 'That plan was deleted in the meantime, so the change went with it.'); draw(); return;
+    }
+    tell(r, far ? "Saved. It's at the end of Plans, under Later." : 'Saved');
+    if (r.ok) { if (!d.id) add.countUse(entry.type); done(); }
   },
   delete: async v => {
     const [entryId, scope] = v.split('|');
     if (scope === 'ask') { openSheet('delete', { id: entryId! }); return; }
-    const r = await send({ action: 'delete', entryId: entryId!, scope: scope as Scope | undefined });
-    if (r.error === 'gone') void refresh();
-    closeSheet();
+    const done = closer(), s = current()!, e = find(s, entryId!), drop = (id: string) => send({ action: 'delete', entryId: id, scope: scope as Scope | undefined });
+    let r = await drop(entryId!);
+    if (r.error === 'gone') { await refresh(); const now = current(), again = e && now && add.findAgain(now, e, add.names(s)); if (again) r = await drop(again.id); }
+    done();
     setTimeout(() => { draw(); toast(r.ok ? 'Deleted' : PROBLEMS[r.error ?? 'busy'], r.undo); }, 60);
   },
   undo: v => { toastBox.classList.remove('up'); return act({ action: 'undo', token: v }, 'Back again'); },
@@ -259,18 +279,18 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   'pick-line': v => { app.forms.phrase = app.forms.phrase === v ? '' : v; draw(); },
   ours: () => { for (const k of Object.keys(app.forms)) if (k === 'lines' || k.startsWith('word-')) delete app.forms[k]; openSheet('ours'); },
   'ours-save': async () => {
-    const s = current()!, typed = app.forms, words = Object.fromEntries(settings.feelings.needs.map(n => [n.id, (typed[`word-${n.id}`] ?? s.words[n.id as Need] ?? '').trim()]));
+    const s = current()!, typed = app.forms, done = closer(), words = Object.fromEntries(settings.feelings.needs.map(n => [n.id, (typed[`word-${n.id}`] ?? s.words[n.id as Need] ?? '').trim()]));
     if (typed.lines !== undefined && !(await act({ action: 'lines', lines: typed.lines.split('\n') })).ok) return;
     if (Object.keys(typed).some(k => k.startsWith('word-')) && !(await act({ action: 'words', words })).ok) return;
-    closeSheet(); setTimeout(() => toast('Saved'), 60);
+    done(); setTimeout(() => toast('Saved'), 60);
   },
   'fun-save': async () => {
-    const d = sheets.funDraft, phrase = app.forms.phrase?.trim();
+    const d = sheets.funDraft, phrase = app.forms.phrase?.trim(), done = closer();
     if (!d.sticker && !d.upload && !d.again && !phrase) { closeSheet(); return; }
     const r = await act({ action: 'fun', fun: { ...(phrase && { phrase }), ...(d.upload ? { upload: d.upload } : d.again ? { again: d.again } : d.sticker && { sticker: d.sticker }) } }, "It's up");
-    if (r.ok) closeSheet();
+    if (r.ok) done();
   },
-  'fun-clear': async () => { if ((await act({ action: 'fun', fun: null }, 'Taken down')).ok) closeSheet(); },
+  'fun-clear': async () => { const done = closer(); if ((await act({ action: 'fun', fun: null }, 'Taken down')).ok) done(); },
   keep: v => { const [pictureId, on] = v.split('|'); return act({ action: 'keep', pictureId: pictureId!, keep: !!on }); },
 
   scenes: () => { if (pool.adding.sent) return openSheet('photos'); pool.adding.files = []; openSheet('scenes'); }, // while photos are still being saved, this shows how far along they are
@@ -355,20 +375,21 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && i.tagName === 'INPUT') { e.preventDefault(); if ((i as HTMLInputElement).name === 'recharge') doing['recharge-save']!('', i); else i.blur(); }
 });
 async function picked(i: HTMLInputElement): Promise<void> {
-  if (!i.files?.[0]) return;
+  const files = [...(i.files ?? [])]; if (!files[0]) return;
+  i.value = ''; // or choosing the same photo again would go unnoticed
   if (i.dataset.file === 'scenes') {
     if (pool.adding.sent) return openSheet('photos');
     const room = settings.scenes.most - (current()?.scenes.photos.length ?? 0);
-    Object.assign(pool.adding, { files: [...i.files].slice(0, room), at: 0, look: { painted: true, part: 'middle' }, sent: 0, set: undefined });
+    Object.assign(pool.adding, { files: files.slice(0, room), at: 0, look: { painted: true, part: 'middle' }, sent: 0, set: undefined });
     openSheet('photos'); return pool.develop(true);
   }
   if (i.dataset.file === 'opening') {
     const d = sheets.openingDraft; d.working = true; d.problem = undefined; draw();
-    const r = await prepare(i.files[0]); d.working = false; if ('data' in r) d.upload = r.data; else d.problem = r.problem;
+    const r = await prepare(files[0]); d.working = false; if ('data' in r) d.upload = r.data; else d.problem = r.problem;
     draw(); return;
   }
   const f = sheets.funDraft; f.working = true; f.problem = undefined; draw();
-  const r = await prepare(i.files[0]); f.working = false;
+  const r = await prepare(files[0]); f.working = false;
   if ('data' in r) { f.upload = r.data; f.sticker = f.again = undefined; } else f.problem = r.problem;
   draw();
 }

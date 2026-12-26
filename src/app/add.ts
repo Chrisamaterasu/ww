@@ -14,6 +14,8 @@ export interface Draft {
   allDay?: boolean; start?: string; end?: string; title: string; note: string; repeats: boolean; forward: boolean; more: boolean;
   /** Which weeks a change is for. was: the plan as it stood when the panel was opened. once: one name for every try at saving. */
   scope: Scope; was?: EntryDraft; once: string;
+  /** Every plan there was when the panel was opened. */
+  known?: Set<string>;
 }
 export let draft: Draft = blank('');
 function blank(date: string): Draft { return { both: false, date, title: '', note: '', repeats: false, forward: false, more: false, scope: 'one', once: randomId() }; }
@@ -23,10 +25,23 @@ export function startEdit(s: Snapshot, e: Entry): void {
   draft = { ...blank(e.startDate), id: e.id, repeating: !!e.repeats, type: e.type, both: e.owner === 'both', title: e.title ?? '', note: e.note ?? '',
     allDay: e.allDay, start: e.start, end: e.end, repeats: !!e.repeats, forward: !!e.forward, more: true,
     ...(e.endDate > usualEnd(e) && { until: e.endDate }) };
-  draft.was = toEntry(s);
+  draft.was = toEntry(s); draft.known = names(s);
 }
 /** The plan being changed is gone, so what is on the screen becomes a new one. */
-export function asNew(): void { draft = { ...draft, id: undefined, was: undefined, repeating: false, scope: 'one', once: randomId() }; }
+export function asNew(s: Snapshot): void {
+  // One week that was deleted comes back as that one day. Starting a whole weekly plan again would double the weeks that are still there.
+  const d = draft, left = listed(s).some(e => e.repeats && (e.id.split('@')[0] === d.id?.split('@')[0] || ((e.title ?? '') === d.was?.title && e.type === d.was?.type)));
+  draft = { ...d, id: undefined, was: undefined, repeating: false, repeats: d.repeats && !(d.repeating && (d.scope === 'one' || left)), scope: 'one', once: randomId() };
+}
+const listed = (s: Snapshot) => [...s.entries, ...s.later];
+export const names = (s: Snapshot) => new Set(listed(s).map(e => e.id));
+/** The weeks of a plan get new names when it is changed on the other phone. Finds the same one again, among those that weren't there before. */
+export function findAgain(s: Snapshot, was: Pick<Entry, 'type' | 'title' | 'startDate' | 'start' | 'repeats'>, known: Set<string>): Entry | undefined {
+  const all = listed(s).filter(e => !known.has(e.id) && !e.outside && (e.owner === s.me || e.owner === 'both') && !!e.repeats === !!was.repeats);
+  const named = (e: Entry) => (e.title ?? '') === (was.title ?? '') && e.type === was.type, day = all.filter(e => e.startDate === was.startDate);
+  if (!was.repeats) return day.find(named);
+  return day.find(named) ?? day.find(e => (was.title ? e.title === was.title : e.type === was.type) || (e.type === was.type && e.start === was.start)) ?? all.find(e => named(e) && Math.abs(daysBetween(e.startDate, was.startDate)) <= 3);
+}
 
 /** The day something finishes unless told otherwise: the same day, or the next when it runs past midnight. */
 const usualEnd = (x: { startDate: string; allDay?: boolean; start?: string; end?: string }) => (!x.allDay && x.start && x.end && x.end <= x.start ? addDays(x.startDate, 1) : x.startDate);
@@ -54,7 +69,7 @@ export function pickType(type: EntryType): void {
   draft.type = type;
   if (draft.id) return; // changing what it is leaves its time alone
   if (settings.add.startsAllDay.includes(type)) { draft.allDay = true; delete draft.start; delete draft.end; }
-  else if (draft.allDay) delete draft.allDay;
+  else if (draft.allDay) { delete draft.allDay; delete draft.until; } // the last day of a trip means nothing to a dinner
 }
 
 export const ready = () => !!draft.type && (draft.allDay === true || !!draft.start);
