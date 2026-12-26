@@ -13,7 +13,7 @@ import { app, recall } from './state.ts';
 import { demo } from './no-demo.ts';
 
 export interface Sheet { title: string; body: Safe; foot?: Safe }
-const languages = (s: Snapshot) => html`<h3>Show me plans in</h3>
+export const languages = (s: Snapshot) => html`<h3>Show me plans in</h3>
       <div class="choices">${([['en', 'English'], ['zh', '中文'], ['asis', 'As written']] as const).map(([v, t]) => choice('reads', v, t, (s.prefs.reads ?? 'asis') === v))}</div>`;
 /** Three ways to draw the two of them, and the hair and clothes of the second of them. */
 const wardrobe = (s: Snapshot, what: 'hair' | 'wears', word: string) => html`<div class="field across"><span id="${what}">${s.me === 'b' ? 'Your' : `${s.people.b.name}'s`} ${word}</span><div class="choices" role="group" aria-labelledby="${what}">${Object.entries(settings[what]).map(([v, name]) => choice(what, v, name, s.prefs[what] === v))}</div></div>`;
@@ -198,6 +198,7 @@ export function settingsSheet(s: Snapshot): Sheet {
       ${/iPhone|iPad/.test(navigator.userAgent) && html`<a class="link-row" href="widget/">${icon('ui-home')}<span>${s.sharing ? 'The iPhone widget' : 'Set up the iPhone widget'}</span>${icon('ui-right')}</a>`}
       ${demo.settings()}
       <h3>This phone</h3>
+      <button class="link-row" data-do="intro">${icon('ui-star')}<span>See the intro again</span>${icon('ui-right')}</button>
       <button class="link-row" data-do="unpair">${icon('ui-close')}<span>Unpair this phone</span></button>`,
   };
 }
@@ -231,17 +232,4 @@ export function openingSheet(s: Snapshot): Sheet | null {
   };
 }
 
-export function welcomeSheet(s: Snapshot): Sheet {
-  return {
-    title: `Hello, ${s.people[s.me].name}`,
-    body: html`<div class="welcome">${sticker(theme.stickers[0]?.id ?? '')}</div>
-      <p>This is a small shared place for the two of you: what's on, how you're both going, and what's coming up. Everything in it is optional.</p>
-      <p>Two things worth knowing:</p>
-      <ul class="tips"><li>${icon('ui-hidden')}<span>Any plan of yours can be hidden. Open it and choose <b>Hide this entry</b>.</span></li>
-      <li>${icon('type-appointment')}<span>You can show appointments <b>without details</b>. The switch is just below, and in Settings.</span></li></ul>
-      ${toggle('brief', s.prefs.briefAppointments ? '' : '1', 'Show my appointments without details', s.prefs.briefAppointments)}
-      ${languages(s)}`,
-    foot: html`<button class="main-button" data-do="welcomed">Got it</button>`,
-  };
-}
 export const needsWelcome = () => recall<boolean>('welcomed') !== true;

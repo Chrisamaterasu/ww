@@ -2,6 +2,7 @@
 import type { Failure, Feeling, How, Level, Need, Owner, Reply, Request, Scope, Snapshot, EntryType } from '../core/types.ts';
 import { addDays, agoText, isDate, mondayOf } from '../core/dates.ts';
 import { charging } from '../core/words.ts';
+import { introSheet } from './intro.ts';
 import settings from '../settings.json' with { type: 'json' };
 import { readPairingCode, type Link } from './api.ts';
 import { app, current, onPair, pair, pending, recall, save, send } from './state.ts';
@@ -66,7 +67,7 @@ function sheetFor(s: Snapshot): sheets.Sheet | null {
     case 'scenes': return pool.poolSheet(s);
     case 'scene': return pool.sceneSheet(s, p.id!);
     case 'photos': return pool.adding.files.length ? pool.addingSheet(s) : pool.poolSheet(s);
-    case 'welcome': return sheets.welcomeSheet(s);
+    case 'welcome': return introSheet(s, p.step);
     case 'letter': return sheets.letterSheet(s);
     case 'opening': return sheets.openingSheet(s);
     default: return null;
@@ -193,6 +194,8 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   'pair-with': v => { const l = readPairingCode(v); if (l) return connect(l); },
   refresh, close: closeSheet, go: v => goTo(v as 'home' | 'plans'),
   welcomed: () => { save('welcomed', true); closeSheet(); },
+  intro: () => openSheet('welcome'),
+  'intro-step': v => openSheet('welcome', { step: v }),
   letter: () => openSheet('letter'),
   'letter-read': () => { save('noted', true); if (sheets.needsWelcome()) openSheet('welcome'); else closeSheet(); },
   // What has been typed is kept on this phone until it is saved, so a stray tap or a phone call loses nothing.

@@ -126,7 +126,7 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 .days b { font-size: var(--text-s); color: var(--ink); min-width: 1.9em; text-align: center; border-radius: var(--round-pill); padding: 0.1em 0.2em; }
 .days .today b { background: var(--ink); color: var(--card); }
 .row-name { font-size: var(--text-s); padding: var(--space-1) var(--space-2) var(--space-1); }
-.heat button { min-height: calc(var(--touch) * 1.3); min-width: 0; display: grid; align-content: center; justify-items: center; gap: var(--edge); padding: var(--space-1) 0; border: var(--edge) solid var(--card); border-radius: var(--round-s); background-clip: padding-box; font-size: var(--text-cell); font-weight: var(--weight-strong); line-height: 1.05; text-align: center; }
+.heat :is(button, .square) { min-height: calc(var(--touch) * 1.3); min-width: 0; display: grid; align-content: center; justify-items: center; gap: var(--edge); padding: var(--space-1) 0; border: var(--edge) solid var(--card); border-radius: var(--round-s); background-clip: padding-box; font-size: var(--text-cell); font-weight: var(--weight-strong); line-height: 1.05; text-align: center; }
 .heat .icon { width: 1.75em; height: 1.75em; }
 .heat [aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 var(--edge) var(--ink); z-index: 1; }
 .paint-week { display: grid; gap: var(--space-1); }
@@ -250,7 +250,7 @@ button[aria-busy="true"] { opacity: 0.55; cursor: progress; }
 .letter { display: grid; gap: var(--space-4); background: var(--note); color: var(--note-ink); padding: var(--space-4); border-radius: calc(var(--round-s) / 2) var(--round-l) var(--round-s) var(--round-l); }
 .letter p { font-family: var(--font-note); font-size: var(--text-xl); line-height: 1.35; white-space: pre-line; } .letter .picture { background: none; } .letter .picture:empty { background: var(--line); }
 .letter .picture img { width: auto; max-width: 100%; max-height: 40dvh; margin: 0 auto; border-radius: var(--round-s); } .preview .picture img { object-fit: contain; }
-.welcome .sticker { width: var(--sticker-fun); margin: 0 auto; }
+.dots { flex: 1 0 100%; display: flex; justify-content: center; gap: var(--space-2); } .dots i { width: var(--space-2); height: var(--space-2); border-radius: var(--round-pill); background: var(--card-edge); } .dots .on { width: var(--space-5); background: var(--accent); }
 
 .toast { position: fixed; z-index: 3; inset: auto var(--gutter) calc(var(--touch) + var(--space-6) + var(--safe-bottom)); max-width: 30rem; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 0 var(--space-2) 0 var(--space-4); min-height: calc(var(--touch) + var(--space-1)); border-radius: var(--round-m); background: var(--toast); color: var(--toast-ink); font-weight: var(--weight-strong); visibility: hidden; opacity: 0; transform: translateY(var(--space-4)); transition: opacity var(--motion) var(--ease), transform var(--motion) var(--ease), visibility var(--motion); pointer-events: none; }
 .sheet-foot .toast { position: absolute; inset: auto var(--space-4) calc(100% + var(--space-2)); }
