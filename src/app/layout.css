@@ -250,5 +250,5 @@ button[aria-busy="true"] { opacity: 0.55; cursor: progress; }
 @keyframes rise { from { transform: translateY(var(--space-6)); opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) { .sheet[open] #sheet-root { animation: rise var(--motion) var(--ease); } .person:active, .choice:active, .type-choice:active, .main-button:active, .heat button:active { transform: scale(0.975); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
-/* Small phones. */
-@media (max-width: 379px) { .type-choice { gap: var(--space-2); } .person .battery { gap: var(--space-1); } .person .cell i { width: 0.23em; } }
+/* Small phones, and large text. */
+@media (max-width: 23.7rem) { .type-choice { gap: var(--space-2); } .person .battery { gap: var(--space-1); } .person .cell i { width: 0.23em; } }
