@@ -77,7 +77,7 @@ function drawSheet(s: Snapshot): void {
   if (!it) { if (dialog.open) dialog.close(); seat(); shown = ''; delete sheetRoot.dataset.screen; return; }
   paint(sheetRoot, html`<div class="sheet-in"><div class="sheet-top"><h2 id="sheet-title" tabindex="-1">${it.title}</h2><button class="round" data-do="close" aria-label="Close">${icon('ui-close')}</button></div>
     <div class="sheet-body" data-scroll="sheet">${it.body}</div>${it.foot && html`<div class="sheet-foot">${it.foot}</div>`}</div>`, name);
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) { dialog.showModal(); toastBox.classList.remove('up'); } // a message from before would cover part of the panel
   seat();
   if (name !== shown) { $('.sheet-body').scrollTop = 0; $('#sheet-title').focus({ preventScroll: true }); }
   shown = name;

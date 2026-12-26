@@ -190,6 +190,7 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 .sub, .hint, .guess small { color: var(--ink-soft); font-size: var(--text-s); }
 .main-button, .plain-button, .small-button { min-height: calc(var(--touch) + var(--space-1)); padding: var(--space-2) var(--space-4); border-radius: var(--round-pill); font-weight: var(--weight-strong); display: flex; align-items: center; justify-content: center; gap: var(--space-2); text-align: center; }
 .main-button { flex: 1; background: var(--accent); color: var(--accent-ink); }
+.sheet-foot:has(> button:nth-of-type(3)) .plain-button { flex: 1 1 auto; }
 .plain-button { flex: 0 1 auto; border: var(--edge) solid var(--card-edge); background: var(--card); }
 .small-button { min-height: var(--touch); background: var(--accent); color: var(--accent-ink); font-size: var(--text-s); } .small-button.quiet { background: none; color: var(--ink); border: var(--edge) solid var(--card-edge); }
 button[aria-busy="true"] { opacity: 0.55; cursor: progress; }
@@ -203,7 +204,7 @@ button[aria-busy="true"] { opacity: 0.55; cursor: progress; }
 .picker:focus-within { outline: calc(var(--edge) * 2) solid var(--focus); }
 .row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--space-4) * -1); padding: var(--edge) var(--space-4); } .row .choice { flex: none; } .row::-webkit-scrollbar { display: none; }
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: calc(var(--touch) + var(--space-3)); padding: var(--space-3) var(--space-4); background: var(--card); border: var(--edge) solid var(--card-edge); border-radius: var(--round-m); }
-.toggle span:first-child { display: grid; } .toggle small { color: var(--ink-soft); }
+.toggle span:first-child { display: grid; min-width: 0; } .switch { flex: none; } .toggle small { color: var(--ink-soft); }
 .switch { flex: none; width: 3em; height: 1.75em; border-radius: var(--round-pill); border: var(--edge) solid var(--ink-soft); padding: 0.18em; }
 .switch::before { content: ""; display: block; width: 1.2em; height: 1.2em; border-radius: var(--round-pill); background: var(--ink-soft); transition: transform var(--motion) var(--ease); }
 [aria-checked="true"] .switch { background: var(--accent); border-color: var(--accent); } [aria-checked="true"] .switch::before { transform: translateX(1.2em); background: var(--accent-ink); }
