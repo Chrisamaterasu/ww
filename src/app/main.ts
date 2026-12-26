@@ -48,6 +48,7 @@ function sheetFor(s: Snapshot): sheets.Sheet | null {
     case 'delete': return sheets.deleteSheet(p.id!);
     case 'me': return sheets.meSheet(s);
     case 'fun': return sheets.funSheet(s);
+    case 'ours': return sheets.oursSheet(s);
     case 'add': return add.addSheet(s);
     case 'settings': return sheets.settingsSheet(s);
     case 'planner': return s.planner ? sheets.plannerSheet() : null;
@@ -204,15 +205,24 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   undo: v => { toastBox.classList.remove('up'); return act({ action: 'undo', token: v }, 'Back again'); },
 
   fun: () => {
-    const f = current()?.fun[current()!.me];
-    Object.assign(sheets.funDraft, { sticker: f?.sticker, upload: undefined, problem: undefined, working: false });
+    const s = current()!, f = s.fun[s.me];
+    Object.assign(sheets.funDraft, { sticker: f?.sticker, again: s.pictures.find(p => p.keep && p.id === f?.picture)?.id, upload: undefined, problem: undefined, working: false });
     app.forms.phrase = f?.phrase ?? ''; openSheet('fun');
   },
-  'pick-sticker': v => { const d = sheets.funDraft; d.sticker = d.sticker === v && !d.upload ? undefined : v; d.upload = undefined; draw(); },
+  'pick-sticker': v => { const d = sheets.funDraft; d.sticker = d.sticker === v && !d.upload && !d.again ? undefined : v; d.upload = d.again = undefined; draw(); },
+  'pick-ours': v => { const d = sheets.funDraft; d.again = d.again === v ? undefined : v; d.upload = d.sticker = undefined; draw(); },
+  'pick-line': v => { app.forms.phrase = app.forms.phrase === v ? '' : v; draw(); },
+  ours: () => { for (const k of Object.keys(app.forms)) if (k === 'lines' || k.startsWith('word-')) delete app.forms[k]; openSheet('ours'); },
+  'ours-save': async () => {
+    const s = current()!, typed = app.forms, words = Object.fromEntries(settings.feelings.needs.map(n => [n.id, (typed[`word-${n.id}`] ?? s.words[n.id as Need] ?? '').trim()]));
+    if (typed.lines !== undefined && !(await act({ action: 'lines', lines: typed.lines.split('\n') })).ok) return;
+    if (Object.keys(typed).some(k => k.startsWith('word-')) && !(await act({ action: 'words', words })).ok) return;
+    closeSheet(); setTimeout(() => toast('Saved'), 60);
+  },
   'fun-save': async () => {
     const d = sheets.funDraft, phrase = app.forms.phrase?.trim();
-    if (!d.sticker && !d.upload && !phrase) { closeSheet(); return; }
-    const r = await act({ action: 'fun', fun: { ...(phrase && { phrase }), ...(d.upload ? { upload: d.upload } : d.sticker && { sticker: d.sticker }) } }, "It's up");
+    if (!d.sticker && !d.upload && !d.again && !phrase) { closeSheet(); return; }
+    const r = await act({ action: 'fun', fun: { ...(phrase && { phrase }), ...(d.upload ? { upload: d.upload } : d.again ? { again: d.again } : d.sticker && { sticker: d.sticker }) } }, "It's up");
     if (r.ok) closeSheet();
   },
   'fun-clear': async () => { if ((await act({ action: 'fun', fun: null }, 'Taken down')).ok) closeSheet(); },
@@ -254,7 +264,7 @@ addEventListener('change', async e => {
   if (i.dataset.file && i.files?.[0]) {
     const f = sheets.funDraft; f.working = true; f.problem = undefined;
     const r = await prepare(i.files[0]); f.working = false;
-    if ('data' in r) { f.upload = r.data; f.sticker = undefined; } else f.problem = r.problem;
+    if ('data' in r) { f.upload = r.data; f.sticker = f.again = undefined; } else f.problem = r.problem;
   } else if (i.name === 'add-date' && isDate(i.value)) d.date = i.value;
   else if (i.name === 'add-until' && isDate(i.value)) { if (i.value > d.date) d.until = i.value; else delete d.until; }
   else if (i.name === 'add-start' && isTime(i.value)) { d.allDay = false; d.start = i.value; delete d.end; }

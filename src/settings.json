@@ -17,8 +17,8 @@
     "start": 80, "days": 7,
     "change": { "free": 30, "light": 10, "busy": -10, "flat": -25 },
     "ignore": ["gaming", "recharge"],
-    "charged": 70, "okay": 40, "tired": 15,
-    "words": { "charged": "charged", "okay": "okay", "tired": "tired", "very-tired": "very tired" }
+    "charged": 80, "good": 60, "average": 40, "tired": 15,
+    "words": { "very-tired": "very tired", "tired": "tired", "average": "average", "good": "good", "charged": "charged" }
   },
   "labels": {
     "ward": { "title": "Hospital quest", "under": "Ward week" },
@@ -80,9 +80,9 @@
       { "id": "hug", "label": "A hug", "says": "a hug" }
     ],
     "recharge": ["Gaming night", "Puzzle night", "Getting things done"],
-    "rechargeLimit": 40
+    "rechargeLimit": 40, "wordLimit": 24
   },
-  "fun": { "phraseLimit": 60, "gifMaxMB": 3, "photoMaxPixels": 1280, "keepDays": 7 },
+  "fun": { "lines": ["Made it!", "Long one today", "A good one", "Tell you later"], "linesLimit": 8, "phraseLimit": 60, "gifMaxMB": 3, "photoMaxPixels": 1280, "keepDays": 7 },
   "guessType": {
     "exercise": ["pilates", "gym", "yoga"],
     "driving": ["mum", "drop-off", "drop off", "pick-up", "pick up"],

@@ -41,20 +41,24 @@ export interface DayLevel { level: Level; kind: DayKind; set?: boolean }
 
 export type How = 'great' | 'good' | 'okay' | 'tough';
 export type Need = 'space' | 'quiet' | 'company' | 'chat' | 'hug';
+/** The couple's own names for what someone needs. Kept in the back end, never in this code. */
+export type OwnWords = Partial<Record<Need, string>>;
 export interface Feeling { how?: How; needs?: Need[]; imOkay?: boolean; recharge?: string }
 
-export type BatteryWord = 'charged' | 'okay' | 'tired' | 'very-tired';
+export type BatteryWord = 'charged' | 'good' | 'average' | 'tired' | 'very-tired';
 export type BatteryMode = 'auto' | 'manual' | 'hidden';
 export interface BatteryView { word: BatteryWord; percent: number; guess: boolean }
 
 export interface FunView { sticker?: string; phrase?: string; picture?: string }
+/** "again" puts a kept picture back up. */
+export interface FunDraft { sticker?: string; phrase?: string; upload?: string; again?: string }
 export interface PictureInfo { id: string; owner: PersonId; date: string; keep: boolean }
 export interface Prefs { battery: BatteryMode; briefAppointments: boolean }
 
 export interface PersonInfo { name: string; workKinds?: EntryType[]; order?: EntryType[] }
 
 export interface Snapshot {
-  v: 1;
+  v: 2;
   me: PersonId;
   today: string;
   people: Record<PersonId, PersonInfo>;
@@ -68,6 +72,9 @@ export interface Snapshot {
   pictures: PictureInfo[];
   keen: { mine: boolean; match: boolean };
   prefs: Prefs;
+  /** This person's own one-tap lines. The other person's are never sent. */
+  lines: string[];
+  words: OwnWords;
   planner: boolean;
 }
 
@@ -92,7 +99,9 @@ export type Request =
   | { action: 'battery'; word: BatteryWord | null }
   | { action: 'prefs'; prefs: Partial<Prefs> }
   | { action: 'keen'; keen: boolean }
-  | { action: 'fun'; fun: { sticker?: string; phrase?: string; upload?: string } | null }
+  | { action: 'fun'; fun: FunDraft | null }
+  | { action: 'lines'; lines: string[] }
+  | { action: 'words'; words: OwnWords }
   | { action: 'keep'; pictureId: string; keep: boolean }
   | { action: 'picture'; pictureId: string }
   | { action: 'suggestions' }

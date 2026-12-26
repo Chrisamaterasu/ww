@@ -48,7 +48,7 @@ export function batteryPercent(previousDays: Level[]): number {
 
 export function batteryWord(percent: number): BatteryWord {
   const b = settings.battery;
-  return percent >= b.charged ? 'charged' : percent >= b.okay ? 'okay' : percent >= b.tired ? 'tired' : 'very-tired';
+  return percent >= b.charged ? 'charged' : percent >= b.good ? 'good' : percent >= b.average ? 'average' : percent >= b.tired ? 'tired' : 'very-tired';
 }
 
 export function guessBattery(entries: Entry[], who: PersonId, today: string, own: Record<string, Level> = {}): number {

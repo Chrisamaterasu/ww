@@ -33,7 +33,8 @@
   --away: #c0e0e4;    --away-ink: #1d454c;
 
   --battery-charged: #6d9b4e;
-  --battery-okay: #c9a227;
+  --battery-good: #a9a63a;
+  --battery-average: #cfa52a;
   --battery-tired: #db8a35;
   --battery-very-tired: #a86f8c;
   --battery-empty: #ebe2cd;
@@ -118,7 +119,8 @@
     --away: #2f6068;    --away-ink: #e5f8fa;
 
     --battery-charged: #93c573;
-    --battery-okay: #e0c050;
+    --battery-good: #c3c962;
+    --battery-average: #e6bd4e;
     --battery-tired: #ee9f52;
     --battery-very-tired: #c795b4;
     --battery-empty: #464057;

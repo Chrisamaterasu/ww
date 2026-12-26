@@ -59,8 +59,9 @@ test('battery examples from the brief', () => {
   const f = (free: number, x: Level, k: number) => batteryPercent([...Array(free).fill('free'), ...Array(k).fill(x)]);
   assert.equal(f(2, 'busy', 5), 50);
   assert.equal(f(3, 'flat', 4), 0);
-  assert.deepEqual([100, 70, 69, 40, 39, 15, 14, 0].map(batteryWord),
-    ['charged', 'charged', 'okay', 'okay', 'tired', 'tired', 'very-tired', 'very-tired']);
+  assert.equal(batteryWord(f(2, 'busy', 5)), 'average'); assert.equal(batteryWord(f(3, 'flat', 4)), 'very-tired');
+  assert.deepEqual([100, 80, 79, 60, 59, 40, 39, 15, 14, 0].map(batteryWord),
+    ['charged', 'charged', 'good', 'good', 'average', 'average', 'tired', 'tired', 'very-tired', 'very-tired']);
 });
 
 test('battery reads the seven days before today, ignores rest, and treats leave as free', () => {
@@ -75,7 +76,7 @@ test('battery reads the seven days before today, ignores rest, and treats leave 
 });
 
 test('a guess always says probably and an answer never does', () => {
-  for (const word of ['charged', 'okay', 'tired', 'very-tired'] as const) {
+  for (const word of ['charged', 'good', 'average', 'tired', 'very-tired'] as const) {
     assert.match(batteryText({ word, percent: 1, guess: true }), /^Probably /);
     assert.doesNotMatch(batteryText({ word, percent: 1, guess: false }), /probably/i);
   }

@@ -1,5 +1,6 @@
 // Small pieces shared by several screens.
-import type { BatteryView, DayLevel, Entry, Owner, PersonId, Snapshot } from '../core/types.ts';
+import settings from '../settings.json' with { type: 'json' };
+import type { BatteryView, BatteryWord, DayLevel, Entry, Owner, PersonId, Snapshot } from '../core/types.ts';
 import { batteryText, dayWord, dayWords, labelsFor, timeText } from '../core/words.ts';
 import { daysBetween, isWeekend } from '../core/dates.ts';
 import { covers, isFor, pointsFor } from '../core/week.ts';
@@ -14,9 +15,11 @@ export const levelKey = (d?: DayLevel) => (!d ? 'unknown' : d.kind === 'normal' 
 export const levelChip = (d?: DayLevel, long = false): Safe | false => !!d &&
   html`<span class="chip level" data-level="${levelKey(d)}">${icon(`level-${levelKey(d)}`)}${long ? dayWords(d) : dayWord(d)}</span>`;
 
+/** Emptiest first, one segment each. */
+export const CHARGE = Object.keys(settings.battery.words) as BatteryWord[];
 export function battery(b: BatteryView): Safe {
-  const bars = { charged: 4, okay: 3, tired: 2, 'very-tired': 1 }[b.word];
-  return html`<span class="battery" data-word="${b.word}"><span class="cell" aria-hidden="true">${[1, 2, 3, 4].map(n => html`<i class="${n <= bars ? 'on' : ''}"></i>`)}</span><span>${batteryText(b)}</span></span>`;
+  const bars = CHARGE.indexOf(b.word) + 1;
+  return html`<span class="battery" data-word="${b.word}"><span class="cell" aria-hidden="true">${CHARGE.map((_, i) => i + 1).map(n => html`<i class="${n <= bars ? 'on' : ''}"></i>`)}</span><span>${batteryText(b)}</span></span>`;
 }
 
 export const typeIcon = (e: Entry, date = e.startDate): Safe =>

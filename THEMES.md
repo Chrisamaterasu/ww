@@ -56,7 +56,7 @@ All go in `:root`. Put only the ones that change inside `@media (prefers-color-s
 
 **Busy levels:** `--free`, `--light`, `--busy`, `--flat`, `--leave`, `--away`, each with an `-ink` for its text. Free is a soft green and flat out a deep orange, so a quiet week looks green at a glance. Leave and away should be calm and different from both.
 
-**Battery:** `--battery-charged`, `--battery-okay`, `--battery-tired`, `--battery-very-tired`, `--battery-empty`. Avoid alarm red.
+**Battery:** `--battery-charged`, `--battery-good`, `--battery-average`, `--battery-tired`, `--battery-very-tired`, `--battery-empty`. Avoid alarm red.
 
 **Extras:** `--glow` and `--glow-ink` for "You're both keen tonight", `--note` and `--note-ink` for the handwritten card, `--toast` and `--toast-ink` for short messages, `--scene-ink` for the countdown, `--scene-sky` the plain colour above and behind it, `--scene-button` and `--scene-button-ink`.
 

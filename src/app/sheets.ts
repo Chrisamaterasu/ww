@@ -1,10 +1,10 @@
 // Everything that slides up from the bottom.
 import settings from '../settings.json' with { type: 'json' };
-import type { BatteryMode, BatteryWord, DayLevel, Entry, Feeling, Level, PersonId, Snapshot, Suggestion } from '../core/types.ts';
+import type { BatteryMode, DayLevel, Entry, Feeling, Level, Need, PersonId, Snapshot, Suggestion } from '../core/types.ts';
 import { dayName, longDate, relativeDate, shortDate } from '../core/dates.ts';
 import { batteryText, feelingText, labelsFor, timeText } from '../core/words.ts';
 import { covers } from '../core/week.ts';
-import { battery, choice, entryRow, levelChip, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
+import { battery, CHARGE, choice, entryRow, levelChip, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
 import { icon, sticker, theme } from './theme.ts';
 import { app, recall } from './state.ts';
@@ -20,7 +20,7 @@ export function daySheet(s: Snapshot, date: string): Sheet {
   return {
     title: relativeDate(date, s.today),
     body: html`${(date === s.today || relativeDate(date, s.today) === 'Tomorrow') && html`<p class="sub">${longDate(date)}</p>`}
-      ${f && feelingText(f) && html`<p class="said"><span>${s.people[you].name}</span>${feelingText(f)}</p>`}
+      ${f && feelingText(f) && html`<p class="said"><span>${s.people[you].name}</span>${feelingText(f, s.words)}</p>`}
       ${f?.recharge && html`<p class="chip recharge">${icon('type-recharge')}${f.recharge}</p>`}
       <div class="day-people">${row(you, s.days[you][date])}${row(s.me, mine)}</div>
       ${list.length ? html`<ul class="entries">${list.map(e => entryRow(s, e, date))}</ul>` : html`<p class="nothing">${mine ? html`${icon('level-free')}Nothing on.` : 'This day is not saved on this phone. It will show once you are back online.'}</p>`}
@@ -67,13 +67,15 @@ export function meSheet(s: Snapshot): Sheet {
       <h3>How's today?</h3>
       <div class="faces">${fs.how.map(h => choice('how', h.id, html`${sticker(h.sticker)}<span>${h.label}</span>`, f.how === h.id, 'face'))}</div>
       <h3>What I need</h3>
-      <div class="choices">${fs.needs.map(n => choice('need', n.id, n.label, !!f.needs?.includes(n.id as never)))}${choice('im-okay', '', "I'm okay", !!f.imOkay, 'okay')}</div>
+      <div class="choices">${fs.needs.map(n => choice('need', n.id, s.words[n.id as Need] ?? n.label, !!f.needs?.includes(n.id as never)))}${choice('im-okay', '', "I'm okay", !!f.imOkay, 'okay')}</div>
       <h3>Recharging with</h3>
       <div class="choices">${fs.recharge.map(r => choice('recharge', r, r, f.recharge === r))}${choice('recharge-own', '', custom ? f.recharge! : 'My own words', custom || writing)}</div>
       ${writing && html`<div class="inline-form"><input id="own-recharge" name="recharge" maxlength="${fs.rechargeLimit}" placeholder="Long bath, loud music" aria-label="Recharging with, in your own words" value="${app.forms.recharge ?? ''}" enterkeyhint="done"><button class="small-button" data-do="recharge-save">Save</button></div>`}
       <h3>Tiredness battery</h3>
-      ${mode !== 'hidden' && b?.guess && html`<p class="guess">${battery(b)}<small>A guess from your last seven days. Tap to correct it.</small></p>`}
-      ${mode !== 'hidden' && html`<div class="choices">${(['charged', 'okay', 'tired', 'very-tired'] as BatteryWord[]).map(w => choice('battery', w, batteryText({ word: w, percent: 0, guess: false }), !!b && !b.guess && b.word === w))}</div>`}
+      ${mode !== 'hidden' && html`<div class="big-battery" data-word="${b?.word ?? ''}" role="group" aria-label="How charged are you?">${CHARGE.map((w, i) =>
+          html`<button type="button" class="${b && i <= CHARGE.indexOf(b.word) ? 'on' : ''} ${b?.guess ? 'guessed' : ''}" data-do="battery" data-v="${w}" aria-label="${batteryText({ word: w, percent: 0, guess: false })}" aria-pressed="${b && !b.guess && b.word === w ? 'true' : 'false'}"></button>`)}</div>
+        <p class="battery-words"><small>Very tired</small><b>${b ? batteryText(b) : ''}</b><small>Charged</small></p>
+        <p class="hint">${b?.guess ? 'A guess from your last seven days. Tap the battery to correct it.' : b ? 'Just for today. Tap the same spot to take it back.' : 'Tap the battery if you want to show it.'}</p>`}
       <div class="segments" role="group" aria-label="Battery shows">${([['auto', 'Automatic'], ['manual', 'Only if I set it'], ['hidden', 'Hidden']] as [BatteryMode, string][]).map(([m, l]) => choice('battery-mode', m, l, mode === m, 'segment'))}</div>
       <h3>Tonight</h3>
       ${s.keen.match ? html`<p class="both-keen">${icon('ui-star')}You're both keen tonight!</p>`
@@ -84,20 +86,37 @@ export function meSheet(s: Snapshot): Sheet {
   };
 }
 
-export const funDraft: { sticker?: string; upload?: string; problem?: string; working?: boolean } = {};
+export const funDraft: { sticker?: string; upload?: string; again?: string; problem?: string; working?: boolean } = {};
 export function funSheet(s: Snapshot): Sheet {
-  const limit = settings.fun.phraseLimit, text = app.forms.phrase ?? '';
+  const limit = settings.fun.phraseLimit, text = app.forms.phrase ?? '', ours = s.pictures.filter(p => p.keep), recent = s.pictures.filter(p => !p.keep);
   return {
     title: 'How was your day?',
-    body: html`<div class="stickers">${theme.stickers.map(x => choice('pick-sticker', x.id, html`${sticker(x.id)}<span>${x.label}</span>`, funDraft.sticker === x.id && !funDraft.upload, 'pick'))}</div>
-      <label class="field"><span>A word or a few</span><input name="phrase" maxlength="${limit}" value="${text}" placeholder="Survived. Need noodles." enterkeyhint="done" autocomplete="off"></label>
+    body: html`${ours.length > 0 && html`<h3>Ours</h3><div class="stickers ours">${ours.map(p => html`<button type="button" class="choice pick" data-do="pick-ours" data-v="${p.id}" aria-label="One of our kept pictures, from ${shortDate(p.date)}" aria-pressed="${funDraft.again === p.id ? 'true' : 'false'}"><span class="picture" data-picture="${p.id}"></span></button>`)}</div>`}
+      <div class="stickers">${theme.stickers.map(x => choice('pick-sticker', x.id, html`${sticker(x.id)}<span>${x.label}</span>`, funDraft.sticker === x.id && !funDraft.upload && !funDraft.again, 'pick'))}</div>
+      <label class="field"><span>A word or a few</span><input name="phrase" maxlength="${limit}" value="${text}" placeholder="In your own words" enterkeyhint="done" autocomplete="off"></label>
+      <div class="choices lines">${s.lines.map(l => choice('pick-line', l, l, text === l))}<button type="button" class="choice quiet" data-do="ours">${icon('ui-pencil')}Change these</button></div>
       <label class="file-button">${icon('ui-picture')}<span>${funDraft.upload ? 'Choose a different picture' : 'Add a picture or GIF'}</span><input type="file" accept="image/*" data-file="fun"></label>
       ${funDraft.working && html`<p class="hint">Getting it ready...</p>`}
       ${funDraft.problem && html`<p class="problem" role="alert">${funDraft.problem}</p>`}
       ${funDraft.upload && html`<div class="preview"><img src="${funDraft.upload}" alt="Your picture"></div>`}
-      ${s.pictures.length > 0 && html`<h3>Recent pictures</h3><p class="hint">These go after ${settings.fun.keepDays} days unless you keep them.</p>
-        <div class="gallery" data-scroll="gallery">${s.pictures.map(p => html`<figure data-who="${p.owner}"><span class="picture" data-picture="${p.id}"></span><figcaption>${p.owner === s.me ? 'You' : s.people[p.owner].name}, ${shortDate(p.date)}</figcaption>${choice('keep', `${p.id}|${p.keep ? '' : '1'}`, p.keep ? 'Kept' : 'Keep', p.keep)}</figure>`)}</div>`}`,
+      ${s.pictures.length > 0 && html`<h3>Pictures</h3><p class="hint">These go after ${settings.fun.keepDays} days. Kept ones stay, and you can both use them again like stickers.</p>
+        <div class="gallery" data-scroll="gallery">${[...recent, ...ours].map(p => html`<figure data-who="${p.owner}"><span class="picture" data-picture="${p.id}"></span><figcaption>${p.owner === s.me ? 'You' : s.people[p.owner].name}, ${shortDate(p.date)}</figcaption>${choice('keep', `${p.id}|${p.keep ? '' : '1'}`, p.keep ? 'Kept' : 'Keep', p.keep)}</figure>`)}</div>`}`,
     foot: html`${s.fun[s.me] && html`<button class="plain-button" data-do="fun-clear">Take it down</button>`}<button class="main-button" data-do="fun-save">Put it up</button>`,
+  };
+}
+
+/** The bits that make it theirs: own one-tap lines, and own names for what someone needs. */
+export function oursSheet(s: Snapshot): Sheet {
+  const lines = app.forms.lines ?? s.lines.join('\n');
+  return {
+    title: 'Make it yours',
+    body: html`<h3>Your one-tap lines</h3>
+      <label class="field"><span>One on each line, up to ${settings.fun.linesLimit}</span><textarea name="lines" rows="${settings.fun.linesLimit}" maxlength="${settings.fun.linesLimit * (settings.fun.phraseLimit + 1)}" autocomplete="off">${lines}</textarea></label>
+      <p class="hint">Only you see this list. ${s.people[other(s.me)].name} has their own.</p>
+      <h3>What the two of you call it</h3>
+      <p class="hint">A pet name for "a hug", say. You share these, so a change here shows on both phones.</p>
+      ${settings.feelings.needs.map(n => html`<label class="field across"><span>${n.label}</span><input name="word-${n.id}" maxlength="${settings.feelings.wordLimit}" value="${app.forms[`word-${n.id}`] ?? s.words[n.id as Need] ?? ''}" placeholder="${n.says}" enterkeyhint="done" autocomplete="off"></label>`)}`,
+    foot: html`<button class="main-button" data-do="ours-save">Save</button>`,
   };
 }
 
@@ -128,6 +147,8 @@ export function settingsSheet(s: Snapshot): Sheet {
       <h3>Look</h3>
       <div class="choices">${theme.all.map(t => choice('theme', t.id, t.name, theme.id === t.id))}</div>
       <p class="hint">Light or dark follows your phone.</p>
+      <h3>The two of you</h3>
+      <button class="link-row" data-do="ours">${icon('ui-pencil')}<span>Your own lines and words</span>${icon('ui-right')}</button>
       <h3>Private bits</h3>
       ${toggle('brief', s.prefs.briefAppointments ? '' : '1', 'Show my appointments without details', s.prefs.briefAppointments, `${s.people[other(s.me)].name} sees "Appointment" and the time, nothing else.`)}
       <p class="hint">To keep a single plan to yourself, open it and choose "Hide this entry".</p>

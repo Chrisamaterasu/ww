@@ -21,7 +21,7 @@ function countdown(s: Snapshot): Safe {
 }
 
 function card(s: Snapshot, who: PersonId): Safe {
-  const mine = who === s.me, f = s.feelings[who], text = feelingText(f), face = feelingSticker(f);
+  const mine = who === s.me, f = s.feelings[who], text = feelingText(f, s.words), face = feelingSticker(f);
   const today = s.days[who][s.today], thing = mainThing(s, s.today, who), power = s.battery[who];
   const words = thing && labelsFor(thing, theme.labels, s.today);
   return html`<button class="person" data-who="${who}" data-do="${mine ? 'me' : 'day'}" data-v="${mine ? '' : s.today}">

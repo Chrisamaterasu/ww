@@ -9,9 +9,11 @@ export const save = (key: string, value: unknown) => {
 };
 export const recall = load;
 
+/** A copy saved by an older version of the app is ignored; a fresh one follows straight away. */
+const saved = load<{ state: Snapshot; at: number }>('last');
 export const app = {
   link: load<Link>('link'),
-  last: load<{ state: Snapshot; at: number }>('last'),
+  last: saved?.state?.v === 2 ? saved : null,
   offline: false,
   forms: {} as Record<string, string>,
   repaint: () => {},
@@ -20,7 +22,7 @@ export const app = {
 /** A saved copy from yesterday must not show yesterday's feelings. */
 export function current(): Snapshot | null {
   const s = app.last?.state;
-  if (!s || s.today === melbourne(Date.now()).date || !app.offline) return s ?? null;
+  if (!s || s.today === melbourne(Date.now()).date) return s ?? null;
   const none = { a: null, b: null };
   return { ...s, today: melbourne(Date.now()).date, feelings: none, battery: none, fun: none, keen: { mine: false, match: false } };
 }

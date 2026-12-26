@@ -1,6 +1,6 @@
 // Turning entries and feelings into words. A theme may override the labels.
 import settings from '../settings.json' with { type: 'json' };
-import type { BatteryView, DayLevel, Entry, EntryType, Feeling } from './types.ts';
+import type { BatteryView, DayLevel, Entry, EntryType, Feeling, OwnWords } from './types.ts';
 import { isWeekend, sayTime } from './dates.ts';
 
 export type Labels = Partial<Record<EntryType, { title?: string; under?: string }>>;
@@ -26,10 +26,10 @@ export function timeText(e: Entry, date = e.startDate): string {
 
 const list = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
 
-export function feelingText(f: Feeling | null): string {
+export function feelingText(f: Feeling | null, own: OwnWords = {}): string {
   if (!f) return '';
   const how = settings.feelings.how.find(h => h.id === f.how)?.says;
-  const needs = settings.feelings.needs.filter(n => f.needs?.includes(n.id as never)).map(n => n.says);
+  const needs = settings.feelings.needs.filter(n => f.needs?.includes(n.id as never)).map(n => own[n.id as keyof OwnWords] ?? n.says);
   const bits = [how, needs.length ? `need ${list(needs)}` : '', f.imOkay ? "I'm okay" : ''].filter(Boolean) as string[];
   const text = bits.join(', ');
   return text && text[0]!.toUpperCase() + text.slice(1);
