@@ -32,7 +32,7 @@ export function poolSheet(s: Snapshot): Sheet {
         : html`<p class="hint">That's ${settings.scenes.most} photos, which is all that fits. Take one out to add another.</p>`}
       ${own.length > 0 && html`<h3>Your photos</h3>${tiles(own, p => WHEN[p.when])}`}
       ${here.length > 0 && html`<h3>Just for ${theme.name}</h3>${tiles(here, p => LIGHTS[p.set!.light])}`}
-      <h3>Drawn</h3>${rests > 0 && html`<p class="hint">${rests === 4 ? "These rest while the look's own pictures are on." : "These rest at the times when the look has its own picture."}</p>`}<div class="scene-tiles">${drawn.map(d => tile(d.id, d.name, html`<img class="picture" src="${sceneFile(d.id, 'day')}" alt="">`, off.has(d.id), d.id === on))}</div>
+      <h3>Drawn</h3>${rests > 0 && html`<p class="hint">${rests === 4 ? "These rest while the look's own pictures are on." : "These rest at the times when the look has its own picture."}</p>`}<div class="scene-tiles">${drawn.map(d => tile(d.id, d.name, html`<picture><source srcset="${sceneFile(d.id, 'night')}" media="(prefers-color-scheme: dark)"><img class="picture" src="${sceneFile(d.id, 'day')}" alt=""></picture>`, off.has(d.id), d.id === on))}</div>
       ${elsewhere.length > 0 && html`<h3>For other looks</h3>${tiles(elsewhere, p => `${lookName(p.set!.look)}, ${LIGHTS[p.set!.light].toLowerCase()}`)}`}`,
   };
 }
@@ -54,15 +54,15 @@ export function sceneSheet(s: Snapshot, id: string): Sheet {
 }
 
 export function addingSheet(s: Snapshot): Sheet {
-  const { files, at, look, made, problem, working, set } = adding, left = files.length - at;
+  const { files, at, look, made, problem, set } = adding, left = files.length - at;
   return {
     title: files.length > 1 ? `Photo ${at + 1} of ${files.length}` : 'Your photo',
     body: html`<div class="framed">${made ? html`<img class="picture" src="${made.data}" alt="How it will look">${hill(made.ground)}<img class="pair" src="${ourPose({ when: adding.when ?? made.when, set })}" alt="">` : html`<p class="nothing">${problem ?? 'Getting it ready...'}</p>`}</div>
-      ${set ? html`<p class="hint">This one goes with the ${lookName(set.look)} look, ${LIGHTS[set.light].toLowerCase()}. It takes the place of the drawn pictures then.</p>` : html`<h3>Finish</h3><div class="segments">${choice('look-painted', '1', 'Painted', look.painted, 'segment')}${choice('look-painted', '', 'As taken', !look.painted, 'segment')}</div>
+      ${adding.sent ? html`<p class="hint">You can close this and carry on. They keep saving while WW is open.</p>` : set ? html`<p class="hint">This one goes with the ${lookName(set.look)} look, ${LIGHTS[set.light].toLowerCase()}. It takes the place of the drawn pictures then.</p>` : html`<h3>Finish</h3><div class="segments">${choice('look-painted', '1', 'Painted', look.painted, 'segment')}${choice('look-painted', '', 'As taken', !look.painted, 'segment')}</div>
       <h3>Which part shows</h3><div class="segments">${(['top', 'middle', 'bottom'] as const).map(p => choice('look-part', p, p[0]!.toUpperCase() + p.slice(1), look.part === p, 'segment'))}</div>
       <h3>When it shows</h3><div class="choices">${(Object.keys(WHEN) as When[]).map(w => choice('look-when', w, WHEN[w], (adding.when ?? made?.when) === w))}</div>`}
-      <p class="hint">Only you and ${s.people[other(s.me)].name} can see it. Its location and other hidden details are removed first.</p>`,
-    foot: working && adding.sent ? html`<button class="main-button" disabled>Adding ${adding.sent} of ${files.length}...</button>`
+      ${!adding.sent && html`<p class="hint">Only you and ${s.people[other(s.me)].name} can see it. Its location and other hidden details are removed first.</p>`}`,
+    foot: adding.sent ? html`<button class="main-button" disabled>${files.length > 1 ? `Adding ${adding.sent} of ${files.length}...` : 'Adding...'}</button>`
       : html`${files.length > 1 && html`<button class="plain-button" data-do="photo-skip">Skip</button>`}${left > 1 && html`<button class="plain-button" data-do="photo-all" ${made ? '' : 'disabled'}>Add all ${left}</button>`}<button class="main-button" data-do="photo-add" ${made ? '' : 'disabled'}>Add</button>`,
   };
 }

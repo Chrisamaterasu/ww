@@ -39,6 +39,8 @@ export const dayShort = (d: string) => dayName(d).slice(0, 3);
 export const dayNumber = (d: string) => +d.slice(8, 10);
 export const longDate = (d: string) => `${dayName(d)} ${dayNumber(d)} ${MONTHS[+d.slice(5, 7) - 1]}`;
 export const shortDate = (d: string) => `${dayShort(d)} ${dayNumber(d)} ${MONTHS[+d.slice(5, 7) - 1]!.slice(0, 3)}`;
+/** Beside a plan read in Chinese: "12月29日 周二". */
+export const dateZh = (d: string) => `${+d.slice(5, 7)}月${dayNumber(d)}日 周${'一二三四五六日'[weekday(d)]}`;
 
 export function relativeDate(d: string, today: string): string {
   const n = daysBetween(today, d);

@@ -32,10 +32,10 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 /* The picture has its own light, so the words on it follow the picture and not the phone's light or dark setting. */
 .scene[data-ink="dark"] { --scene-ink: var(--scene-ink-day); --scene-button: var(--scene-button-day); --scene-halo: var(--scene-halo-day); } .scene[data-ink="light"] { --scene-halo: var(--scene-halo-night); --scene-ink: var(--scene-ink-night); --scene-button: var(--scene-button-night); }
 /* A long title makes the picture taller instead of running into the two W's. */
-.scene.home-top { min-height: calc(max(var(--scene-height), min(100vw, 34rem) * 0.64) + var(--safe-top)); position: relative; isolation: isolate; background: none; padding-bottom: calc(var(--space-6) + var(--pair-width) * 0.46); }
+.scene.home-top { min-height: calc(max(var(--scene-height), min(100vw, 34rem) * 0.64) + var(--safe-top)); position: relative; isolation: isolate; background: none; padding-bottom: calc(var(--space-6) + var(--pair-width) * 0.56); }
 .backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--scene-sky); mask-image: linear-gradient(black 86%, transparent); pointer-events: none; }
 .layer { position: absolute; inset: 0; } .layer.fresh { animation: appear 0.8s ease both; } .layer[data-ink="dark"] { filter: brightness(var(--scene-dim)); }
-.view { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; }
+.view { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; } .shade { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hill { position: absolute; inset: auto 0 0; width: 100%; height: 30%; } .pair { position: absolute; right: var(--gutter); bottom: calc(var(--space-6) + var(--space-1)); width: var(--pair-width); height: auto; }
 .scene { min-height: calc(var(--scene-height) + var(--safe-top)); padding: calc(var(--safe-top) + var(--space-2)) var(--gutter) 0; color: var(--scene-ink); }
 .top-line, .top-right { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }

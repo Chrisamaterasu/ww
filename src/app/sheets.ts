@@ -1,7 +1,7 @@
 // Everything that slides up from the bottom.
 import settings from '../settings.json' with { type: 'json' };
 import type { BatteryMode, DayLevel, Entry, Feeling, Level, Need, PersonId, Snapshot, Suggestion } from '../core/types.ts';
-import { dayName, longDate, relativeDate, shortDate } from '../core/dates.ts';
+import { dateZh, dayName, longDate, relativeDate, shortDate } from '../core/dates.ts';
 import { batteryText, feelingText, labelsFor, timeText } from '../core/words.ts';
 import { covers } from '../core/week.ts';
 import { battery, CHARGE, choice, entryRow, levelChip, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
@@ -40,7 +40,7 @@ export function entrySheet(s: Snapshot, id: string, date: string): Sheet {
     return { title: 'Plan', body: html`<p class="nothing">That plan isn't there any more.</p>` };
   }
   const { title, under } = labelsFor(e, labels(), date), when = timeText(e, date, inChinese()), more = e.repeats ? '|ask' : '';
-  const span = e.endDate > e.startDate && e.allDay ? `${shortDate(e.startDate)} to ${shortDate(e.endDate)}` : longDate(covers(e, date) ? date : e.startDate);
+  const one = covers(e, date) ? date : e.startDate, zh = inChinese(), span = e.endDate > e.startDate && e.allDay ? zh ? `${dateZh(e.startDate)}到${dateZh(e.endDate)}` : `${shortDate(e.startDate)} to ${shortDate(e.endDate)}` : zh ? dateZh(one) : longDate(one);
   return {
     title,
     body: html`<div class="entry-head">${typeIcon(e, date)}<div>${under && html`<p class="under">${under}</p>`}<p>${span}${when && html`<br>${when}`}</p>
@@ -192,7 +192,7 @@ export function openingSheet(s: Snapshot): Sheet | null {
   if (d.look && any) return { title: `What ${you} will see`, body: letter({ note, picture, ...(d.upload && { upload: d.upload }) }), foot: html`<button class="plain-button" data-do="opening-look">Back to writing</button>${save}` };
   return {
     title: `A note for ${you}`,
-    body: html`<p class="hint">It's the first thing ${you} sees, once, the next time WW is opened on ${you}'s phone. After that it's in Settings there, to read again. Nothing is sent to ${you} when you save it.</p>
+    body: html`<p class="hint">It's the first thing ${you} sees the next time WW is opened on ${you}'s phone. It waits there until "Come on in" is tapped. After that it's in Settings, to read again. Nothing is sent to ${you} when you save it.</p>
       <label class="field"><span>Your words</span><textarea name="opening" rows="7" maxlength="${settings.opening.limit}" placeholder="In your own words">${note}</textarea></label>
       <label class="file-button">${icon('ui-picture')}<span>${d.upload || picture ? 'Choose a different photo' : 'Add a photo'}</span><input type="file" accept="image/*" data-file="opening"></label>
       ${d.working && html`<p class="hint">Getting it ready...</p>`}

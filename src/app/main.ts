@@ -5,7 +5,7 @@ import settings from '../settings.json' with { type: 'json' };
 import { readPairingCode, type Link } from './api.ts';
 import { app, current, onPair, pair, pending, recall, save, send } from './state.ts';
 import { html, paint, type Safe } from './html.ts';
-import { icon, loadTheme } from './theme.ts';
+import { icon, loadTheme, theme } from './theme.ts';
 import { closeSheet, goTo, onMove, openSheet, place, startAtHome } from './nav.ts';
 import { home, plans, WEEKS } from './home.ts';
 import { peek, timetableMark } from './timetable.ts';
@@ -36,6 +36,7 @@ function pairing(): Safe {
 
 let mark = '';
 function draw(): void {
+  if (!theme.id) return; // the phone can ask for a redraw before the look has arrived
   const s = current(), at = place();
   if (!app.link) { paint(root, pairing()); if (dialog.open) dialog.close(); document.body.append(toastBox); return; }
   if (!s) { paint(root, html`<main class="waiting scene"><p>${app.offline ? "Can't reach it just now. Try again in a moment." : 'Opening...'}</p>${app.offline && html`<button class="small-button" data-do="refresh">Try again</button>`}</main>`); return; }
@@ -262,22 +263,29 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   'fun-clear': async () => { if ((await act({ action: 'fun', fun: null }, 'Taken down')).ok) closeSheet(); },
   keep: v => { const [pictureId, on] = v.split('|'); return act({ action: 'keep', pictureId: pictureId!, keep: !!on }); },
 
-  scenes: () => { pool.adding.files = []; openSheet('scenes'); },
+  scenes: () => { if (pool.adding.sent) return openSheet('photos'); pool.adding.files = []; openSheet('scenes'); }, // while photos are still being saved, this shows how far along they are
   scene: v => openSheet('scene', { id: v }),
   'scene-show': v => { const [scene, on] = v.split('|'); return act({ action: 'scene-show', scene: scene!, on: !!on }); },
   'scene-when': v => { const [pictureId, when] = v.split('|'); return act({ action: 'scene-when', pictureId: pictureId!, when: when as never }); },
-  'scene-remove': async v => { if (confirm('Delete this photo from the app? It goes from both phones.') && (await act({ action: 'scene-remove', pictureId: v }, 'Deleted')).ok && stillOn('scene')) openSheet('scenes'); },
+  'scene-remove': async v => { if (confirm('Delete this photo from the app? It goes from both phones.') && (await act({ action: 'scene-remove', pictureId: v }, 'Deleted')).ok && stillOn('scene') && place().p?.id === v) openSheet('scenes'); },
   'look-painted': v => { pool.adding.look.painted = !!v; return pool.develop(); },
   'look-part': v => { pool.adding.look.part = v as never; return pool.develop(); },
   'look-when': v => { pool.adding.when = v as never; draw(); },
   'photo-skip': () => nextPhoto(),
-  'photo-add': async () => { if (await addPhoto()) await nextPhoto(); },
+  'photo-add': async () => {
+    const a = pool.adding; if (a.sent) return;
+    a.sent = a.at + 1; draw(); const ok = await addPhoto(); a.sent = 0; if (ok) await nextPhoto(); else draw();
+  },
   // The same finish for the rest, with each photo's own guess about day or evening.
   'photo-all': async () => {
-    const a = pool.adding;
+    const a = pool.adding; if (a.sent) return;
     for (a.sent = a.at + 1; a.at < a.files.length; a.sent = ++a.at + 1) {
       if (!a.made) await pool.develop(true);
-      if (a.made && !(await addPhoto(true))) { a.sent = 0; draw(); return; }
+      draw();
+      if (a.made && !(await addPhoto(true))) {
+        a.sent = 0; if (!stillOn('photos')) toast(`${a.at} of ${a.files.length} photos were added, then it stopped. Try the rest again.`);
+        draw(); return;
+      }
       a.made = undefined;
     }
     a.sent = 0; a.files = []; if (stillOn('photos')) openSheet('scenes'); toast('All added');
@@ -337,6 +345,7 @@ document.addEventListener('keydown', e => {
 async function picked(i: HTMLInputElement): Promise<void> {
   if (!i.files?.[0]) return;
   if (i.dataset.file === 'scenes') {
+    if (pool.adding.sent) return openSheet('photos');
     const room = settings.scenes.most - (current()?.scenes.photos.length ?? 0);
     Object.assign(pool.adding, { files: [...i.files].slice(0, room), at: 0, look: { painted: true, part: 'middle' }, sent: 0, set: undefined });
     openSheet('photos'); return pool.develop(true);
@@ -381,7 +390,8 @@ setInterval(() => { if (!document.hidden) void refresh(); }, 5 * 60_000);
 
 onPair.push(() => save('note-draft', null));
 app.repaint = draw;
-startAtHome(); onMove(draw);
+let before: string | undefined; // however "how it works" is closed, it has been seen
+startAtHome(); onMove(() => { const now = place().sheet; if (before === 'welcome' && now !== before) save('welcomed', true); before = now; draw(); });
 await loadTheme();
 draw();
 void refresh().then(greet);

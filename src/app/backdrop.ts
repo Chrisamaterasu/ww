@@ -3,6 +3,7 @@ import type { Light, ScenePhoto, Snapshot } from '../core/types.ts';
 import { choose, moment, type Moment } from '../core/scene.ts';
 import { html, type Safe } from './html.ts';
 import { picture } from './pictures.ts';
+import { shadeWords } from './shade.ts';
 import { at, theme } from './theme.ts';
 
 /** For photos: a paper hill in the photo's own colour, for the two W's to stand on. */
@@ -16,14 +17,14 @@ let wanted = '', showing = '', ink = 'dark', sky = '', retry = 0;
 
 async function put(key: string, src: string, { light, pose }: Moment, photo?: ScenePhoto): Promise<void> {
   const layer = document.createElement('div'); layer.className = 'layer';
-  layer.innerHTML = html`<img class="view" alt="" draggable="false">${photo && hill(photo.ground)}<img class="pair" src="${pairFile(pose)}" alt="" draggable="false">`.text;
+  layer.innerHTML = html`<img class="view" alt="" draggable="false"><canvas class="shade" width="1" height="1"></canvas>${photo && hill(photo.ground)}<img class="pair" src="${pairFile(pose)}" alt="" draggable="false">`.text;
   const [view, pair] = layer.querySelectorAll('img'); view!.src = src;
   await Promise.all([view!.decode(), pair!.decode()]).catch(() => {});
   if (key !== wanted && showing) return; // something newer is already on its way
   const old = [...box.children]; showing = key;
   ink = layer.dataset.ink = photo ? photo.ink : pale(light) ? 'light' : 'dark'; sky = photo ? photo.sky : theme.skies[light];
   if (old.length) layer.classList.add('fresh');
-  box.append(layer); tint();
+  shadeWords(box, layer); box.append(layer); tint();
   setTimeout(() => { for (const o of old) o.remove(); }, 900);
 }
 
@@ -32,6 +33,10 @@ function tint(): void {
   if (sky) for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.setAttribute('content', sky);
 }
 
+/** A new title, a turned phone or a letter style that has just arrived all move the words. */
+const reshade = () => { const top = box.lastElementChild as HTMLElement | null; if (top) shadeWords(box, top); };
+addEventListener('resize', reshade); void document.fonts?.ready.then(reshade);
+
 /** Called after every redraw and a few times a minute. Does nothing unless the picture should change. */
 export function dress(s: Snapshot): void {
   const head = document.querySelector<HTMLElement>('.home-top'); if (!head) return;
@@ -39,7 +44,7 @@ export function dress(s: Snapshot): void {
   tint();
   const now = moment(Date.now()), drawn = theme.scenes.map(x => x.id), id = choose(s.scenes, drawn, now, theme.id), photo = s.scenes.photos.find(p => p.id === id);
   const key = [theme.id, id, now.light, now.pose].join(' '), spare = drawn[now.turn % drawn.length]!;
-  if (key === wanted && !(retry && Date.now() > retry)) return;
+  if (key === wanted && !(retry && Date.now() > retry)) { reshade(); return; }
   wanted = key; retry = 0;
   if (!photo) { void put(key, sceneFile(id, now.light), now); return; }
   void picture(id, true).then(data => {

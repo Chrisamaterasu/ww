@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { belongs, choose, moment, ownLights, sun } from '../src/core/scene.ts';
-import { readable, wash } from '../src/app/photo.ts';
+import { readable } from '../src/app/photo.ts';
+import { shade } from '../src/app/shade.ts';
 import { instant, minutes } from '../src/core/dates.ts';
 import type { ScenePhoto, Scenes } from '../src/core/types.ts';
 
@@ -63,13 +64,17 @@ test('words on a photo: bright gets dark words, dark gets pale ones, and a mixed
   assert.ok(readable(fill([240, 240, 240], [20, 20, 20]), false).veil > 0.3);
 });
 
-test('the veil makes the place for the words safe and leaves the rest of the picture alone', () => {
-  const w = 600, h = 384, d = new Uint8ClampedArray(w * h * 4), lum = (x: number, y: number) => { const i = (y * w + x) * 4, f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(d[i]!) + 0.7152 * f(d[i + 1]!) + 0.0722 * f(d[i + 2]!); };
+test('the shade makes every place behind the words safe, wherever they are, and leaves the rest alone', () => {
+  const w = 200, h = 130, d = new Uint8ClampedArray(w * h * 4), lum = (c: number[]) => { const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(c[0]!) + 0.7152 * f(c[1]!) + 0.0722 * f(c[2]!); };
   // A bright sky with dark trunks across it, over grass.
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d.set(y > h * 0.62 ? [96, 150, 70, 255] : x % 150 < 40 ? [40, 34, 26, 255] : [170, 215, 245, 255], (y * w + x) * 4);
-  const before = d.slice(); wash(d, 'light', w, h); let bad = 0, all = 0, spared = 0;
-  for (let y = Math.round(h * 0.22); y < h * 0.54; y += 3) for (let x = Math.round(w * 0.04); x < w * 0.56; x += 3) { all++; if (lum(x, y) > 0.18) bad++; }
-  assert.ok(bad / all < 0.05, `${bad} of ${all} still too bright for pale words`);
-  for (let y = Math.round(h * 0.8); y < h; y++) for (let x = 0; x < w; x++) assert.equal(d[(y * w + x) * 4], before[(y * w + x) * 4]);
-  for (let x = Math.round(w * 0.85); x < w; x++) if (before[(100 * w + x) * 4] === 170 && d[(100 * w + x) * 4]! > 150) spared++; assert.ok(spared > 20, 'the sky on the right keeps its light');
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d.set(y > h * 0.62 ? [96, 150, 70, 255] : x % 50 < 13 ? [40, 34, 26, 255] : [170, 215, 245, 255], (y * w + x) * 4);
+  for (const ink of ['light', 'dark'] as const) for (const lines of [[[20, 40, 60, 12]], [[20, 40, 150, 12], [20, 54, 170, 12]], [[8, 90, 180, 14]]] as [number, number, number, number][][]) {
+    const { nx, map, over } = shade(d, w, h, lines, ink); let bad = 0, all = 0;
+    for (const [x0, y0, a, b] of lines) for (let y = y0; y < y0 + b; y++) for (let x = x0; x < x0 + a; x++) { const t = map[Math.floor(y / 6) * nx + Math.floor(x / 6)]!, k = (y * w + x) * 4, l = lum([0, 1, 2].map(c => d[k + c]! * (1 - t) + over[c]! * t)); all++; if (ink === 'light' ? l > 0.16 : l < 0.3) bad++; }
+    assert.ok(bad / all < 0.04, `${ink} words: ${bad} of ${all} still hard to read`);
+    assert.equal(map[0], 0, 'the far corner is untouched'); assert.ok(map.filter(t => t === 0).length > map.length * 0.2, 'most of what is far from the words is untouched');
+  }
+});
+test('a calm picture gets no shade at all', () => {
+  const d = new Uint8ClampedArray(100 * 60 * 4).fill(20); assert.ok(shade(d, 100, 60, [[10, 10, 60, 12]], 'light').map.every(t => t === 0));
 });
