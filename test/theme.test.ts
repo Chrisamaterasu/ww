@@ -36,7 +36,7 @@ for (const id of ids) {
     const own = JSON.parse(read(`themes/${id}/theme.json`)), info = own.extends ? { ...JSON.parse(read(`themes/${own.extends}/theme.json`)), ...own } : own;
     const has = (f: string) => existsSync(new URL(`themes/${id}/${f}`, root)) || (own.extends && existsSync(new URL(`themes/${own.extends}/${f}`, root)));
     const css = read(`themes/${id}/theme.css`), files = [...css.matchAll(/url\("([^"]+)"\)/g)].map(m => m[1]!);
-    files.push('symbols.svg', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', ...info.stickers.flatMap((s: { id: string }) => [`stickers/${s.id}.svg`, `stickers/png/${s.id}.png`]));
+    files.push('symbols.svg', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', ...info.stickers.flatMap((s: { id: string }) => [`stickers/${s.id}.svg`, `stickers/png/${s.id}.png`]), ...['dawn', 'day', 'dusk', 'night', 'party'].map(p => `pair/png/${p}.png`));
     assert.deepEqual(files.filter(f => !has(f)), []);
     assert.ok(parseFloat(modes(id).light.touch!) >= 44, 'touch targets of at least 44 px');
     // Dark words on the bright pictures, pale words on the dark ones.

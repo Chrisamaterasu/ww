@@ -114,6 +114,8 @@ export interface Suggestion {
 
 export interface WidgetData {
   v: 1; name: string; today: string; level: string; kind: DayKind | Level; feeling?: string; sticker?: string; line: string;
+  /** Something both are looking forward to is today. */
+  party?: true;
 }
 
 export type Request =

@@ -20,6 +20,7 @@ A theme is one folder inside `themes/`. Everything you can see comes from it: co
 | `pair/<light>.svg` | The two W's who stand in front, for the same four times, and `party.svg` for the day a countdown reaches | 472 x 288, transparent, with a pale cut-out edge | Yes |
 | `stickers/<id>.svg` | The mood stickers | 120 x 120 with a white cut-out edge | Yes |
 | `stickers/png/<id>.png` | Copies for the iPhone widget | 180 x 180, transparent | Yes |
+| `pair/png/<name>.png` | Copies for the iPhone widget, shown when no feeling is set | 354 x 216, transparent | Yes |
 | `icon.svg` | App icon | 512 x 512, no transparency | Yes |
 | `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | Copies of the icon | 192, 512 and 180 | Yes |
 | `fonts/` | Font files and their licences | `.woff2` | Yes |

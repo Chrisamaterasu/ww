@@ -6,7 +6,7 @@ import vm from 'node:vm';
 
 const here = new URL('../', import.meta.url), text = (f: string) => readFileSync(new URL(f, here), 'utf8');
 const HOME = 'https://example.test/ww/', loader = text('widget/ww-loader.js').replace('HOME_ADDRESS', HOME), theme = JSON.parse(text('themes/storybook/theme.json')).widget;
-const settings = JSON.parse(text('src/settings.json')), RULES = { guessType: settings.guessType, ...settings.ownCalendar };
+const settings = JSON.parse(text('src/settings.json')), RULES = { guessType: settings.guessType, poses: settings.scenes.poses, ...settings.ownCalendar };
 const good = text('widget/ww-widget.js').replace('/*THEME*/ null', JSON.stringify(theme)).replace('/*RULES*/ null', JSON.stringify(RULES)), CODE = 'WW1.' + Buffer.from('https://script.google.com/macros/s/abc/exec|' + 'k'.repeat(64)).toString('base64url');
 const NEWS = { v: 1, name: 'Kit', today: '2026-06-17', level: 'Busy', kind: 'busy', line: 'Out and about', feeling: 'Tough day, need space', sticker: 'drizzle' };
 
@@ -17,7 +17,7 @@ class Phone {
   taps: number[] = []; said: string[] = []; diary: unknown[] | null = [];
   async run(where: 'widget' | 'app' = 'widget'): Promise<string> {
     const phone = this, words: string[] = []; let shown: any = null;
-    class Box { setPadding() {} centerAlignContent() {} addSpacer() {} addStack() { return new Box(); } addText(t: string) { words.push(t); return {}; } addImage() { words.push('[picture]'); return {}; } presentSmall() { shown = this; } }
+    class Box { setPadding() {} centerAlignContent() {} bottomAlignContent() {} addSpacer() {} addStack() { return new Box(); } addText(t: string) { words.push(t); return {}; } addImage() { words.push('[picture]'); return {}; } presentSmall() { shown = this; } }
     class Req { url: string; body?: string; response = { statusCode: 200 }; constructor(url: string) { this.url = url; }
       go() { phone.asked.push({ url: this.url, body: this.body }); }
       async loadString() { this.go(); if (phone.site === null) throw new Error('offline'); this.response.statusCode = phone.status; return phone.site; }
@@ -37,6 +37,13 @@ class Phone {
 test('the widget shows the other person, how they feel, one line and the time', async () => {
   const p = new Phone(), out = await p.run(); for (const w of ['Kit', 'Busy', '[picture]', 'Tough day, need space', 'Out and about', 'Updated 5:42 pm']) assert.ok(out.includes(w), w);
   assert.ok(p.asked.every(a => !a.url.includes('kkkk') && !a.url.includes('WW1'))); assert.ok(![...p.files.values()].some(v => String(v).includes('kkkk')), 'the key stays in the Keychain');
+});
+test("with no feeling set, the two W's stand in for it, awake or asleep, dressed up on the day", async () => {
+  const p = new Phone(), asked = () => p.asked.map(a => a.url).filter(u => u.endsWith('.png')).map(u => u.slice(HOME.length)); await p.run(); assert.deepEqual(asked(), ['themes/storybook/stickers/png/drizzle.png']);
+  const { feeling, sticker, ...calm } = NEWS; for (const [at, party, pose] of [['17:42', false, 'dusk'], ['23:10', true, 'night'], ['11:00', true, 'party'], ['03:00', false, 'night'], ['06:00', false, 'dawn']] as const) {
+    const q = new Phone(); q.now = Date.parse(`2026-06-17T${at}:00+10:00`); q.reply = { ok: true, widget: { ...calm, ...(party && { party }) } }; const out = await q.run(); assert.match(out, /Kit.*Out and about.*Updated.*\[picture\]/, at); assert.ok(q.asked.some(a => a.url === `${HOME}themes/storybook/pair/png/${pose}.png`), `${at} ${pose}`);
+    const before = q.asked.length; await q.run(); assert.ok(!q.asked.slice(before).some(a => a.url.endsWith('.png')), 'fetched once'); q.site = null; q.reply = null; assert.match(await q.run(), /\[picture\]/, 'and there with no connection');
+  }
 });
 test('no connection at all: the last code and the last news', async () => {
   const p = new Phone(); await p.run(); p.site = null; p.reply = null; p.now += 3_600_000; const out = await p.run(); assert.match(out, /Kit.*Updated 5:42 pm/);

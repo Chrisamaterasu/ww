@@ -62,11 +62,11 @@ export async function build({ out = path.join(here, 'dist'), plugins = [] } = {}
   const widget = path.join(here, 'widget/ww-widget.js');
   if (existsSync(widget))
     await writeFile(path.join(out, 'widget/ww-widget.js'), (await readFile(widget, 'utf8')).replace('/*THEME*/ null', JSON.stringify(t.widget))
-      .replace('/*RULES*/ null', JSON.stringify(await readFile(path.join(here, 'src/settings.json'), 'utf8').then(s => { const { guessType, ownCalendar } = JSON.parse(s); return { guessType, ...ownCalendar }; }))));
+      .replace('/*RULES*/ null', JSON.stringify(await readFile(path.join(here, 'src/settings.json'), 'utf8').then(s => { const { guessType, ownCalendar, scenes } = JSON.parse(s); return { guessType, poses: scenes.poses, ...ownCalendar }; }))));
 
   for (const f of ['ww-loader.js', 'setup.js', 'index.html']) await writeFile(path.join(out, 'widget', f), (await readFile(path.join(here, 'widget', f), 'utf8')).replaceAll('{{theme}}', DEFAULT_THEME));
 
-  const files = (await filesIn(out)).filter(f => !/^widget\/|OFL-|stickers\/.*png$|\.nojekyll|robots/.test(f)).sort();
+  const files = (await filesIn(out)).filter(f => !/^widget\/|OFL-|png\/.*png$|\.nojekyll|robots/.test(f)).sort();
   const hash = createHash('sha256');
   for (const f of files) hash.update(f).update(await readFile(path.join(out, f)));
   await bundle({ ...common, plugins: [], format: 'iife', entryPoints: [path.join(here, 'src/app/sw.ts')], outfile: path.join(out, 'sw.js'),

@@ -15,7 +15,7 @@ const words = (box, text, font, colour, lines) => {
   return t;
 };
 
-/** view: { name, level, kind, feeling, line, when, picture } */
+/** view: { name, level, kind, feeling, line, when, picture, pair } */
 function layout(view, family) {
   const w = new ListWidget(), wide = family === 'medium';
   const g = new LinearGradient();
@@ -47,7 +47,12 @@ function layout(view, family) {
   w.addSpacer();
 
   if (view.feeling) { words(w, view.line, Font.systemFont(11), both('ink'), wide ? 1 : 2); w.addSpacer(3); }
-  words(w, view.when, Font.systemFont(10), both('soft'), 1);
+  if (!view.pair) { words(w, view.when, Font.systemFont(10), both('soft'), 1); return w; }
+  const low = w.addStack();
+  low.bottomAlignContent(); low.spacing = 4;
+  words(low, view.when, Font.systemFont(10), both('soft'), 3);
+  low.addSpacer();
+  low.addImage(view.pair).imageSize = wide ? new Size(118, 72) : new Size(74, 45);
   return w;
 }
 
@@ -61,9 +66,11 @@ function parts(ms) {
 function viewOf(saved, now) {
   const then = parts(saved.at), today = parts(now), sameDay = then.day === today.day && then.month === today.month && then.year === today.year;
   const time = `${then.hour % 12 || 12}:${two(then.minute)} ${then.hour < 12 ? 'am' : 'pm'}`;
+  // The two W's keep the same hours as in the app. They stand where a feeling would be, so nothing looks missing.
+  const clock = `${two(today.hour)}:${two(today.minute)}`, pose = Object.keys(RULES.poses).filter(p => clock >= RULES.poses[p]).pop() || 'night';
   // Yesterday's feelings and busy level are never shown as if they were today's.
-  if (!sameDay) return { name: saved.data.name, line: 'Fresh news when your phone next checks', when: `Updated ${then.day}/${then.month}, ${time}` };
-  return { ...saved.data, when: `Updated ${time}` };
+  if (!sameDay) return { pose, name: saved.data.name, line: 'Fresh news when your phone next checks', when: `Updated ${then.day}/${then.month}, ${time}` };
+  return { ...saved.data, when: `Updated ${time}`, ...(!saved.data.feeling && { pose: saved.data.party && pose !== 'night' ? 'party' : pose }) };
 }
 
 function openCode(text) {
@@ -209,16 +216,17 @@ async function run({ home, folder }) {
   } catch (e) { /* the last good copy is used instead */ }
 
   const view = saved ? viewOf(saved, Date.now()) : { name: 'WW', line: 'Fresh news when your phone next checks', when: ' ' };
-  if (view.sticker && /^[a-z0-9-]+$/.test(view.sticker)) view.picture = await sticker(files, folder, home, view.sticker);
+  if (view.sticker && /^[a-z0-9-]+$/.test(view.sticker)) view.picture = await picture(files, folder, home, 'stickers', view.sticker);
+  if (view.pose) view.pair = await picture(files, folder, home, 'pair', view.pose);
   const w = layout(view, config.widgetFamily || 'small');
   w.refreshAfterDate = new Date(Date.now() + 20 * 60 * 1000);
   return w;
 }
 
-async function sticker(files, folder, home, id) {
-  const at = files.joinPath(folder, `${id}.png`);
+async function picture(files, folder, home, kind, id) {
+  const at = files.joinPath(folder, `${kind === 'pair' ? 'pair-' : ''}${id}.png`);
   try {
-    if (!files.fileExists(at)) files.writeImage(at, await new Request(`${home}themes/storybook/stickers/png/${id}.png`).loadImage());
+    if (!files.fileExists(at)) files.writeImage(at, await new Request(`${home}themes/storybook/${kind}/png/${id}.png`).loadImage());
     return files.readImage(at);
   } catch (e) { return null; }
 }
