@@ -42,6 +42,12 @@ test('no connection at all: the last code and the last news', async () => {
   const p = new Phone(); await p.run(); p.site = null; p.reply = null; p.now += 3_600_000; const out = await p.run(); assert.match(out, /Kit.*Updated 5:42 pm/);
   p.now += 86_400_000; const later = await p.run(); assert.match(later, /Kit.*Fresh news when your phone next checks/); assert.doesNotMatch(later, /Tough|Busy/, "yesterday's feelings are not shown as today's");
 });
+test('a saved copy that was only half written is replaced, not tripped over', async () => {
+  for (const broken of ['{"data":{"name":"Ki', '', 'null', '7', '{"data":null}', '{"data":{"name":"Kit"}}']) {
+    const p = new Phone(); p.files.set('/lib/ww/last.json', broken); p.reply = null; assert.match(await p.run(), /WW.*Fresh news/, broken); assert.match(await p.run('app'), /WW.*Fresh news/, broken);
+    p.reply = { ok: true, widget: NEWS }; assert.match(await p.run(), /Kit.*Tough day/, broken); p.reply = null; assert.match(await p.run(), /Kit.*Tough day/, broken);
+  }
+});
 test('a bad update is ignored, not kept, and never seen', async () => {
   const p = new Phone(); await p.run(); const kept = p.files.get('/lib/ww/widget.js');
   for (const [bad, status] of [['<html>Not found</html>', 404], [good.slice(0, 900), 200], ['// ww-widget\nthrow new Error("x")\n// end ww-widget', 200], ['// ww-widget\nmodule.exports = { run: () => { throw 1 } }\n// end ww-widget', 200], [good, 500]] as const) {
