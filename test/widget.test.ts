@@ -76,6 +76,10 @@ test('times typed in a title are read in both languages, and unclear ones are no
   }
   for (const title of ['8点 online class', '买一点水果', '点心', 'Room 12', '7:30 something', '晚上12点', 'Flat 3a', '25点', 'Team 4 party', '13pm']) assert.equal(typedTime(title), null, title);
 });
+test('a celebration is a plan, buying the cake is a to-do, and everyday Chinese words find their kind', () => {
+  const kind = (title: string) => plansFrom([event(title, '2026-06-18T18:00', '2026-06-18T19:00')], true).plans[0]?.type ?? 'stays';
+  for (const [title, want] of [['给妈妈过生日', 'social'], ['给朋友接风', 'other'], ['买生日蛋糕', 'stays'], ['给老师发邮件', 'stays'], ['吃火锅', 'social'], ['接孩子放学', 'driving'], ['普拉提', 'exercise'], ['看牙医', 'appointment'], ['Yum cha', 'social'], ["Jo's birthday", 'social']] as const) assert.equal(kind(title), want, title);
+});
 test('only plans leave the phone: no to-dos, holidays, places or notes', () => {
   const diary = [event('Dentist', '2026-06-18T10:30', '2026-06-18T11:00'), event('4点琴课', '2026-06-19'), event('买牛奶', '2026-06-18'), event('Call the plumber', '2026-06-18T09:00'), event('Buy socks 3pm', '2026-06-18'), event('Something vague', '2026-06-18'), event('Holiday', '2026-06-18', '2026-06-18', { calendar: { isSubscribed: true, allowsContentModifications: false } }), event('Birthday', '2026-06-18', '2026-06-18', { calendar: { isSubscribed: false, allowsContentModifications: false } }), event('Camp', '2026-06-20', '2026-06-22'), event('Night train', '2026-06-20T22:00', '2026-06-21T06:00')];
   const quiet = plansFrom(diary, false), full = plansFrom(diary, true);
