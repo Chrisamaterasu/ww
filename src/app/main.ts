@@ -1,6 +1,6 @@
 // Starts the app and connects every tap to what it does.
-import type { Failure, Feeling, How, Level, Need, Owner, Reply, Request, Snapshot, EntryType } from '../core/types.ts';
-import { agoText, isDate, isTime } from '../core/dates.ts';
+import type { Failure, Feeling, How, Level, Need, Owner, Reply, Request, Scope, Snapshot, EntryType } from '../core/types.ts';
+import { addDays, agoText, isDate, isTime, mondayOf } from '../core/dates.ts';
 import settings from '../settings.json' with { type: 'json' };
 import { readPairingCode, type Link } from './api.ts';
 import { app, current, onPair, pair, pending, recall, save, send } from './state.ts';
@@ -9,7 +9,7 @@ import { icon, loadTheme, theme } from './theme.ts';
 import { closeSheet, goTo, onMove, openSheet, place, startAtHome } from './nav.ts';
 import { home, plans, WEEKS } from './home.ts';
 import { peek, timetableMark } from './timetable.ts';
-import { entryRow, onDay, routine } from './bits.ts';
+import { entryRow, find, onDay, routine } from './bits.ts';
 import * as sheets from './sheets.ts';
 import * as add from './add.ts';
 import { prepare, still } from './image.ts';
@@ -38,12 +38,12 @@ let mark = '';
 function draw(): void {
   if (!theme.id) return; // the phone can ask for a redraw before the look has arrived
   const s = current(), at = place();
-  if (!app.link) { paint(root, pairing()); if (dialog.open) dialog.close(); document.body.append(toastBox); return; }
-  if (!s) { paint(root, html`<main class="waiting scene"><p>${app.offline ? "Can't reach it just now. Try again in a moment." : 'Opening...'}</p>${app.offline && html`<button class="small-button" data-do="refresh">Try again</button>`}</main>`); return; }
+  if (!app.link) { paint(root, pairing(), 'pairing'); if (dialog.open) dialog.close(); document.body.append(toastBox); return; }
+  if (!s) { paint(root, html`<main class="waiting scene"><p>${app.offline ? "Can't reach it just now. Try again in a moment." : 'Opening...'}</p>${app.offline && html`<button class="small-button" data-do="refresh">Try again</button>`}</main>`, 'waiting'); return; }
   paint(root, html`${at.view === 'home' ? home(s) : plans(s, (e, d) => entryRow(s, e, d, routine(s, e, d)), onDay)}
     <nav class="bar" aria-label="Main"><button data-do="go" data-v="home" aria-current="${at.view === 'home' ? 'page' : 'false'}">${icon('ui-home')}<span>Home</span></button>
       <button class="add" data-do="add" data-v="${s.today}" aria-label="Add a plan">${icon('ui-plus')}</button>
-      <button data-do="go" data-v="plans" aria-current="${at.view === 'plans' ? 'page' : 'false'}">${icon('ui-list')}<span>Plans</span></button></nav>`);
+      <button data-do="go" data-v="plans" aria-current="${at.view === 'plans' ? 'page' : 'false'}">${icon('ui-list')}<span>Plans</span></button></nav>`, at.view);
   drawSheet(s);
   ago(); weekName(); void pictures(); dress(s);
   mark = timetableMark(s);
@@ -74,10 +74,11 @@ function sheetFor(s: Snapshot): sheets.Sheet | null {
 let shown = '';
 function drawSheet(s: Snapshot): void {
   const it = sheetFor(s), name = JSON.stringify([place().sheet, place().p]);
-  if (!it) { if (dialog.open) dialog.close(); if (dialog.contains(toastBox)) document.body.append(toastBox); shown = ''; return; }
+  if (!it) { if (dialog.open) dialog.close(); seat(); shown = ''; delete sheetRoot.dataset.screen; return; }
   paint(sheetRoot, html`<div class="sheet-in"><div class="sheet-top"><h2 id="sheet-title" tabindex="-1">${it.title}</h2><button class="round" data-do="close" aria-label="Close">${icon('ui-close')}</button></div>
-    <div class="sheet-body" data-scroll="sheet">${it.body}</div>${it.foot && html`<div class="sheet-foot">${it.foot}</div>`}</div>`);
+    <div class="sheet-body" data-scroll="sheet">${it.body}</div>${it.foot && html`<div class="sheet-foot">${it.foot}</div>`}</div>`, name);
   if (!dialog.open) dialog.showModal();
+  seat();
   if (name !== shown) { $('.sheet-body').scrollTop = 0; $('#sheet-title').focus({ preventScroll: true }); }
   shown = name;
 }
@@ -104,15 +105,19 @@ async function pictures(): Promise<void> {
     if (!data) continue;
     if (calm.matches && data.startsWith('data:image/gif')) { data = await still(data); stills.set(id, data); }
     for (const b of document.querySelectorAll<HTMLElement>(`[data-picture="${CSS.escape(id)}"]`))
-      if (!b.firstChild) { const i = new Image(); i.src = data; i.alt = 'Shared picture'; b.append(i); }
+      if (!b.firstChild) { const i = new Image(); i.src = data; i.alt = 'Shared picture'; i.dataset.kept = ''; b.append(i); }
   }
 }
 
-let toastTimer = 0;
+let toastTimer = 0; toastBox.dataset.kept = '';
+/** A message sits inside the open sheet when there is one, since nothing outside it can be tapped, and never on top of its buttons. */
+function seat(): void {
+  const to = dialog.open ? dialog.querySelector('.sheet-foot') ?? dialog : document.body;
+  if (toastBox.parentElement !== to) to.append(toastBox);
+}
 function toast(text: string, undo?: string): void {
   clearTimeout(toastTimer);
-  // Sits inside the open sheet when there is one, since nothing outside it can be tapped.
-  (dialog.open ? dialog : document.body).append(toastBox);
+  seat();
   toastBox.innerHTML = html`<span>${text}</span>${undo && html`<button data-do="undo" data-v="${undo}">Undo</button>`}`.text;
   toastBox.classList.add('up');
   toastTimer = window.setTimeout(() => toastBox.classList.remove('up'), undo ? 9000 : 3200);
@@ -121,13 +126,15 @@ function toast(text: string, undo?: string): void {
 // ---- doing
 
 const PROBLEMS: Record<Failure, string> = {
-  offline: "Couldn't save. You look offline.", busy: 'Busy for a second. Try that again.', refused: "That one isn't yours to change.",
+  offline: "That may not have saved. Check the connection, then try again.", busy: 'Busy for a second. Try that again.', refused: "That one isn't yours to change.",
   gone: "That isn't there any more.", invalid: "Something didn't look right there.", key: 'This phone needs pairing again.',
+  pattern: "That one repeats in its own way, so it can only be changed in Google Calendar.",
   'too-big': 'That picture is a bit big.', full: "That's all the photos that fit. Take one out first.", 'not-image': "That file doesn't look like a picture.",
 };
 async function act(request: Request, said = ''): Promise<Reply> {
   const r = await send(request);
   if (r.error === 'key') { pair(null); toast(PROBLEMS.key); } else if (!r.ok) toast(PROBLEMS[r.error ?? 'busy']); else if (said) toast(said, r.undo);
+  if (r.error === 'gone' || r.error === 'refused') void refresh(); // this phone's copy is behind
   draw();
   return r;
 }
@@ -213,27 +220,30 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
 
   add: v => { add.startAdd(v); openSheet('add'); },
   'add-forward': () => { add.startAdd(current()!.today, true); openSheet('add'); },
-  edit: v => { const e = current()?.entries.find(x => x.id === v); if (e) { add.startEdit(e); openSheet('add'); } },
+  edit: v => { const s = current(), e = s && find(s, v); if (e) { add.startEdit(s, e); openSheet('add'); } },
   'pick-type': v => { if (v) add.pickType(v as EntryType); else delete add.draft.type; draw(); $('.sheet-body').scrollTop = 0; },
-  'pick-day': v => { add.draft.date = v; if (add.draft.until && add.draft.until <= v) delete add.draft.until; draw(); },
-  'pick-start': v => { const d = add.draft; if (v) { d.allDay = false; d.start = v; delete d.end; } else { d.allDay = true; delete d.start; delete d.end; } draw(); },
+  'pick-day': v => { add.moveTo(v); draw(); },
+  'pick-start': v => { add.startAt(v); draw(); },
+  scope: v => { add.draft.scope = v as Scope; draw(); },
   'pick-end': v => { if (v) add.draft.end = v; else delete add.draft.end; draw(); },
   'one-day': () => { delete add.draft.until; draw(); },
   who: v => { add.draft.both = !!v; if (!v) add.draft.forward = false; draw(); },
   forward: () => { add.draft.forward = !add.draft.forward; if (add.draft.forward) add.draft.more = true; draw(); },
   repeats: () => { add.draft.repeats = !add.draft.repeats; draw(); },
   more: () => { add.draft.more = true; draw(); },
-  'save-entry': async (v, el) => {
-    const s = current()!; if (!add.ready()) return;
+  'save-entry': async (_, el) => {
+    const s = current()!, d = add.draft; if (!add.ready()) return;
     (el as HTMLButtonElement).disabled = true; el.textContent = 'Saving...';
-    const entry = add.toEntry(s), id = add.draft.id;
-    const r = await act(id ? { action: 'edit', entryId: id, entry, scope: v as 'one' | 'all' } : { action: 'add', entry }, 'Saved');
+    const entry = add.toEntry(s), id = d.id, far = entry.startDate >= addDays(mondayOf(s.today), WEEKS * 7);
+    const r = await act(id ? { action: 'edit', entryId: id, entry, was: d.was, scope: d.scope } : { action: 'add', id: d.once, entry }, far ? "Saved. It's at the end of Plans, under Later." : 'Saved');
     if (r.ok) { if (!id) add.countUse(entry.type); closeSheet(); }
+    else if (id && r.error === 'gone') { add.asNew(); toast('That plan was deleted in the meantime. Save again to put it back.'); draw(); }
   },
   delete: async v => {
     const [entryId, scope] = v.split('|');
     if (scope === 'ask') { openSheet('delete', { id: entryId! }); return; }
-    const r = await send({ action: 'delete', entryId: entryId!, scope: scope as 'one' | 'all' | undefined });
+    const r = await send({ action: 'delete', entryId: entryId!, scope: scope as Scope | undefined });
+    if (r.error === 'gone') void refresh();
     closeSheet();
     setTimeout(() => { draw(); toast(r.ok ? 'Deleted' : PROBLEMS[r.error ?? 'busy'], r.undo); }, 60);
   },
@@ -333,8 +343,10 @@ addEventListener('click', e => {
   else if ((e.target as Element).closest('.home-top')) hop(calm.matches);
 });
 dialog.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
+dialog.addEventListener('close', () => closeSheet()); // some browsers close it themselves the second time Escape or Back is used
 addEventListener('input', e => {
   const i = e.target as HTMLInputElement;
+  if (chosen(i)) return;
   if (i.name === 'add-title') add.draft.title = i.value; else if (i.name === 'add-note') add.draft.note = i.value; else if (i.name) app.forms[i.name] = i.value;
   if (i.name === 'opening') { save('note-draft', i.value); for (const b of document.querySelectorAll<HTMLButtonElement>('.sheet-foot button')) b.disabled = !i.value.trim() && !document.querySelector('.sheet-body .preview'); }
 });
@@ -366,16 +378,19 @@ addEventListener('click', e => {
   const i = e.target as HTMLInputElement;
   if (i.dataset?.file && i !== picker) { picker = i; i.addEventListener('change', ev => { ev.stopPropagation(); void picked(i); }); }
 }, true);
-addEventListener('change', e => {
-  const i = e.target as HTMLInputElement, d = add.draft;
-  if (i.dataset.file) { void picked(i); return; }
-  if (i.name === 'add-date' && isDate(i.value)) d.date = i.value;
-  else if (i.name === 'add-until' && isDate(i.value)) { if (i.value > d.date) d.until = i.value; else delete d.until; }
-  else if (i.name === 'add-start' && isTime(i.value)) { d.allDay = false; d.start = i.value; delete d.end; }
+addEventListener('change', e => { const i = e.target as HTMLInputElement; if (i.dataset.file) void picked(i); else chosen(i); });
+/** A date or time from the phone's own wheel. Some phones say so at every step, some only at the end, so both are listened for. */
+function chosen(i: HTMLInputElement): boolean {
+  const d = add.draft; if (!/^add-(date|until|start|end)$/.test(i.name)) return false;
+  if (i.name === 'add-date' && isDate(i.value)) {
+    if (i.value >= i.min && i.value <= i.max) add.moveTo(i.value);
+    else if (i.value > '2000') toast(i.value < i.min ? 'WW starts from this week.' : 'That is over a year away, which is further than WW keeps.'); // a year being typed passes through 0002 and 0020 first
+  } else if (i.name === 'add-until' && isDate(i.value)) { if (i.value > d.date && i.value <= i.max) d.until = i.value; else if (i.value <= d.date) delete d.until; else toast('Three months is the longest a plan can be.'); }
+  else if (i.name === 'add-start' && isTime(i.value)) add.startAt(i.value);
   else if (i.name === 'add-end' && isTime(i.value)) d.end = i.value;
-  else return;
-  draw();
-});
+  else return true;
+  draw(); return true;
+}
 let settle = 0;
 addEventListener('scroll', e => { if ((e.target as Element).classList?.contains('weeks')) { clearTimeout(settle); settle = window.setTimeout(weekName, 60); } }, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) peek.ahead = 0; else { if (current() && !place().sheet) draw(); void refresh().then(greet); } });

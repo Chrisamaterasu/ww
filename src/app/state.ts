@@ -1,6 +1,9 @@
 // What the app knows right now, and the only place it is kept on the phone.
 import type { Reply, Request, Snapshot } from '../core/types.ts';
+import settings from '../settings.json' with { type: 'json' };
 import { melbourne } from '../core/dates.ts';
+import { nextCountdown } from '../core/week.ts';
+import { labelsFor, labelsZh } from '../core/words.ts';
 import { ask, type Link } from './api.ts';
 import { guess, slot } from './guess.ts';
 
@@ -14,18 +17,20 @@ export const recall = load;
 const saved = load<{ state: Snapshot; at: number }>('last');
 export const app = {
   link: load<Link>('link'),
-  last: saved?.state?.v === 3 ? saved : null,
+  last: saved?.state?.v === 4 ? saved : null,
   offline: false,
   forms: {} as Record<string, string>,
   repaint: () => {},
 };
 
-/** A saved copy from yesterday must not show yesterday's feelings. */
+/** A saved copy from yesterday must not show yesterday's feelings, evenings that have passed, or a countdown to something that is over. */
 export function current(): Snapshot | null {
-  const s = app.last?.state;
-  if (!s || s.today === melbourne(Date.now()).date) return s ?? null;
-  const none = { a: null, b: null };
-  return { ...s, today: melbourne(Date.now()).date, feelings: none, battery: none, fun: none, keen: { mine: false, match: false } };
+  const s = app.last?.state; if (!s) return null;
+  const { date, time } = melbourne(Date.now()), open = s.open.filter(d => d > date || (d === date && time < settings.evening.end));
+  if (s.today === date) return open.length === s.open.length ? s : { ...s, open };
+  const none = { a: null, b: null }, next = nextCountdown([...s.entries, ...s.later], date);
+  const countdown = next && { id: next.id, date: next.startDate, title: next.translated?.title || next.title || labelsFor(next, s.prefs.reads === 'zh' ? labelsZh : {}).under };
+  return { ...s, today: date, open, countdown, feelings: none, battery: none, fun: none, keen: { mine: false, match: false } };
 }
 
 const READS = ['state', 'picture', 'suggestions', 'widget'];

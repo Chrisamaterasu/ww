@@ -5,6 +5,7 @@ import { belongs, choose, moment, ownLights } from '../core/scene.ts';
 import { hill, pairFile, sceneFile } from './backdrop.ts';
 import { choice, other, toggle } from './bits.ts';
 import { html, type Safe } from './html.ts';
+import { randomId } from './api.ts';
 import { frame, open, type Framed, type Look } from './photo.ts';
 import { app } from './state.ts';
 import { icon, theme } from './theme.ts';
@@ -14,8 +15,8 @@ const WHEN: Record<When, string> = { day: 'Daytime', night: 'Evenings', any: 'An
 const LIGHTS: Record<Light, string> = { dawn: 'At dawn', day: 'By day', dusk: 'At dusk', night: 'At night' }, ORDER = Object.keys(LIGHTS) as Light[];
 const lookName = (id: string) => theme.all.find(t => t.id === id)?.name ?? id;
 const ourPose = (p: { when: When; set?: PictureSet }) => pairFile(p.set?.light ?? (p.when === 'night' ? 'dusk' : 'day'));
-export const adding: { files: File[]; at: number; look: Look; when?: When; made?: Framed; set?: PictureSet; img?: HTMLImageElement; working: boolean; sent: number; problem?: string } =
-  { files: [], at: 0, look: { painted: true, part: 'middle' }, working: false, sent: 0 };
+export const adding: { files: File[]; at: number; look: Look; when?: When; made?: Framed; set?: PictureSet; img?: HTMLImageElement; working: boolean; sent: number; once: string; problem?: string } =
+  { files: [], at: 0, look: { painted: true, part: 'middle' }, working: false, sent: 0, once: '' };
 
 const tile = (id: string, name: string, inside: Safe, off: boolean, now: boolean) =>
   html`<button type="button" class="scene-tile ${off ? 'off' : ''}" data-do="scene" data-v="${id}">${inside}<span><b>${name}</b>${off ? html`<small>Off</small>` : now && html`<small>On now</small>`}</span></button>`;
@@ -75,13 +76,13 @@ export async function develop(fresh = false): Promise<void> {
     const set = belongs(await file.slice(0, 4096).text(), file.name, theme.all.map(t => t.id)); if (file !== adding.files[adding.at]) return;
     adding.set = set; if (set) adding.when = set.light === 'dawn' || set.light === 'day' ? 'day' : 'night';
   }
-  adding.made = undefined; adding.problem = undefined; adding.working = true; app.repaint(); await pause();
+  adding.made = undefined; adding.problem = undefined; adding.working = true; adding.once = randomId(); app.repaint(); await pause();
   const img = adding.img ?? await open(file);
   if (file !== adding.files[adding.at]) return;
   adding.working = false;
   if (img) { adding.img = img; adding.made = frame(img, adding.set ? { painted: false, part: 'middle' } : adding.look); } else adding.problem = "That file doesn't look like a picture this phone can open.";
   app.repaint();
 }
-export const upload = (): Pick<ScenePhoto, 'when' | 'ink' | 'ground' | 'sky' | 'set'> & { upload: string } | null => {
-  const m = adding.made; return m ? { upload: m.data, when: adding.when ?? m.when, ink: m.ink, ground: m.ground, sky: m.sky, ...(adding.set && { set: adding.set }) } : null;
+export const upload = (): Pick<ScenePhoto, 'when' | 'ink' | 'ground' | 'sky' | 'set'> & { id: string; upload: string } | null => {
+  const m = adding.made; return m ? { id: adding.once, upload: m.data, when: adding.when ?? m.when, ink: m.ink, ground: m.ground, sky: m.sky, ...(adding.set && { set: adding.set }) } : null;
 };

@@ -4,7 +4,7 @@ import type { BatteryMode, DayLevel, Entry, Feeling, Level, Need, PersonId, Snap
 import { dateZh, dayName, longDate, relativeDate, shortDate } from '../core/dates.ts';
 import { batteryText, feelingText, labelsFor, timeText } from '../core/words.ts';
 import { covers } from '../core/week.ts';
-import { battery, CHARGE, choice, entryRow, levelChip, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
+import { battery, CHARGE, choice, entryRow, find, levelChip, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
 import { icon, inChinese, labels, sticker, theme } from './theme.ts';
 import { app, recall } from './state.ts';
@@ -33,12 +33,8 @@ export function daySheet(s: Snapshot, date: string): Sheet {
 }
 
 export function entrySheet(s: Snapshot, id: string, date: string): Sheet {
-  const e = s.entries.find(x => x.id === id);
-  if (!e) {
-    const c = s.countdown;
-    if (c?.id === id) return { title: c.title, body: html`<p class="sub">${longDate(c.date)}</p><p class="nothing">This one is further off than the plans kept on this phone.</p>` };
-    return { title: 'Plan', body: html`<p class="nothing">That plan isn't there any more.</p>` };
-  }
+  const e = find(s, id);
+  if (!e) return { title: 'Plan', body: html`<p class="nothing">That plan isn't there any more.</p>` };
   const { title, under } = labelsFor(e, labels(), date), when = timeText(e, date, inChinese()), more = e.repeats ? '|ask' : '';
   const one = covers(e, date) ? date : e.startDate, zh = inChinese(), span = e.endDate > e.startDate && e.allDay ? zh ? `${dateZh(e.startDate)}到${dateZh(e.endDate)}` : `${shortDate(e.startDate)} to ${shortDate(e.endDate)}` : zh ? dateZh(one) : longDate(one);
   return {
@@ -52,7 +48,7 @@ export function entrySheet(s: Snapshot, id: string, date: string): Sheet {
             ${e.translated.note && html`<label class="field"><span>${e.translated.title ? 'And for the note' : 'Better words for the note'}</span><textarea name="fixed-note" rows="3" maxlength="${settings.add.noteLimit}">${app.forms['fixed-note'] ?? e.translated.note}</textarea></label>`}<button class="small-button" data-do="fix-save" data-v="${id}">Remember this</button>`
           : html`<button class="small-button quiet" data-do="fix-words" data-v="${id}">Fix the translation</button>`)}`}
       ${e.untagged && html`<h3>Whose is this?</h3><div class="choices">${choice('owner', `${id}|${s.me}`, 'Mine', false)}${choice('owner', `${id}|${other(s.me)}`, s.people[other(s.me)].name, false)}${choice('owner', `${id}|both`, 'Both', false)}</div>`}
-      ${e.owner === s.me && toggle('hide', `${id}|${e.hidden ? '' : '1'}`, 'Hide this entry', !!e.hidden, s.host ? `Only you will see it. It won't count towards how busy you look.` : `Only you will see it in WW, and it won't count towards how busy you look. In the shared Google calendar it just says "Something on".`)}
+      ${e.owner === s.me && toggle('hide', `${id}|${e.hidden ? '' : '1'}`, e.repeats ? 'Hide this entry, every week' : 'Hide this entry', !!e.hidden, s.host ? `Only you will see it. It won't count towards how busy you look.` : `Only you will see it in WW, and it won't count towards how busy you look. In the shared Google calendar it just says "Something on".`)}
       ${e.outside && html`<p class="hint">From ${e.owner === s.me ? 'your' : `${s.people[other(s.me)].name}'s`} own calendar, so it can only be changed there.${e.owner === s.me && !e.title && ' Its title stays on your iPhone.'}</p>`}
       ${!e.outside && !isMine(s, e) && html`<p class="hint">Only ${s.people[other(s.me)].name} can change this one.</p>`}`,
     ...(isMine(s, e) && { foot: html`<button class="plain-button" data-do="delete" data-v="${id}${more}">${icon('ui-trash')}Delete</button><button class="main-button" data-do="edit" data-v="${id}">${icon('ui-pencil')}Change</button>` }),
@@ -61,7 +57,7 @@ export function entrySheet(s: Snapshot, id: string, date: string): Sheet {
 
 export function deleteSheet(id: string): Sheet {
   return { title: 'This one repeats', body: html`<p class="sub">Which would you like to delete?</p>`,
-    foot: html`<button class="plain-button" data-do="delete" data-v="${id}|all">All of them</button><button class="main-button" data-do="delete" data-v="${id}|one">Just this one</button>` };
+    foot: html`<button class="plain-button" data-do="delete" data-v="${id}|all">All of them</button><button class="plain-button" data-do="delete" data-v="${id}|later">This and later ones</button><button class="main-button" data-do="delete" data-v="${id}|one">Just this one</button>` };
 }
 
 export function meSheet(s: Snapshot): Sheet {

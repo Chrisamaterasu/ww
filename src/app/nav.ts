@@ -3,18 +3,20 @@ export type View = 'home' | 'plans';
 export interface Place { view: View; sheet?: string; p?: Record<string, string> }
 
 export const place = (): Place => (history.state as Place | null)?.view ? history.state as Place : { view: 'home' };
-let moved = () => {};
-export function onMove(f: () => void): void { moved = f; addEventListener('popstate', f); }
+let moved = () => {}, leaving = 0;
+export function onMove(f: () => void): void { moved = f; addEventListener('popstate', () => { leaving = 0; f(); }); }
+/** Going back takes a moment. A second tap in that moment must not go back twice, which would leave the app. */
+function back(): void { if (Date.now() - leaving < 1000) return; leaving = Date.now(); history.back(); }
 
 export function openSheet(sheet: string, p: Record<string, string> = {}): void {
   const now = place(), next: Place = { view: now.view, sheet, p };
   if (now.sheet) history.replaceState(next, ''); else history.pushState(next, '');
   moved();
 }
-export function closeSheet(): void { if (place().sheet) history.back(); }
+export function closeSheet(): void { if (place().sheet) back(); }
 export function goTo(view: View): void {
   const now = place();
   if (now.view === view) { scrollTo({ top: 0 }); return; }
-  if (view === 'home') history.back(); else { history.pushState({ view } satisfies Place, ''); moved(); }
+  if (view === 'home') back(); else { history.pushState({ view } satisfies Place, ''); moved(); }
 }
 export const startAtHome = () => history.replaceState({ view: 'home' } satisfies Place, '');

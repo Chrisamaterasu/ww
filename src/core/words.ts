@@ -1,7 +1,7 @@
 // Turning entries and feelings into words. A theme may override the labels.
 import settings from '../settings.json' with { type: 'json' };
 import type { BatteryView, DayLevel, Entry, EntryType, Feeling, OwnWords } from './types.ts';
-import { isWeekend, sayTime } from './dates.ts';
+import { addDays, dayNumber, isWeekend, sayTime, shortDate } from './dates.ts';
 
 export const labelsZh: Labels = settings.labelsZh;
 export type Labels = Partial<Record<EntryType, { title?: string; under?: string; short?: string }>>;
@@ -28,7 +28,7 @@ export function timeText(e: Entry, date = e.startDate, zh = false): string {
   const overnight = e.endDate > e.startDate;
   if (overnight && date > e.startDate) return e.end && date === e.endDate ? `until ${sayTime(e.end)}` : 'continues';
   if (!e.end) return `from ${sayTime(e.start)}`;
-  return `${sayTime(e.start)} to ${sayTime(e.end)}${overnight ? ' next day' : ''}`;
+  return `${sayTime(e.start)} to ${sayTime(e.end)}${e.endDate > addDays(e.startDate, 1) ? ` on ${shortDate(e.endDate)}` : overnight ? ' next day' : ''}`;
 }
 
 function clockZh(t: string): string {
@@ -38,8 +38,8 @@ function clockZh(t: string): string {
 function timeZh(e: Entry, date: string): string {
   if (e.allDay || !e.start) return e.type === 'other' || e.type === 'social' ? '全天' : '';
   const overnight = e.endDate > e.startDate;
-  if (overnight && date > e.startDate) return e.end && date === e.endDate ? `到${clockZh(e.end)}` : '继续';
-  return e.end ? `${clockZh(e.start)}到${overnight ? '第二天' : ''}${clockZh(e.end)}` : `${clockZh(e.start)}开始`;
+  if (overnight && date > e.startDate) return e.end && date === e.endDate ? `到${clockZh(e.end)}` : '持续中';
+  return e.end ? `${clockZh(e.start)}到${e.endDate > addDays(e.startDate, 1) ? `${+e.endDate.slice(5, 7)}月${dayNumber(e.endDate)}日` : overnight ? '第二天' : ''}${clockZh(e.end)}` : `${clockZh(e.start)}开始`;
 }
 export const nthDay = (n: number, of: number, zh = false) => (zh ? `第${n}天，共${of}天` : `Day ${n} of ${of}`);
 

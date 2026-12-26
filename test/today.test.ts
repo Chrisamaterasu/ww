@@ -49,7 +49,8 @@ test('a very full day stays short: finished things go first, and the rest is cou
 });
 
 test('shorthand', () => {
-  assert.deepEqual(['00:00', '09:00', '12:00', '13:15', '23:59'].map(shortTime), ['12am', '9am', '12pm', '1:15pm', '11:59pm']);
+  assert.deepEqual(['00:00', '09:00', '12:00', '13:15', '23:59'].map(t => shortTime(t)), ['12am', '9am', '12pm', '1:15pm', '11:59pm']); assert.deepEqual(['00:30', '09:00', '20:00'].map(t => shortTime(t, true)), ['0:30', '9:00', '20:00']);
+  const late = timetable([e({ type: 'gaming', start: '20:00', end: '01:00', allDay: false, endDate: '2026-06-18' }), e({ type: 'away', start: '08:00', end: '15:00', allDay: false, endDate: '2026-06-20' })], '2026-06-17', null, true); assert.deepEqual(late.rows.flatMap(r => r.a.map(x => x.tail)), ['到周六', '到1:00']);
   assert.equal(shortLabel(e({ type: 'appointment', brief: true })), 'Appt'); assert.equal(shortLabel(e({ title: 'Dentist', type: 'appointment' })), 'Dentist'); assert.equal(shortLabel(e({ type: 'oncall' }), {}, '2026-06-20'), 'On call');
   assert.equal(shortLabel(e({ type: 'ward' }), { ward: { short: 'Deck' } }), 'Deck');
   for (const [k, l] of Object.entries(settings.labels)) assert.ok(l.short && l.short.length <= 9, k);

@@ -64,7 +64,7 @@
       "gaming": ["19:00", "20:00", "21:00"],
       "recharge": ["10:00", "14:00", "19:00", "20:00"]
     },
-    "noteLimit": 200, "titleLimit": 60
+    "noteLimit": 200, "titleLimit": 60, "daysAhead": 400
   },
   "opening": { "limit": 600 },
   "feelings": {
@@ -87,9 +87,9 @@
   "fun": { "lines": ["Made it!", "Long one today", "A good one", "Tell you later"], "linesLimit": 8, "phraseLimit": 60, "gifMaxMB": 3, "photoMaxPixels": 1280, "keepDays": 7 },
   "scenes": { "most": 40, "width": 1200, "height": 768, "poses": { "dawn": "05:00", "day": "09:00", "dusk": "17:00", "night": "22:00" } },
   "labelsZh": {
-    "ward": { "title": "医院大冒险", "under": "病房工作周", "short": "病房" },
-    "oncall": { "title": "手机不离手", "under": "待命", "short": "待命" },
-    "weekend-oncall": { "title": "手机不离手", "under": "周末待命", "short": "待命" },
+    "ward": { "title": "医院大冒险", "under": "病房周", "short": "病房" },
+    "oncall": { "title": "手机不离手", "under": "值班", "short": "值班" },
+    "weekend-oncall": { "title": "手机不离手", "under": "周末值班", "short": "值班" },
     "weekend-work": { "title": "周末上班，求零食", "under": "周末上班", "short": "上班" },
     "clinic": { "title": "门诊模式", "under": "门诊", "short": "门诊" },
     "work": { "title": "上班模式", "under": "上班", "short": "上班" },

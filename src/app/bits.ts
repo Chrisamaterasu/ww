@@ -29,6 +29,8 @@ export function ownerTag(s: Snapshot, o: Owner): Safe {
   return html`<span class="owner" data-who="${o}">${nameOf(s, o)}</span>`;
 }
 
+export const find = (s: Snapshot, id: string) => s.entries.find(e => e.id === id) ?? s.later.find(e => e.id === id);
+
 /** Most of the day first, then by the clock. */
 export const onDay = (s: Snapshot, date: string, who?: PersonId) => s.entries
   .filter(e => covers(e, date) && (!who || isFor(e, who)))

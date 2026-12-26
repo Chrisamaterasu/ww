@@ -17,8 +17,8 @@ export function guess(s: Snapshot, r: Request): Snapshot | null {
       if (r.level) Object.assign(d, { level: r.level, set: true }); else delete d.set;
       return t;
     }
-    case 'hide': for (const e of t.entries) if (e.id.split('@')[0] === r.entryId.split('@')[0]) { if (r.hidden) e.hidden = true; else delete e.hidden; } return t;
-    case 'calendar-stop': t.sharing = false; t.entries = t.entries.filter(e => !(e.outside && e.owner === me)); return t;
+    case 'hide': for (const e of [...t.entries, ...t.later]) if (e.id.split('@')[0] === r.entryId.split('@')[0]) { if (r.hidden) e.hidden = true; else delete e.hidden; } return t;
+    case 'calendar-stop': t.sharing = false; for (const k of ['entries', 'later'] as const) t[k] = t[k].filter(e => !(e.outside && e.owner === me)); return t;
     case 'keep': for (const p of t.pictures) if (p.id === r.pictureId) p.keep = r.keep; return t;
     case 'scene-when': for (const p of t.scenes.photos) if (p.id === r.pictureId) p.when = r.when; return t;
     case 'scene-show': t.scenes.off = [...t.scenes.off.filter(x => x !== r.scene), ...(r.on ? [] : [r.scene])]; return t;

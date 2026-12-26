@@ -1,7 +1,8 @@
 // Adding or changing a plan: what, when, who, save.
 import settings from '../settings.json' with { type: 'json' };
-import type { Entry, EntryDraft, EntryType, Snapshot } from '../core/types.ts';
-import { addDays, clock, dayNumber, dayShort, longDate, minutes, range, sayTime, shortDate } from '../core/dates.ts';
+import type { Entry, EntryDraft, EntryType, Scope, Snapshot } from '../core/types.ts';
+import { addDays, clock, dayNumber, dayShort, daysBetween, longDate, minutes, mondayOf, range, sayTime, shortDate } from '../core/dates.ts';
+import { randomId } from './api.ts';
 import { choice, toggle } from './bits.ts';
 import { html, type Safe } from './html.ts';
 import { icon } from './theme.ts';
@@ -11,15 +12,31 @@ import type { Sheet } from './sheets.ts';
 export interface Draft {
   id?: string; repeating?: boolean; type?: EntryType; both: boolean; date: string; until?: string;
   allDay?: boolean; start?: string; end?: string; title: string; note: string; repeats: boolean; forward: boolean; more: boolean;
+  /** Which weeks a change is for. was: the plan as it stood when the panel was opened. once: one name for every try at saving. */
+  scope: Scope; was?: EntryDraft; once: string;
 }
 export let draft: Draft = blank('');
-function blank(date: string): Draft { return { both: false, date, title: '', note: '', repeats: false, forward: false, more: false }; }
+function blank(date: string): Draft { return { both: false, date, title: '', note: '', repeats: false, forward: false, more: false, scope: 'one', once: randomId() }; }
 
 export function startAdd(date: string, forward = false): void { draft = { ...blank(date), forward, both: forward }; }
-export function startEdit(e: Entry): void {
-  draft = { id: e.id, repeating: !!e.repeats, type: e.type, both: e.owner === 'both', date: e.startDate, title: e.title ?? '', note: e.note ?? '',
+export function startEdit(s: Snapshot, e: Entry): void {
+  draft = { ...blank(e.startDate), id: e.id, repeating: !!e.repeats, type: e.type, both: e.owner === 'both', title: e.title ?? '', note: e.note ?? '',
     allDay: e.allDay, start: e.start, end: e.end, repeats: !!e.repeats, forward: !!e.forward, more: true,
-    ...(e.allDay && e.endDate > e.startDate && { until: e.endDate }) };
+    ...(e.endDate > usualEnd(e) && { until: e.endDate }) };
+  draft.was = toEntry(s);
+}
+/** The plan being changed is gone, so what is on the screen becomes a new one. */
+export function asNew(): void { draft = { ...draft, id: undefined, was: undefined, repeating: false, scope: 'one', once: randomId() }; }
+
+/** The day something finishes unless told otherwise: the same day, or the next when it runs past midnight. */
+const usualEnd = (x: { startDate: string; allDay?: boolean; start?: string; end?: string }) => (!x.allDay && x.start && x.end && x.end <= x.start ? addDays(x.startDate, 1) : x.startDate);
+/** A trip that moves stays as long as it was, and so does an evening that starts later. */
+export function moveTo(date: string): void { if (draft.until) draft.until = addDays(draft.until, daysBetween(draft.date, date)); draft.date = date; }
+export function startAt(t: string): void {
+  const d = draft;
+  if (!t) { d.allDay = true; delete d.start; delete d.end; return; }
+  if (d.start && d.end && !d.until) d.end = clock(minutes(d.end) - minutes(d.start) + minutes(t) + 1440);
+  d.allDay = false; d.start = t;
 }
 
 /** Each person's own order: what they have used most on this phone, then the order the back end suggests. */
@@ -35,16 +52,17 @@ export function countUse(type: EntryType): void {
 
 export function pickType(type: EntryType): void {
   draft.type = type;
+  if (draft.id) return; // changing what it is leaves its time alone
   if (settings.add.startsAllDay.includes(type)) { draft.allDay = true; delete draft.start; delete draft.end; }
   else if (draft.allDay) delete draft.allDay;
 }
 
 export const ready = () => !!draft.type && (draft.allDay === true || !!draft.start);
 export function toEntry(s: Snapshot): EntryDraft {
-  const allDay = draft.allDay === true;
+  const allDay = draft.allDay === true, usual = usualEnd({ ...draft, startDate: draft.date }), until = draft.until && (allDay || draft.end) ? draft.until : '';
   return {
     type: draft.type!, owner: draft.both ? 'both' : s.me, title: draft.title, note: draft.note, allDay, startDate: draft.date,
-    endDate: allDay && draft.until && draft.until > draft.date ? draft.until : draft.date,
+    endDate: until > usual ? until : usual,
     start: allDay ? undefined : draft.start, end: allDay ? undefined : draft.end, repeats: draft.repeats, forward: draft.both && draft.forward,
   };
 }
@@ -57,33 +75,34 @@ export function addSheet(s: Snapshot): Sheet {
     body: html`<div class="types">${typeOrder(s).map(t => html`<button class="type-choice" data-do="pick-type" data-v="${t}">${icon(`type-${t}`)}<span>${label(t)}</span></button>`)}</div>`,
   };
   const d = draft, kinds = s.people[s.me].workKinds ?? [], times = settings.add.startTimes as Record<string, string[]>;
-  const starts = [...new Set([...(times[d.type!] ?? times.default!), ...(d.start ? [d.start] : [])])].sort();
+  const starts = times[d.type!] ?? times.default!, customStart = !!d.start && !starts.includes(d.start);
   const dates = range(s.today, 8), far = !dates.includes(d.date);
   const ends = d.start ? [60, 120, 180].map(n => clock(minutes(d.start!) + n)) : [];
-  const customEnd = d.end && !ends.includes(d.end);
+  const customEnd = !!d.end && !ends.includes(d.end), finish = (t: string) => `${sayTime(t)}${!d.until && t <= d.start! ? ' next day' : ''}`;
   const today = (x: string) => (x === s.today ? 'Today' : x === addDays(s.today, 1) ? 'Tomorrow' : html`${dayShort(x)} ${dayNumber(x)}`);
   const timeBox = (name: string, value: string | undefined, text: string, on: boolean): Safe =>
-    html`<label class="choice picker ${on ? 'on' : ''}"><span>${on && value ? sayTime(value) : text}</span><input type="time" name="${name}" value="${value ?? ''}" aria-label="${text}"></label>`;
+    html`<label class="choice picker ${on ? 'on' : ''}"><span>${on && value ? (name === 'add-end' ? finish(value) : sayTime(value)) : text}</span><input type="time" name="${name}" value="${value ?? ''}" aria-label="${text}"></label>`;
+  const lastDay = html`<h3>Last day</h3><div class="choices">${choice('one-day', '', 'Just the one day', !d.until)}<label class="choice picker ${d.until ? 'on' : ''}"><span>${d.until ? `Until ${shortDate(d.until)}` : 'Several days'}</span><input type="date" name="add-until" min="${d.date}" max="${addDays(d.date, 90)}" value="${d.until ?? d.date}" aria-label="Last day"></label></div>`;
+  const monday = mondayOf(s.today), weeks: [Scope, string, string][] = [['one', 'This one', 'Save this one'], ['later', 'This and later', 'Save this and later'], ['all', 'All of them', 'Save all of them']];
   return {
     title: label(d.type!),
-    body: html`${!d.id && html`<button class="back" data-do="pick-type" data-v="">${icon('ui-left')}Something different</button>`}
+    body: html`<button class="back" data-do="pick-type" data-v="">${icon('ui-left')}Something different</button>
+      ${d.repeating && html`<h3>Which weeks</h3><div class="segments">${weeks.map(([v, t]) => choice('scope', v, t, d.scope === v, 'segment'))}</div>`}
       ${kinds.includes(d.type!) && html`<div class="choices">${kinds.map(k => choice('pick-type', k, settings.labels[k].under, d.type === k))}</div>`}
       <h3>Day</h3>
       <div class="choices row" data-scroll="add-days">${dates.map(x => choice('pick-day', x, today(x), d.date === x))}
-        <label class="choice picker ${far ? 'on' : ''}"><span>${far ? shortDate(d.date) : 'Another day'}</span><input type="date" name="add-date" value="${d.date}" aria-label="Another day"></label></div>
+        <label class="choice picker ${far ? 'on' : ''}"><span>${far ? shortDate(d.date) : 'Another day'}</span><input type="date" name="add-date" min="${d.date < monday ? d.date : monday}" max="${addDays(s.today, settings.add.daysAhead)}" value="${d.date}" aria-label="Another day"></label></div>
       <h3>Start</h3>
-      <div class="choices">${choice('pick-start', '', 'All day', d.allDay === true)}${starts.map(t => choice('pick-start', t, sayTime(t), !d.allDay && d.start === t))}${timeBox('add-start', d.start, 'Other time', false)}</div>
-      ${d.allDay ? html`<h3>Last day</h3><div class="choices">${choice('one-day', '', 'Just the one day', !d.until)}<label class="choice picker ${d.until ? 'on' : ''}"><span>${d.until ? `Until ${shortDate(d.until)}` : 'Several days'}</span><input type="date" name="add-until" min="${d.date}" value="${d.until ?? d.date}" aria-label="Last day"></label></div>`
-        : d.start && html`<h3>Finish</h3><div class="choices">${choice('pick-end', '', 'Not sure', !d.end)}${ends.map(t => choice('pick-end', t, sayTime(t), d.end === t))}${timeBox('add-end', d.end, 'Other time', !!customEnd)}</div>`}
+      <div class="choices">${choice('pick-start', '', 'All day', d.allDay === true)}${starts.map(t => choice('pick-start', t, sayTime(t), !d.allDay && d.start === t))}${timeBox('add-start', d.start, 'Other time', !d.allDay && customStart)}</div>
+      ${d.allDay ? lastDay
+        : d.start && html`<h3>Finish</h3><div class="choices">${choice('pick-end', '', 'Not sure', !d.end)}${ends.map(t => choice('pick-end', t, finish(t), d.end === t))}${timeBox('add-end', d.end, 'Other time', customEnd)}</div>${d.until && d.end && lastDay}`}
       <h3>Who</h3>
       <div class="segments">${choice('who', '', 'Just me', !d.both, 'segment')}${choice('who', 'both', 'Both of us', d.both, 'segment')}</div>
       ${d.both && toggle('forward', '', 'Looking forward to this', d.forward, 'The nearest one gets the countdown.')}
       ${d.more ? html`<label class="field"><span>Call it something</span><input name="add-title" maxlength="${settings.add.titleLimit}" value="${d.title}" placeholder="${d.both ? 'Fancy dinner' : settings.labels[d.type!].under}" autocomplete="off" enterkeyhint="done"></label>
         <label class="field"><span>A little note</span><textarea name="add-note" maxlength="${settings.add.noteLimit}" rows="2" placeholder="Leftovers are yours.">${d.note}</textarea></label>
-        ${toggle('repeats', '', 'Every week', d.repeats, d.repeats ? `From ${longDate(d.date)}` : '')}`
+        ${!(d.repeating && d.scope === 'one') && toggle('repeats', '', 'Every week', d.repeats, d.repeats && !d.repeating ? `From ${longDate(d.date)}` : '')}`
         : html`<button class="link-row" data-do="more">${icon('ui-pencil')}<span>Name, note or repeat</span>${icon('ui-right')}</button>`}`,
-    foot: d.repeating
-      ? html`<button class="plain-button" data-do="save-entry" data-v="all" ${ready() ? '' : 'disabled'}>Save all of them</button><button class="main-button" data-do="save-entry" data-v="one" ${ready() ? '' : 'disabled'}>Save this one</button>`
-      : html`<button class="main-button" data-do="save-entry" data-v="one" ${ready() ? '' : 'disabled'}>${ready() ? 'Save' : 'Pick a time, or all day'}</button>`,
+    foot: html`<button class="main-button" data-do="save-entry" ${ready() ? '' : 'disabled'}>${!ready() ? 'Pick a time, or all day' : d.repeating ? weeks.find(([v]) => v === d.scope)![2] : 'Save'}</button>`,
   };
 }

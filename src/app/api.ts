@@ -3,7 +3,7 @@ import type { Reply, Request } from '../core/types.ts';
 
 export interface Link { url: string; key: string }
 
-const randomId = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
+export const randomId = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 /** Plain text keeps this a "simple" request, so the browser does not send a preflight check first. */
 async function post(link: Link, body: string, last = false): Promise<Reply> {
@@ -20,7 +20,7 @@ async function post(link: Link, body: string, last = false): Promise<Reply> {
   } finally { clearTimeout(timer); }
 }
 
-/** A retry carries the same id, so the back end can tell it is the same save. */
+/** A retry carries the same id, so the back end can tell it is the same save. A new plan or photo brings its own, which lasts until it is saved. */
 export async function ask(link: Link, request: Request): Promise<Reply> {
   const body = JSON.stringify({ key: link.key, id: randomId(), ...request });
   const first = await post(link, body);

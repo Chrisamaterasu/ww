@@ -6,14 +6,14 @@ import { timetable, type Slot } from '../core/today.ts';
 import { shortLabel } from '../core/words.ts';
 import { other, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
-import { icon, labels } from './theme.ts';
+import { icon, inChinese, labels } from './theme.ts';
 
 /** Which day is showing: 0 is today. Goes back to today whenever the app is put away. */
 export const peek = { ahead: 0 };
 
 function read(s: Snapshot) {
   const date = addDays(s.today, peek.ahead), clock = peek.ahead ? null : melbourne(Date.now()).time;
-  return { date, ...timetable(s.entries, date, clock), evening: s.open.includes(date) && !(clock && clock >= settings.evening.end) };
+  return { date, ...timetable(s.entries, date, clock, inChinese()), evening: s.open.includes(date) && !(clock && clock >= settings.evening.end) };
 }
 /** Changes only when the timetable would look different, so the screen isn't redrawn for nothing. */
 export function timetableMark(s: Snapshot): string {
@@ -35,12 +35,14 @@ export function timetablePanel(s: Snapshot): Safe {
   const quiet = rows.findIndex(r => !r.at && !r.both.length), line = now >= 0 && rows.some(r => r.at) && html`<span class="now-line"><i></i></span>`;
   const open = html`<span class="open-mark">${icon('ui-moon')}Open for both of you</span>`;
 
+  const at = (r: { at: string }) => (r.at ? shortTime(r.at, inChinese()) : inChinese() ? '全天' : 'All day'); // whatever describes a plan is in the reader's language
+
   // Read aloud as two short lists, one person at a time.
-  const list = (who: PersonId) => rows.flatMap(r => [...r[who], ...r.both].map(x => [r.at && shortTime(r.at), ...words(x, date)].filter(Boolean).join(' '))).join('; ') || 'nothing on';
+  const list = (who: PersonId) => rows.flatMap(r => [...r[who], ...r.both].map(x => [r.at && at(r), ...words(x, date)].filter(Boolean).join(' '))).join('; ') || 'nothing on';
   const spoken = known ? `${title}. ${order.map(who => `${nameOf(s, who)}: ${list(who)}`).join('. ')}.${evening ? ' The evening is open for both of you.' : ''}` : `${title}. Needs a connection.`;
 
   const grid = html`<span></span>${order.map(who => html`<span class="col-name" data-who="${who}">${nameOf(s, who)}</span>`)}
-    ${rows.map((r, i) => html`${i === now && line}<span class="at">${r.at ? shortTime(r.at) : 'All day'}</span>${r.both.length
+    ${rows.map((r, i) => html`${i === now && line}<span class="at">${at(r)}</span>${r.both.length
       ? html`<span class="slots wide">${r.both.map(x => slot(x, date))}</span>`
       : order.map(who => html`<span class="slots">${r[who].map(x => slot(x, date))}${i === quiet && idle.includes(who) && html`<span class="nothing">Nothing on</span>`}</span>`)}`)}
     ${now >= rows.length && line}

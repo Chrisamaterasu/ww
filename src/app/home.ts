@@ -95,5 +95,6 @@ export function plans(s: Snapshot, row: (e: Snapshot['entries'][number], d: stri
         return days.length > 0 && html`<section class="plan-week"><h2>${weekTitle(i, monday)}</h2>
           ${days.map(([d, list]) => html`<div class="plan-day"><h3><button data-do="day" data-v="${d}">${d === s.today ? 'Today' : longDate(d)}${s.open.includes(d) && html`<span class="open-mark">${icon('ui-moon')}open</span>`}</button></h3><ul>${list.map(e => row(e, d))}</ul></div>`)}</section>`;
       })}
+      ${s.later.length > 0 && html`<section class="plan-week"><h2>Later</h2>${s.later.map(e => html`<div class="plan-day"><h3>${longDate(e.startDate)}${e.startDate.slice(0, 4) !== s.today.slice(0, 4) && ` ${e.startDate.slice(0, 4)}`}</h3><ul>${row(e, e.startDate)}</ul></div>`)}</section>`}
     </main>`;
 }

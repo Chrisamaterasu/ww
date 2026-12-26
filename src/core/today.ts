@@ -1,7 +1,7 @@
 // One day as a short timetable: what is on, for whom, in the order of the clock.
 import settings from '../settings.json' with { type: 'json' };
 import type { Entry, PersonId } from './types.ts';
-import { addDays, dayShort, shortTime } from './dates.ts';
+import { addDays, dateZh, dayShort, shortTime } from './dates.ts';
 import { covers } from './week.ts';
 
 /** tail: when it finishes, only if that is known. done: it has a known finish, and that has passed. */
@@ -11,21 +11,22 @@ export interface Row { at: string; a: Slot[]; b: Slot[]; both: Slot[] }
 /** now: how many rows have started, or -1 on any other day. more: plans left out to keep it short. idle: who has nothing on. */
 export interface Timetable { rows: Row[]; now: number; more: number; idle: PersonId[] }
 
-function place(e: Entry, date: string): { at: string; tail: string } {
+function place(e: Entry, date: string, zh: boolean): { at: string; tail: string } {
+  const to = (t: string) => (zh ? `到${t}` : `to ${t}`);
   if (e.allDay || !e.start) return { at: '', tail: '' };
-  if (e.startDate < date) return e.end && e.endDate === date ? { at: '00:00', tail: `to ${shortTime(e.end)}` } : { at: '', tail: '' };
+  if (e.startDate < date) return e.end && e.endDate === date ? { at: '00:00', tail: to(shortTime(e.end, zh)) } : { at: '', tail: '' };
   if (!e.end) return { at: e.start, tail: '' };
-  return { at: e.start, tail: `to ${e.endDate > addDays(date, 1) ? dayShort(e.endDate) : shortTime(e.end)}` };
+  return { at: e.start, tail: to(e.endDate > addDays(date, 1) ? (zh ? dateZh(e.endDate).slice(-2) : dayShort(e.endDate)) : shortTime(e.end, zh)) };
 }
 
 const count = (r: Row) => r.a.length + r.b.length + r.both.length;
 const over = (r: Row) => r.at !== '' && [...r.a, ...r.b, ...r.both].every(s => s.done);
 
 /** clock: the time in Melbourne when the day is today, otherwise null. */
-export function timetable(entries: Entry[], date: string, clock: string | null): Timetable {
+export function timetable(entries: Entry[], date: string, clock: string | null, zh = false): Timetable {
   const rows: Row[] = [];
   for (const entry of entries.filter(e => covers(e, date))) {
-    const { at, tail } = place(entry, date), shared = entry.owner === 'both';
+    const { at, tail } = place(entry, date, zh), shared = entry.owner === 'both';
     const done = !!clock && !!entry.end && !entry.allDay && entry.endDate === date && entry.end <= clock;
     let row = rows.find(r => r.at === at && !!r.both.length === shared && !(shared && at));
     if (!row) rows.push(row = { at, a: [], b: [], both: [] });

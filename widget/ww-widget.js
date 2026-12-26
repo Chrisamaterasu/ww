@@ -185,7 +185,8 @@ async function run({ home, folder }) {
   const link = Keychain.contains(KEY) ? openCode(Keychain.get(KEY)) : null, unpaired = () => layout({ name: 'WW', line: 'Open Scriptable and run WW once to pair', when: ' ' }, config.widgetFamily || 'small');
   if (!link) return unpaired();
 
-  let saved = files.fileExists(store) ? JSON.parse(files.readString(store)) : null;
+  let saved = null;
+  try { if (files.fileExists(store)) saved = JSON.parse(files.readString(store)); if (!(saved && saved.data && saved.at)) saved = null; } catch (e) { saved = null; /* half-written: the next answer replaces it */ }
   const choice = files.joinPath(folder, 'calendar.txt'), extra = {};
   // "new" (with a name for this time it was switched on) and "stop" wait here until the back end has heard them, so neither is lost without a connection.
   let mode = files.fileExists(choice) ? files.readString(choice) : '';

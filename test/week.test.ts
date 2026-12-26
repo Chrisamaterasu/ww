@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import settings from '../src/settings.json' with { type: 'json' };
 import type { Entry, EntryType, Level } from '../src/core/types.ts';
+import { addDays } from '../src/core/dates.ts';
 import { batteryPercent, batteryWord, dayLevel, eveningOpen, guessBattery, guessType, nextCountdown } from '../src/core/week.ts';
 import { batteryText, dayWords, feelingText, labelsFor, nthDay, timeText } from '../src/core/words.ts';
 
@@ -98,7 +99,8 @@ test('open evenings', () => {
 
 test('an unknown finish is never filled in', () => {
   assert.equal(timeText(e('clinic', { start: '13:15' })), 'from 1:15 pm');
-  const zh = (more: object) => timeText(e('clinic', more), undefined, true); assert.deepEqual([zh({ start: '19:30' }), zh({ start: '08:00', end: '12:00' }), zh({ start: '13:15', end: '00:30', endDate: '2099-01-01' }), zh({ allDay: true })], ['晚上7:30开始', '上午8点到中午12点', '下午1:15到第二天凌晨0:30', '']);
+  const zh = (more: object) => timeText(e('clinic', more), undefined, true); assert.deepEqual([zh({ start: '19:30' }), zh({ start: '08:00', end: '12:00' }), zh({ start: '13:15', end: '00:30', endDate: addDays(e('clinic').startDate, 1) }), zh({ start: '20:00', end: '15:00', endDate: '2099-01-02' }), zh({ allDay: true })], ['晚上7:30开始', '上午8点到中午12点', '下午1:15到第二天凌晨0:30', '晚上8点到1月2日下午3点', '']);
+  assert.equal(timeText(e('away', { start: '20:00', end: '15:00', endDate: '2026-06-21' })), '8 pm to 3 pm on Sun 21 Jun', 'a trip with times says which day it ends');
   assert.equal(nthDay(3, 5), 'Day 3 of 5'); assert.equal(nthDay(3, 5, true), '第3天，共5天');
   assert.equal(timeText(e('clinic', { start: '08:30', end: '12:00' })), '8:30 am to 12 pm');
 });

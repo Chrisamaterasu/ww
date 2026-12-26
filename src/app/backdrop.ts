@@ -14,7 +14,7 @@ export const pairFile = (light: Light | 'party') => at(`pair/${light}.svg`);
 export const sceneFile = (id: string, light: Light) => at(`scenes/${id}-${light}.svg`);
 const pale = (light: Light) => light === 'dusk' || light === 'night';
 
-const box = document.createElement('div'); box.className = 'backdrop'; box.setAttribute('aria-hidden', 'true');
+const box = document.createElement('div'); box.className = 'backdrop'; box.dataset.kept = ''; box.setAttribute('aria-hidden', 'true');
 let wanted = '', showing = '', ink = 'dark', sky = '', retry = 0;
 
 async function put(key: string, src: string, { light, pose }: Now, photo?: ScenePhoto): Promise<void> {

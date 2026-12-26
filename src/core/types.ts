@@ -39,6 +39,9 @@ export interface Entry {
 export type EntryDraft = Pick<Entry,
   'type' | 'owner' | 'title' | 'allDay' | 'startDate' | 'endDate' | 'start' | 'end' | 'note' | 'forward' | 'repeats'>;
 
+/** Which weeks of a repeating plan a change is for. */
+export type Scope = 'one' | 'later' | 'all';
+
 export interface DayLevel { level: Level; kind: DayKind; set?: boolean }
 
 export type How = 'great' | 'good' | 'okay' | 'tough';
@@ -76,11 +79,13 @@ export interface OwnPlan { id: string; type: EntryType; title?: string; allDay: 
 export interface Opening { note?: string; picture?: string }
 
 export interface Snapshot {
-  v: 3;
+  v: 4;
   me: PersonId;
   today: string;
   people: Record<PersonId, PersonInfo>;
   entries: Entry[];
+  /** Plans past the weeks shown on the home screen, for up to a year or so. A repeating one only appears here if it hasn't started yet. */
+  later: Entry[];
   days: Record<PersonId, Record<string, DayLevel>>;
   open: string[];
   countdown: { id: string; title: string; date: string } | null;
@@ -113,9 +118,11 @@ export interface WidgetData {
 
 export type Request =
   | { action: 'state' }
-  | { action: 'add'; entry: EntryDraft }
-  | { action: 'edit'; entryId: string; entry: EntryDraft; scope?: 'one' | 'all' }
-  | { action: 'delete'; entryId: string; scope?: 'one' | 'all' }
+  /** id: the same for every try at saving one new plan, so that trying again can't make two. */
+  | { action: 'add'; entry: EntryDraft; id?: string }
+  /** was: the plan as it stood when the panel was opened. Only what differs from it is changed. */
+  | { action: 'edit'; entryId: string; entry: EntryDraft; was?: EntryDraft; scope?: Scope }
+  | { action: 'delete'; entryId: string; scope?: Scope }
   | { action: 'undo'; token: string }
   | { action: 'owner'; entryId: string; owner: Owner }
   | { action: 'hide'; entryId: string; hidden: boolean }
@@ -128,7 +135,7 @@ export type Request =
   | { action: 'lines'; lines: string[] }
   | { action: 'words'; words: OwnWords }
   | { action: 'keep'; pictureId: string; keep: boolean }
-  | { action: 'scene-add'; upload: string; when: When; ink: 'dark' | 'light'; ground: string; sky: string; set?: PictureSet }
+  | { action: 'scene-add'; id?: string; upload: string; when: When; ink: 'dark' | 'light'; ground: string; sky: string; set?: PictureSet }
   | { action: 'scene-when'; pictureId: string; when: When }
   | { action: 'scene-show'; scene: string; on: boolean }
   | { action: 'scene-remove'; pictureId: string }
@@ -144,7 +151,7 @@ export type Request =
   /** calendar: plans from this phone's own calendar, or null to take them all away. start: a new name each time the person switches it on. */
   | { action: 'widget'; calendar?: OwnPlan[] | null; start?: string };
 
-export type Failure = 'key' | 'refused' | 'invalid' | 'gone' | 'busy' | 'offline' | 'too-big' | 'not-image' | 'full';
+export type Failure = 'key' | 'refused' | 'invalid' | 'gone' | 'busy' | 'offline' | 'too-big' | 'not-image' | 'full' | 'pattern';
 export interface Reply {
   ok: boolean;
   error?: Failure;
