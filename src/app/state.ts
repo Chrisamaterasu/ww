@@ -69,13 +69,14 @@ export async function send(request: Request): Promise<Reply> {
     return reply;
   }
   const s = current(), now = s && guess(s, request);
-  if (now) { app.last = { state: now, at: app.last!.at }; app.repaint(); }
+  if (now) app.last = { state: now, at: app.last!.at };
   const same = slot(request), waiting = same && queue.find(w => w.slot === same);
-  if (waiting) { waiting.request = request; return waiting.answer; }
+  if (waiting) { waiting.request = request; app.repaint(); return waiting.answer; }
   let done!: (r: Reply) => void;
   const answer = new Promise<Reply>(f => { done = f; });
   queue.push({ request, slot: same, answer, done });
   void work();
+  if (now) app.repaint(); // after it has joined the queue, so that the top of the screen says "Saving..."
   return answer;
 }
 
