@@ -77,36 +77,50 @@ function openCode(text) {
 
 // ---- this phone's own calendar, only if its owner switches it on here
 
-/** A time typed in a title, such as "6:30pm" or "下午3点半". Nothing is guessed: "8点" could be either end of the day. */
-function typedTime(title) {
-  const say = (h, m) => `${two(h)}:${two(m || 0)}`, clock = '(1[0-2]|0?[1-9])(?:[:.]([0-5]\\d))?\\s*', half = '([ap])\\.?m\\b\\.?';
-  const on = (h, m, ap) => say(+h % 12 + (/p/i.test(ap) ? 12 : 0), +m);
-  const span = new RegExp(`(?:^|[^\\d:.])${clock}(?:${half})?\\s*(?:-|–|~|to|到|至)\\s*${clock}${half}`, 'i').exec(title);
+/** A time typed in a title. rest: the title without it. When it could mean two things, nothing. */
+function typedTime(raw) {
+  const title = raw.replace(/：/g, ':'), pad = (h, m) => `${two(h)}:${two(m || 0)}`; // the Chinese keyboard's colon
+  const cut = (m, skip) => (raw.slice(0, m.index + skip) + ' ' + raw.slice(m.index + m[0].length)); // never takes the letter before it
+  const clock = '(1[0-2]|0?[1-9])(?:[:.]([0-5]\\d))?\\s*', half = '([ap])\\.?m\\b\\.?', lead = '(^|[^\\d:.])';
+  const on = (h, m, ap) => pad(+h % 12 + (/p/i.test(ap) ? 12 : 0), +m);
+  const span = new RegExp(`${lead}${clock}(?:${half})?(\\s*(?:-|–|—|~|to|till?|until|到|至)\\s*)${clock}${half}`, 'i').exec(title);
   if (span) {
-    const [text, h, m, ap, h2, m2, ap2] = span, end = on(h2, m2, ap2), same = on(h, m, ap || ap2);
-    return { at: ap || same < end ? same : on(h, m, /p/i.test(ap2) ? 'a' : 'p'), end, text }; // "11-1pm" starts in the morning
+    const [, before, h, m, ap, , h2, m2, ap2] = span, end = on(h2, m2, ap2), same = on(h, m, ap || ap2);
+    if (!ap && before && /^[^-–—~]*\s[-–—~]\s/.test(span[0])) return null; // "Term 4 - 9am", "Fri 5 - 9am"
+    return { at: ap || same < end ? same : on(h, m, /p/i.test(ap2) ? 'a' : 'p'), end, rest: cut(span, before.length) };
   }
-  const en = new RegExp(`(?:^|[^\\d:.])${clock}${half}`, 'i').exec(title);
-  if (en) return { at: on(en[1], en[2], en[3]), text: en[0] };
-  const zh = /(早上|上午|中午|下午|傍晚|晚上)?\s*(\d{1,2}|十[一二]?|[一二两三四五六七八九])\s*[点點](?:(半)|([0-5]?\d)分?)?(?!心)/.exec(title);
-  if (zh) {
-    let h = +zh[2] || { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十一: 11, 十二: 12 }[zh[2]];
-    const m = zh[3] ? 30 : +(zh[4] || 0);
-    if (h > 23 || (zh[2] === '一' && !zh[1]) || (h === 12 && zh[1] === '晚上')) return null; // "一点" also means "a little"
-    if (h <= 12 && zh[1]) h = /早上|上午/.test(zh[1]) ? h % 12 : zh[1] === '中午' && h > 10 && h < 12 ? h : h % 12 + 12;
-    else if (h < 7) h += 12;
-    else if (h < 12) return null;
-    return { at: say(h, m), text: zh[0] };
+  const en = new RegExp(`${lead}${clock}${half}`, 'i').exec(title);
+  if (en) return /(?:\b(?:until|till?|by|before|and|or|for|to)|[&/])\s*$/i.test(title.slice(0, en.index + en[1].length)) ? null : { at: on(en[2], en[3], en[4]), rest: cut(en, en[1].length) };
+  const early = '凌晨|清晨|早晨|清早|早上|上午|今早|明早|早', part = `(${early}|半夜|午夜|深夜|夜里|中午|下午|傍晚|晚上|今晚|明晚|晚)?\\s*`, num = '(\\d{1,2}|二十[一二三]?|十[一二三四五六七八九]?|[一二两三四五六七八九])\\s*', min = '(半|[一三]刻|[0-5]?\\d分?|[二三四五]?十[一二三四五六七八九]?分?)?';
+  const DIGIT = '零一二三四五六七八九', count = s => { if (/^\d+$/.test(s)) return +s; if (s === '两') return 2; const [t, u] = s.includes('十') ? s.split('十') : ['零', s]; return (s.includes('十') ? (t ? DIGIT.indexOf(t) : 1) * 10 : 0) + (u ? DIGIT.indexOf(u) : 0); };
+  const mins = s => (!s ? 0 : s === '半' ? 30 : s === '一刻' ? 15 : s === '三刻' ? 45 : count(s.replace('分', '')));
+  const hour = (h, p) => { // null when it could be either end of the day
+    if (h > 23) return null;
+    if (!p) return h === 0 || h >= 12 ? h : h < 5 ? h + 12 : null;
+    if (new RegExp(`^(?:${early})$`).test(p)) return h < 12 ? h : null;
+    if (h > 12) return h;
+    if (/夜/.test(p)) return h < 6 ? h : h < 12 ? h + 12 : null;
+    return p === '中午' ? (h > 10 ? h : h + 12) : h === 12 ? (p === '下午' ? 12 : null) : h + 12;
+  };
+  const zlead = '(^|[^周期拜有第初\\d.:])', zspan = new RegExp(`${zlead}${part}${num}(?:[点點]${min})?\\s*(?:-|–|—|~|到|至)\\s*${part}${num}[点點]${min}`).exec(title);
+  const zone = zspan ? null : new RegExp(`${zlead}${part}${num}[点點](?!心|名|评|餐)${min}`).exec(title);
+  if (zspan || zone) {
+    const [, before, p, h, m, p2, h2, m2] = zspan || zone, start = hour(count(h), p); if (start === null || (h === '一' && !p)) return null;
+    let stop = zspan ? hour(count(h2), p2 || p) ?? hour(count(h2)) : null; if (stop !== null && !p2 && stop <= start && stop < 12) stop += 12; // "上午10-12点", "上午11-1点"
+    const at = pad(start, mins(m)), end = stop === null ? undefined : pad(stop, mins(m2));
+    return { at, ...(end > at && { end }), rest: cut(zspan || zone, before.length) };
   }
-  const plain = /(?:^|\s)(1[3-9]|2[0-3]|0\d):([0-5]\d)\b/.exec(title);
-  return plain && { at: say(+plain[1], +plain[2]), text: plain[0] };
+  const zh = new RegExp(`(^|[^\\d.:])${part.replace(')?', ')')}(\\d{1,2}):([0-5]\\d)(?!\\d)`).exec(title), h = zh && hour(+zh[3], zh[2]);
+  if (zh) return h === null ? null : { at: pad(h, +zh[4]), rest: cut(zh, zh[1].length) };
+  const plain = /(^|\s)(1[3-9]|2[0-3]|0\d):([0-5]\d)(?:\s*[-–—~]\s*(1[0-9]|2[0-3]|0\d):([0-5]\d))?\b/.exec(title);
+  return plain && { at: pad(+plain[2], +plain[3]), ...(plain[4] && { end: `${plain[4]}:${plain[5]}` }), rest: cut(plain, plain[1].length) };
 }
 function kindOf(title) {
   const words = ` ${title.toLowerCase().replace(/[^a-z0-9'-]+/g, ' ')} `;
   for (const [type, list] of Object.entries(RULES.guessType)) if (list.some(w => (/^[a-z]/.test(w) ? words.includes(` ${w} `) || words.includes(` ${w}s `) : title.includes(w)))) return type;
   return 'other';
 }
-const isToDo = title => RULES.toDo.some(w => (/^[a-z]/.test(w) ? new RegExp(`^${w}\\b`, 'i').test(title) : title.startsWith(w)));
+const isToDo = title => !RULES.notToDo.some(w => title.toLowerCase().includes(w)) && RULES.toDo.some(w => (/^[a-z]/.test(w) ? new RegExp(`^${w}\\b`, 'i').test(title) : title.startsWith(w)));
 /** The same plan keeps the same short name, which says nothing about it. */
 const nick = text => { let a = 5381, b = 52711; for (const c of text) { a = (a * 33 ^ c.codePointAt(0)) >>> 0; b = (b * 31 ^ c.codePointAt(0)) >>> 0; } return a.toString(36) + b.toString(36); };
 
@@ -115,7 +129,7 @@ function plansFrom(events, titles) {
   const plans = []; let left = 0;
   for (const e of events) {
     if (e.calendar.isSubscribed || !e.calendar.allowsContentModifications) continue; // holidays, birthdays, suggestions
-    const title = (e.title || '').trim(), typed = e.isAllDay ? typedTime(title) : null;
+    const title = (e.title || '').trim(), one = e.isAllDay && e.endDate - e.startDate < 90000000, typed = one ? typedTime(title) : null; // a time in a trip's title is only one part of it
     const local = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, when = d => { const p = parts(d.getTime()); return { date: `${p.year}-${two(p.month)}-${two(p.day)}`, time: `${two(p.hour)}:${two(p.minute)}` }; };
     const from = e.isAllDay ? { date: local(e.startDate) } : when(e.startDate), to = e.isAllDay ? { date: local(e.endDate) } : when(e.endDate);
     // To-dos, and single days with no clear time, stay here: they are mostly shopping and reminders.
@@ -123,7 +137,7 @@ function plansFrom(events, titles) {
     const plan = { id: `${nick(e.identifier || title)}@${from.date}`, type: kindOf(title), allDay: e.isAllDay && !typed, startDate: from.date, endDate: typed ? from.date : to.date };
     if (typed) { plan.start = typed.at; if (typed.end > typed.at) plan.end = typed.end; }
     else if (!e.isAllDay) { plan.start = from.time; if (to.date !== from.date || to.time !== from.time) plan.end = to.time; }
-    if (titles) { const t = (typed ? title.replace(typed.text, ' ') : title).replace(/\s+/g, ' ').replace(/^[\s,:，：-]+|[\s,:，：-]+$/g, ''); if (t) plan.title = [...t].slice(0, 60).join(''); }
+    if (titles) { const t = (typed ? typed.rest : title).replace(/\s+/g, ' ').replace(/^[\s,:，：-]+|[\s,:，：-]+$/g, ''); if (t) plan.title = [...t].slice(0, 60).join(''); }
     plans.push(plan);
   }
   plans.sort((a, b) => (a.startDate + (a.start || '')).localeCompare(b.startDate + (b.start || '')));
@@ -157,12 +171,11 @@ async function calendarMenu(mode, other) {
   if (picked !== 0 && picked !== 1) return null;
   let found;
   try { found = await readCalendar(picked === 1); } catch (e) { await ask('WW can\'t see your calendar', 'To allow it, open the iPhone\'s Settings, then Privacy & Security, Calendars, Scriptable.', [], 'OK'); return null; }
-  const today = localToday(), next = found.plans.filter(p => p.endDate >= today), more = next.length - 6;
-  const list = next.length ? [...next.slice(0, 6).map(sayPlan), ...(more > 0 ? [`and ${more} more`] : [])].join('\n') : 'No plans with a time in the next five weeks.';
+  // Every one that would be sent is listed, including the past week, which the battery uses.
+  const list = found.plans.length ? found.plans.map(sayPlan).join('\n') : 'No plans with a time between last week and five weeks from now.';
   const kept = found.left ? `\n\n${found.left} to-do${found.left === 1 ? '' : 's'} or plan${found.left === 1 ? '' : 's'} without a clear time stay on this phone.` : '';
   return await ask(`${other || 'The other phone'} would see`, list + kept, ['Share'], 'Not now') === 0 ? ['times', 'titles'][picked] : null;
 }
-const localToday = () => { const p = parts(Date.now()); return `${p.year}-${two(p.month)}-${two(p.day)}`; };
 
 /** home: the app's address. folder: where the loader keeps its files. */
 async function run({ home, folder }) {
@@ -174,14 +187,14 @@ async function run({ home, folder }) {
 
   let saved = files.fileExists(store) ? JSON.parse(files.readString(store)) : null;
   const choice = files.joinPath(folder, 'calendar.txt'), extra = {};
-  // "new" and "stop" wait here until the back end has heard them, so neither is lost without a connection.
+  // "new" (with a name for this time it was switched on) and "stop" wait here until the back end has heard them, so neither is lost without a connection.
   let mode = files.fileExists(choice) ? files.readString(choice) : '';
   if (config.runsInApp && known) {
     const wish = await calendarMenu(mode.split(' ')[0], saved && saved.data.name);
-    if (wish) { mode = wish === 'stop' ? wish : `${wish} new`; files.writeString(choice, mode); }
+    if (wish) { mode = wish === 'stop' ? wish : `${wish} new ${[0, 0].map(() => Math.random().toString(36).slice(2, 12)).join('').padEnd(8, '0')}`; files.writeString(choice, mode); }
   }
   if (mode === 'stop') extra.calendar = null;
-  else if (mode) try { extra.calendar = (await readCalendar(mode.startsWith('titles'))).plans; extra.start = mode.endsWith(' new') || undefined; } catch (e) { /* not allowed any more: what was shared stays until it is stopped */ }
+  else if (mode) try { extra.calendar = (await readCalendar(mode.startsWith('titles'))).plans; extra.start = mode.split(' ')[2]; } catch (e) { /* not allowed any more: what was shared stays until it is stopped */ }
   try {
     const r = new Request(link.url);
     r.method = 'POST'; r.headers = { 'Content-Type': 'text/plain;charset=utf-8' }; r.timeoutInterval = 12;

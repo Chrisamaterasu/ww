@@ -86,35 +86,36 @@
   "fun": { "lines": ["Made it!", "Long one today", "A good one", "Tell you later"], "linesLimit": 8, "phraseLimit": 60, "gifMaxMB": 3, "photoMaxPixels": 1280, "keepDays": 7 },
   "scenes": { "most": 40, "width": 1200, "height": 768, "poses": { "dawn": "05:00", "day": "09:00", "dusk": "17:00", "night": "22:00" } },
   "labelsZh": {
-    "ward": { "title": "医院大冒险", "under": "病房周", "short": "病房" },
-    "oncall": { "title": "手机不离手", "under": "值班待命", "short": "值班" },
-    "weekend-oncall": { "title": "手机不离手", "under": "周末值班", "short": "值班" },
+    "ward": { "title": "医院大冒险", "under": "病房工作周", "short": "病房" },
+    "oncall": { "title": "手机不离手", "under": "待命", "short": "待命" },
+    "weekend-oncall": { "title": "手机不离手", "under": "周末待命", "short": "待命" },
     "weekend-work": { "title": "周末上班，求零食", "under": "周末上班", "short": "上班" },
     "clinic": { "title": "门诊模式", "under": "门诊", "short": "门诊" },
     "work": { "title": "上班模式", "under": "上班", "short": "上班" },
     "leave": { "title": "度假模式", "under": "休假", "short": "休假" },
-    "away": { "title": "出门探险", "under": "外出", "short": "外出" },
+    "away": { "title": "出门探险", "under": "出远门", "short": "出远门" },
     "appointment": { "title": "大人的正事", "under": "预约", "short": "预约" },
     "exercise": { "title": "运动换零食", "under": "运动", "short": "运动" },
     "social": { "title": "出去玩", "under": "聚会", "short": "聚会" },
     "driving": { "title": "家庭专车", "under": "接送家人", "short": "接送" },
-    "kids": { "title": "小朋友的行程", "under": "孩子活动", "short": "孩子" },
+    "kids": { "title": "小朋友的行程", "under": "孩子的活动", "short": "孩子" },
     "gaming": { "title": "打怪升级", "under": "玩游戏", "short": "游戏" },
-    "club": { "title": "俱乐部之夜", "under": "俱乐部活动", "short": "俱乐部" },
-    "recharge": { "title": "充电中", "under": "休息充电", "short": "充电" },
+    "club": { "title": "俱乐部时间", "under": "俱乐部活动", "short": "俱乐部" },
+    "recharge": { "title": "充电中", "under": "休息", "short": "休息" },
     "other": { "title": "有点事", "under": "安排", "short": "安排" }
   },
   "guessType": {
     "exercise": ["pilates", "gym", "yoga", "健身", "瑜伽"],
-    "driving": ["mum", "drop-off", "drop off", "pick-up", "pick up", "接机", "送机"],
+    "appointment": ["doctor", "dentist", "dental", "physio", "appointment", "gp", "dr", "specialist", "psychologist", "psychology", "counselling", "counsellor", "therapy", "therapist", "scan", "ultrasound", "x-ray", "blood test", "check-up", "checkup", "optometrist", "vaccination", "看牙", "牙医", "医生", "看病", "体检", "产检", "复诊", "复查", "心理", "验血", "抽血", "看诊"],
     "kids": ["violin", "swimming", "琴课", "游泳课"],
-    "appointment": ["doctor", "dentist", "dental", "physio", "appointment", "看牙", "牙医", "医生", "看病"],
-    "social": ["dinner", "lunch", "brunch", "reservation", "party", "吃饭", "晚饭", "晚餐", "午饭", "午餐", "聚会", "聚餐"]
+    "social": ["dinner", "lunch", "brunch", "reservation", "party", "吃饭", "晚饭", "晚餐", "午饭", "午餐", "聚会", "聚餐"],
+    "driving": ["mum", "drop-off", "drop off", "pick-up", "pick up", "接机", "送机"]
   },
   "ownCalendar": {
     "back": 7,
     "ahead": 35,
     "most": 120,
-    "toDo": ["buy", "call", "contact", "email", "text", "pay", "order", "remember", "remind", "买", "联系", "打电话", "付", "提醒", "记得", "给"]
+    "toDo": ["buy", "call", "contact", "email", "text", "pay", "order", "remember", "remind", "买", "联系", "打电话", "付", "提醒", "记得", "给"],
+    "notToDo": ["contact lens", "call with", "家长会"]
   }
 }

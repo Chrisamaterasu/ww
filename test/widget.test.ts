@@ -86,9 +86,23 @@ test('the calendar is not touched until its owner says so, sees what would be se
   p.taps = [0]; await p.run('app'); assert.match(p.said.at(-1)!, /can't see your calendar/); assert.ok(!('calendar' in last()));
   p.diary = [event('Dentist', '2026-06-18T10:30', '2026-06-18T11:00'), event('Buy milk', '2026-06-18')];
   p.taps = [0, -1]; await p.run('app'); assert.match(p.said.at(-1)!, /Kit would see\nThu 18\/6, 10:30 am: Appointment\n\n1 to-do or plan without a clear time stay/); assert.ok(!('calendar' in last()), 'looking is not agreeing');
-  p.taps = [0, 0]; await p.run('app'); assert.equal(last().start, true); assert.equal(last().calendar.length, 1); assert.doesNotMatch(JSON.stringify(last()), /Dentist/);
+  p.taps = [0, 0]; await p.run('app'); const once = last().start; assert.match(once, /^[a-z0-9]{8,40}$/); assert.equal(last().calendar.length, 1); assert.doesNotMatch(JSON.stringify(last()), /Dentist/);
   await p.run(); assert.equal(last().start, undefined); assert.equal(last().calendar[0].start, '10:30', 'then it keeps itself up to date');
-  p.taps = [1, 0]; await p.run('app'); assert.match(p.said.at(-1)!, /10:30 am: Dentist/); assert.equal(last().calendar[0].title, 'Dentist');
+  p.taps = [1, 0]; await p.run('app'); assert.match(p.said.at(-1)!, /10:30 am: Dentist/); assert.equal(last().calendar[0].title, 'Dentist'); assert.notEqual(last().start, once, 'a new name each time');
+  p.diary = Array.from({ length: 9 }, (_, i) => event(`Dentist ${i}`, `2026-06-${10 + i}T10:30`, `2026-06-${10 + i}T11:00`)); p.taps = [1, 0]; await p.run('app'); assert.deepEqual(last().calendar.map((x: any) => p.said.at(-1)!.includes(x.title)), Array(last().calendar.length).fill(true), 'every one that is sent was on the list');
   p.reply = null; p.taps = [2]; await p.run('app'); assert.equal(last().calendar, null); await p.run(); assert.equal(last().calendar, null, 'a stop without a connection is sent again'); p.reply = { ok: true, widget: NEWS }; await p.run(); await p.run(); assert.ok(!('calendar' in last()));
   p.taps = [0, 0]; await p.run('app'); p.reply = { ok: true, widget: NEWS, stopped: true }; await p.run(); p.reply = { ok: true, widget: NEWS }; await p.run(); assert.ok(!('calendar' in last()), 'stopped from the app');
+});
+
+test('times are read from titles only when they can mean one thing', () => {
+  const at = (t: string) => { const x = typedTime(t); return x ? x.at + (x.end ? `-${x.end}` : '') : ''; };
+  for (const [title, want] of Object.entries({
+    '下午3点半': '15:30', '晚上七点': '19:00', '3-4pm': '15:00-16:00', '10:30 a.m.': '10:30', '早上9点到11点': '09:00-11:00', 'Flight QF93 22:15': '22:15', '上午10-12点开会': '10:00-12:00', '下午2-5点': '14:00-17:00', '下午1到3点': '13:00-15:00',
+    '凌晨2点到机场': '02:00', '早晨6点跑步': '06:00', '早6点飞机': '06:00', '晚上七点四十': '19:40', '下午3点三刻': '15:45', '5：10pm 看牙': '17:10', '5:30 till 7pm': '17:30-19:00', 'Plumber between 2 and 4pm': '', '11-1pm lunch': '11:00-13:00', '0点30分起飞': '00:30',
+    '午夜12点跨年': '', '凌晨12点': '', '5点半去机场': '', '6点起床': '', 'Work until 5pm': '', '周三点心': '', 'Room 3': '', '30th birthday': '', 'Lunch 12.30': '', '9:30 dentist': '', 'Year 5 assembly 9am': '09:00', '0412 345 678': '', 'Home by 6pm': '',
+  })) assert.equal(at(title), want, title);
+  for (const t of ['Term 4 - 9am start', 'Dentist 10/12 - 9am', 'Dinner for 2 - 7.30pm']) assert.ok(['', '09:00', '19:30'].includes(at(t)), `${t}: ${at(t)}`);
+  const day = (t: string, to?: string) => plansFrom([event(t, '2026-06-18', to)], true).plans[0]; assert.deepEqual([day('看牙3pm').title, day('晚餐7pm').title, day('开会2-3pm').title], ['看牙', '晚餐', '开会']);
+  const trip = day('Sydney trip, flight 7am', '2026-06-20'); assert.deepEqual([trip.allDay, trip.endDate, trip.title], [true, '2026-06-20', 'Sydney trip, flight 7am'], 'a time in a trip is not the whole trip');
+  assert.equal(day('Contact lens fitting 2pm').type, 'other'); assert.equal(day('Dinner with Mum 6pm').type, 'social'); assert.equal(day('Pick up Mum 6pm').type, 'driving');
 });

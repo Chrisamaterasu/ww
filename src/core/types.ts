@@ -130,8 +130,8 @@ export type Request =
   | { action: 'calendar-stop' }
   /** A better translation of a plan's title, remembered for next time; empty goes back to the automatic one. */
   | { action: 'fix-words'; entryId: string; says: string }
-  /** calendar: plans from this phone's own calendar, or null to take them all away. start: the person has just switched it on. */
-  | { action: 'widget'; calendar?: OwnPlan[] | null; start?: boolean };
+  /** calendar: plans from this phone's own calendar, or null to take them all away. start: a new name each time the person switches it on. */
+  | { action: 'widget'; calendar?: OwnPlan[] | null; start?: string };
 
 export type Failure = 'key' | 'refused' | 'invalid' | 'gone' | 'busy' | 'offline' | 'too-big' | 'not-image' | 'full';
 export interface Reply {

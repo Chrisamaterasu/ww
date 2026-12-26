@@ -49,7 +49,7 @@ export function entrySheet(s: Snapshot, id: string, date: string): Sheet {
           ? html`<label class="field"><span>Better words for "${e.title}"</span><input name="fixed" maxlength="${settings.add.titleLimit}" value="${app.forms.fixed ?? e.translated.title}"></label><button class="small-button" data-do="fix-save" data-v="${id}">Remember this</button>`
           : html`<button class="small-button quiet" data-do="fix-words" data-v="${id}">Fix the translation</button>`)}`}
       ${e.untagged && html`<h3>Whose is this?</h3><div class="choices">${choice('owner', `${id}|${s.me}`, 'Mine', false)}${choice('owner', `${id}|${other(s.me)}`, s.people[other(s.me)].name, false)}${choice('owner', `${id}|both`, 'Both', false)}</div>`}
-      ${e.owner === s.me && toggle('hide', `${id}|${e.hidden ? '' : '1'}`, 'Hide this entry', !!e.hidden, `Only you will see it. It won't count towards how busy you look.`)}
+      ${e.owner === s.me && toggle('hide', `${id}|${e.hidden ? '' : '1'}`, 'Hide this entry', !!e.hidden, s.planner ? `Only you will see it. It won't count towards how busy you look.` : `Only you will see it in WW, and it won't count towards how busy you look. In the shared Google calendar it just says "Something on".`)}
       ${e.outside && html`<p class="hint">From ${e.owner === s.me ? 'your' : `${s.people[other(s.me)].name}'s`} own calendar, so it can only be changed there.</p>`}
       ${!e.outside && !isMine(s, e) && html`<p class="hint">Only ${s.people[other(s.me)].name} can change this one.</p>`}`,
     ...(isMine(s, e) && { foot: html`<button class="plain-button" data-do="delete" data-v="${id}${more}">${icon('ui-trash')}Delete</button><button class="main-button" data-do="edit" data-v="${id}">${icon('ui-pencil')}Change</button>` }),
@@ -158,7 +158,7 @@ export function settingsSheet(s: Snapshot): Sheet {
       <div class="choices">${([['en', 'English'], ['zh', '中文'], ['asis', 'As written']] as const).map(([v, t]) => choice('reads', v, t, (s.prefs.reads ?? 'asis') === v))}</div>
       <p class="hint">Translates what ${s.people[other(s.me)].name} types, or anything for both of you, when it's in the other language. Each phrase is looked up once and remembered. Open a plan to see the original or fix the wording. Your own stay as you typed them.</p>
       <h3>Private bits</h3>
-      ${toggle('brief', s.prefs.briefAppointments ? '' : '1', 'Show my appointments without details', s.prefs.briefAppointments, `${s.people[other(s.me)].name} sees "Appointment" and the time, nothing else.`)}
+      ${toggle('brief', s.prefs.briefAppointments ? '' : '1', 'Show my appointments without details', s.prefs.briefAppointments, `${s.people[other(s.me)].name} sees "Appointment" and the time, nothing else.${s.sharing ? ' Plans from your iPhone that might be appointments count too.' : ''}`)}
       <p class="hint">To keep a single plan to yourself, open it and choose "Hide this entry".</p>
       ${s.sharing ? html`<button class="link-row" data-do="calendar-stop">${icon('ui-close')}<span>Stop sharing my own calendar</span></button>
         <p class="hint">Your iPhone adds the plans in its own calendar. Stopping takes them all out of WW.</p>`
