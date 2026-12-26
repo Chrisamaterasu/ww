@@ -16,7 +16,8 @@ A theme is one folder inside `themes/`. Everything you can see comes from it: co
 | `theme.json` | Name, labels, sticker list, widget colours | | No |
 | `theme.css` | Every value below, light and dark | | No |
 | `symbols.svg` | Small line icons, one `<symbol>` each | 24 x 24 grid, `stroke="currentColor"` | Yes |
-| `scene.svg`, `scene-dark.svg` | Picture behind the countdown | 800 x 460, anchored to the bottom | Yes, if named in your `theme.css` |
+| `scenes/<id>-<light>.svg` | Pictures behind the countdown. Each place needs four: `dawn`, `day`, `dusk`, `night` | 1000 x 640, anchored to the bottom | Yes |
+| `pair/<light>.svg` | The two W's who stand in front, for the same four times | 472 x 288, transparent, with a pale cut-out edge | Yes |
 | `stickers/<id>.svg` | The mood stickers | 120 x 120 with a white cut-out edge | Yes |
 | `stickers/png/<id>.png` | Copies for the iPhone widget | 180 x 180, transparent | Yes |
 | `icon.svg` | App icon | 512 x 512, no transparency | Yes |
@@ -25,11 +26,11 @@ A theme is one folder inside `themes/`. Everything you can see comes from it: co
 
 "Borrowed" means: add `"extends": "storybook"` to `theme.json` and any file you leave out comes from there. The PNG files are made from the SVG files by `npm run art`.
 
-**Scene:** the middle three quarters is always visible across, so keep anything important between 110 and 690. The bottom always shows; the top may be trimmed or, on tall phones, continued in plain `--scene-sky`, so make the top edge exactly that colour. Keep the left half calm, because the countdown sits there. The bottom edge should fade into `--page`.
+**Scenes:** the middle four fifths is always visible across, so keep anything important between 110 and 890. The bottom always shows; the top may be trimmed. Keep the left two thirds calm from 80 to 380 down, because the countdown sits there. Everything below 540 is behind the cards. Dawn and day get dark words, dusk and night get pale ones. The two W's stand at the bottom right, so don't draw people. `art/scenes.mjs` draws the built-in ones, and its first lines say how to add a place.
 
 **Icon:** keep the drawing inside the middle 80%, since Android trims the edges into a circle.
 
-**Animated GIF or photo artwork:** not supported in themes. Use SVG.
+**Animated GIF or photo artwork:** not supported in themes. Use SVG. Photos are added in the app itself, under Settings, Pictures at the top, and never go in this folder.
 
 ## theme.json
 ```json
@@ -38,12 +39,15 @@ A theme is one folder inside `themes/`. Everything you can see comes from it: co
   "extends": "storybook",
   "browserColour": { "light": "#rrggbb", "dark": "#rrggbb" },
   "labels": { "leave": { "title": "Shore leave", "under": "Leave" } },
+  "scenes": [{ "id": "valley", "name": "Quiet valley" }],
+  "skies": { "dawn": "#rrggbb", "day": "#rrggbb", "dusk": "#rrggbb", "night": "#rrggbb" },
   "stickers": [{ "id": "sunny", "label": "Sunny" }],
   "widget": { "light": {}, "dark": {}, "levels": {}, "round": 10 }
 }
 ```
 - `browserColour`: the strip around the clock and battery. Match the top of the scene.
 - `labels`: optional. Names are those in `src/settings.json`. Change `title`, `under` or `short`. Keep `under` plain, since it says what the entry really is. `short` is for the small timetable: nine letters at most.
+- `scenes`: the places, in the order shown. The app takes turns through them and any photos. `skies` is the colour at the very top of each light, used for the strip around the clock.
 - `stickers`: order is the order shown. Keep `sunny`, `sunny-spells`, `cloudy` and `drizzle`, which stand for Great, Good, Okay and Tough.
 - `widget`: `top` and `bottom` are the background, `ink` and `soft` the text. `levels` gives `[background, text]` for each busy level. Only the default theme's widget colours are used on the iPhone.
 
@@ -58,7 +62,7 @@ All go in `:root`. Put only the ones that change inside `@media (prefers-color-s
 
 **Battery:** `--battery-charged`, `--battery-good`, `--battery-average`, `--battery-tired`, `--battery-very-tired`, `--battery-empty`. Avoid alarm red.
 
-**Extras:** `--glow` and `--glow-ink` for "You're both keen tonight", `--note` and `--note-ink` for the handwritten card, `--toast` and `--toast-ink` for short messages, `--scene-ink` for the countdown, `--scene-sky` the plain colour above and behind it, `--scene-button` and `--scene-button-ink`.
+**Extras:** `--glow` and `--glow-ink` for "You're both keen tonight", `--note` and `--note-ink` for the handwritten card, `--toast` and `--toast-ink` for short messages, `--scene-sky` the plain colour while a picture loads. `--scene-ink-day`, `--scene-button-day` and `--scene-halo-day` are the words, buttons and soft glow used on bright pictures, and the `-night` versions on dark ones; `--scene-ink`, `--scene-button` and `--scene-halo` are whichever suits the plain start-up screen. `--scene-dim` takes the edge off bright pictures in dark mode; keep it above 0.9. `--pair-width` is the size of the two W's.
 
 **Type:** `--font-title`, `--font-body`, `--font-note`, `--weight-title`, `--weight-strong`, `--leading`, and sizes `--text-cell` (inside the week map), `--text-2xs`, `--text-xs`, `--text-s`, `--text-m`, `--text-l`, `--text-xl`, `--text-count`. Use `rem` so sizes follow the phone's text setting. Host fonts in the theme folder; loading them from another website is blocked.
 
@@ -66,12 +70,12 @@ All go in `:root`. Put only the ones that change inside `@media (prefers-color-s
 
 **Movement:** `--motion`, `--ease`. The app switches movement off when the phone asks for less.
 
-**Artwork slot:** `.scene { background: var(--scene-sky) url("scene.svg") center bottom / min(133%, 34rem) auto no-repeat; }`, with the dark version inside the dark block.
+**Artwork slot:** `.scene { background: var(--scene-sky) url("scenes/valley-day.svg") center bottom / cover no-repeat; }` is the start-up and pairing screen, with a night version inside the dark block.
 
 ## Contrast rules
 Text needs at least 4.5 to 1, the focus ring 3 to 1. `npm test` checks each of these in light and dark:
 
-`ink`, `ink-soft`, `accent`, `person-a` and `person-b` on both `page` and `card`; `ink` on `line` and both soft person colours; `ink-soft` on both soft person colours; each person colour on its own soft version; every `-ink` on its partner; `scene-ink` on `scene-sky`; and the widget's text.
+`ink`, `ink-soft`, `accent`, `person-a` and `person-b` on both `page` and `card`; `ink` on `line` and both soft person colours; `ink-soft` on both soft person colours; each person colour on its own soft version; every `-ink` on its partner; `scene-ink-day` on the dawn and day skies, `scene-ink-night` on dusk and night; and the widget's text.
 
 Every busy level also carries a word and a symbol, so nothing depends on colour alone. Write colours in these pairs as six-digit hex so they can be checked.
 

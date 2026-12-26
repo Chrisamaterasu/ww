@@ -84,6 +84,7 @@
     "rechargeLimit": 40, "wordLimit": 24
   },
   "fun": { "lines": ["Made it!", "Long one today", "A good one", "Tell you later"], "linesLimit": 8, "phraseLimit": 60, "gifMaxMB": 3, "photoMaxPixels": 1280, "keepDays": 7 },
+  "scenes": { "most": 40, "width": 1200, "height": 768, "poses": { "dawn": "05:00", "day": "09:00", "dusk": "17:00", "night": "22:00" } },
   "guessType": {
     "exercise": ["pilates", "gym", "yoga"],
     "driving": ["mum", "drop-off", "drop off", "pick-up", "pick up"],

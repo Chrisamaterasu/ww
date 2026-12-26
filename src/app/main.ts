@@ -13,6 +13,9 @@ import { entryRow, onDay } from './bits.ts';
 import * as sheets from './sheets.ts';
 import * as add from './add.ts';
 import { prepare, still } from './image.ts';
+import { keepOnly, picture } from './pictures.ts';
+import { dress, hop } from './backdrop.ts';
+import * as pool from './pool.ts';
 import { demo } from './no-demo.ts';
 
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -41,7 +44,7 @@ function draw(): void {
       <button class="add" data-do="add" data-v="${s.today}" aria-label="Add a plan">${icon('ui-plus')}</button>
       <button data-do="go" data-v="plans" aria-current="${at.view === 'plans' ? 'page' : 'false'}">${icon('ui-list')}<span>Plans</span></button></nav>`);
   drawSheet(s);
-  ago(); weekName(); pictures();
+  ago(); weekName(); void pictures(); dress(s);
   mark = timetableMark(s);
 }
 
@@ -57,6 +60,9 @@ function sheetFor(s: Snapshot): sheets.Sheet | null {
     case 'add': return add.addSheet(s);
     case 'settings': return sheets.settingsSheet(s);
     case 'planner': return s.planner ? sheets.plannerSheet() : null;
+    case 'scenes': return pool.poolSheet(s);
+    case 'scene': return pool.sceneSheet(s, p.id!);
+    case 'photos': return pool.adding.files.length ? pool.addingSheet(s) : pool.poolSheet(s);
     case 'welcome': return sheets.welcomeSheet(s);
     default: return null;
   }
@@ -86,18 +92,14 @@ function weekName(): void {
   back!.disabled = i <= 0; on!.disabled = i >= WEEKS - 1;
 }
 
-const seen = new Map<string, string>();
+const stills = new Map<string, string>();
 async function pictures(): Promise<void> {
   for (const box of document.querySelectorAll<HTMLElement>('[data-picture]')) {
     const id = box.dataset.picture!;
     if (box.firstChild) continue;
-    if (!seen.has(id)) {
-      seen.set(id, '');
-      const r = await send({ action: 'picture', pictureId: id });
-      if (r.picture) seen.set(id, calm.matches && r.picture.startsWith('data:image/gif') ? await still(r.picture) : r.picture); else { seen.delete(id); continue; }
-    }
-    const data = seen.get(id);
+    let data = stills.get(id) ?? await picture(id, !!box.dataset.keep);
     if (!data) continue;
+    if (calm.matches && data.startsWith('data:image/gif')) { data = await still(data); stills.set(id, data); }
     for (const b of document.querySelectorAll<HTMLElement>(`[data-picture="${CSS.escape(id)}"]`))
       if (!b.firstChild) { const i = new Image(); i.src = data; i.alt = 'Shared picture'; b.append(i); }
   }
@@ -118,7 +120,7 @@ function toast(text: string, undo?: string): void {
 const PROBLEMS: Record<Failure, string> = {
   offline: "Couldn't save. You look offline.", busy: 'Busy for a second. Try that again.', refused: "That one isn't yours to change.",
   gone: "That isn't there any more.", invalid: "Something didn't look right there.", key: 'This phone needs pairing again.',
-  'too-big': 'That picture is a bit big.', 'not-image': "That file doesn't look like a picture.",
+  'too-big': 'That picture is a bit big.', full: "That's all the photos that fit. Take one out first.", 'not-image': "That file doesn't look like a picture.",
 };
 async function act(request: Request, said = ''): Promise<Reply> {
   const r = await send(request);
@@ -134,6 +136,7 @@ async function refresh(): Promise<void> {
   refreshing = false; root.classList.remove('loading');
   if (r.error === 'key') pair(null);
   draw();
+  if (r.state) void keepOnly(r.state.scenes.photos.map(p => p.id));
 }
 
 const feeling = (change: (f: Feeling) => void) => {
@@ -236,6 +239,27 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   'fun-clear': async () => { if ((await act({ action: 'fun', fun: null }, 'Taken down')).ok) closeSheet(); },
   keep: v => { const [pictureId, on] = v.split('|'); return act({ action: 'keep', pictureId: pictureId!, keep: !!on }); },
 
+  scenes: () => { pool.adding.files = []; openSheet('scenes'); },
+  scene: v => openSheet('scene', { id: v }),
+  'scene-show': v => { const [scene, on] = v.split('|'); return act({ action: 'scene-show', scene: scene!, on: !!on }); },
+  'scene-when': v => { const [pictureId, when] = v.split('|'); return act({ action: 'scene-when', pictureId: pictureId!, when: when as never }); },
+  'scene-remove': async v => { if (confirm('Delete this photo from the app? It goes from both phones.') && (await act({ action: 'scene-remove', pictureId: v }, 'Deleted')).ok) openSheet('scenes'); },
+  'look-painted': v => { pool.adding.look.painted = !!v; return pool.develop(); },
+  'look-part': v => { pool.adding.look.part = v as never; return pool.develop(); },
+  'look-when': v => { pool.adding.when = v as never; draw(); },
+  'photo-skip': () => nextPhoto(),
+  'photo-add': async () => { if (await addPhoto()) await nextPhoto(); },
+  // The same finish for the rest, with each photo's own guess about day or evening.
+  'photo-all': async () => {
+    const a = pool.adding;
+    for (a.sent = a.at + 1; a.at < a.files.length; a.sent = ++a.at + 1) {
+      if (!a.made) await pool.develop(true);
+      if (a.made && !(await addPhoto(true))) { a.sent = 0; draw(); return; }
+      a.made = undefined;
+    }
+    a.sent = 0; a.files = []; openSheet('scenes'); toast('All added');
+  },
+
   planner: async () => { sheets.planner.items = null; sheets.planner.problem = false; openSheet('planner'); listed(await send({ action: 'suggestions' })); },
   'plan-words': v => { sheets.planner.open = v; draw(); },
   approve: async v => {
@@ -249,6 +273,12 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   },
   dismiss: async v => listed(await act({ action: 'dismiss', ids: [v] }, 'Skipped')),
 };
+async function addPhoto(quiet = false): Promise<boolean> {
+  const photo = pool.upload(); return !!photo && (await act({ action: 'scene-add', ...photo }, quiet ? '' : 'Added')).ok;
+}
+async function nextPhoto(): Promise<void> {
+  if (++pool.adding.at < pool.adding.files.length) await pool.develop(true); else { pool.adding.files = []; openSheet('scenes'); }
+}
 function listed(r: Reply): void {
   if (r.suggestions) Object.assign(sheets.planner, { items: r.suggestions, notRecognised: r.notRecognised, needsChecking: r.needsChecking });
   else if (!sheets.planner.items) sheets.planner.problem = true;
@@ -266,6 +296,7 @@ addEventListener('click', e => {
     return;
   }
   if (e.target === dialog) closeSheet();
+  else if ((e.target as Element).closest('.home-top')) hop(calm.matches);
 });
 dialog.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
 addEventListener('input', e => {
@@ -278,6 +309,11 @@ document.addEventListener('keydown', e => {
 });
 async function picked(i: HTMLInputElement): Promise<void> {
   if (!i.files?.[0]) return;
+  if (i.dataset.file === 'scenes') {
+    const room = settings.scenes.most - (current()?.scenes.photos.length ?? 0);
+    Object.assign(pool.adding, { files: [...i.files].slice(0, room), at: 0, look: { painted: true, part: 'middle' }, sent: 0 });
+    openSheet('photos'); return pool.develop(true);
+  }
   const f = sheets.funDraft; f.working = true; f.problem = undefined; draw();
   const r = await prepare(i.files[0]); f.working = false;
   if ('data' in r) { f.upload = r.data; f.sticker = f.again = undefined; } else f.problem = r.problem;
@@ -307,7 +343,7 @@ addEventListener('offline', () => { app.offline = true; draw(); });
 setInterval(() => {
   ago();
   const s = current(); // the "now" line moves on by itself, but never while someone is in the middle of something
-  if (s && !document.hidden && place().view === 'home' && !place().sheet && timetableMark(s) !== mark) draw();
+  if (s && !document.hidden && place().view === 'home' && !place().sheet) { if (timetableMark(s) !== mark) draw(); else dress(s); }
 }, 20_000);
 setInterval(() => { if (!document.hidden) void refresh(); }, 5 * 60_000);
 

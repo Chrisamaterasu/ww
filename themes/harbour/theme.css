@@ -38,10 +38,18 @@
   --note: #fdf6cf;    --note-ink: #3d3a1c;
   --toast: #13303d;   --toast-ink: #ffffff;
   --shade: rgb(10 34 46 / 0.45);
-  --scene-sky: #bfe0ea;
-  --scene-ink: #0e2f3d;
-  --scene-button: rgb(255 255 255 / 0.75);
-  --scene-button-ink: #0e2f3d;
+  --scene-sky: #9ccbd9;
+  --scene-ink-day: #0e2f3d;
+  --scene-ink-night: #f2fbff;
+  --scene-button-day: rgb(255 255 255 / 0.75);
+  --scene-button-night: rgb(10 30 40 / 0.55);
+  --scene-halo-day: rgb(255 250 238 / 0.6);
+  --scene-halo-night: rgb(20 16 40 / 0.6);
+  --scene-halo: var(--scene-halo-day);
+  --scene-ink: var(--scene-ink-day);
+  --scene-button: var(--scene-button-day);
+  --scene-dim: 1;
+  --pair-width: min(9.6rem, 41vw);
 
   --font-title: "Trebuchet MS", "Avenir Next", system-ui, sans-serif;
   --font-body: system-ui, "Segoe UI", Roboto, sans-serif;
@@ -77,7 +85,7 @@
   --shadow-note: 0 3px 6px -2px rgb(90 64 40 / 0.35);
   --note-tilt: 0deg;
 
-  --scene-height: 15.5rem;
+  --scene-height: 16.5rem;
   --sticker-card: 5.4rem;
   --sticker-fun: 6.4rem;
   --motion: 260ms;
@@ -85,7 +93,7 @@
 }
 
 /* Artwork slots */
-.scene { background: var(--scene-sky) url("scene.svg") center bottom / min(133%, 34rem) auto no-repeat; }
+.scene { background: var(--scene-sky) url("scenes/valley-day.svg") center bottom / cover no-repeat; }
 
 @media (prefers-color-scheme: dark) {
   :root {
@@ -124,14 +132,15 @@
     --note: #4c4a2b;    --note-ink: #fbf5cf;
     --toast: #eaf4f7;   --toast-ink: #10242d;
     --shade: rgb(10 8 18 / 0.6);
-    --scene-sky: #17384a;
-    --scene-ink: #effaff;
-    --scene-button: rgb(10 30 40 / 0.6);
-    --scene-button-ink: #effaff;
+    --scene-sky: #0d1230;
+    --scene-halo: var(--scene-halo-night);
+    --scene-ink: var(--scene-ink-night);
+    --scene-button: var(--scene-button-night);
+    --scene-dim: 0.94;
 
     --shadow-card: none;
     --shadow-sheet: 0 -10px 40px rgb(0 0 0 / 0.5);
     --shadow-note: 0 3px 6px -2px rgb(0 0 0 / 0.5);
   }
-  .scene { background-image: url("scene-dark.svg"); }
+  .scene { background-image: url("scenes/valley-night.svg"); }
 }

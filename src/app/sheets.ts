@@ -147,6 +147,7 @@ export function settingsSheet(s: Snapshot): Sheet {
       <h3>Look</h3>
       <div class="choices">${theme.all.map(t => choice('theme', t.id, t.name, theme.id === t.id))}</div>
       <p class="hint">Light or dark follows your phone.</p>
+      <button class="link-row" data-do="scenes">${icon('ui-picture')}<span>Pictures at the top</span>${icon('ui-right')}</button>
       <h3>The two of you</h3>
       <button class="link-row" data-do="ours">${icon('ui-pencil')}<span>Your own lines and words</span>${icon('ui-right')}</button>
       <h3>Private bits</h3>

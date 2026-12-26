@@ -14,7 +14,7 @@ export const recall = load;
 const saved = load<{ state: Snapshot; at: number }>('last');
 export const app = {
   link: load<Link>('link'),
-  last: saved?.state?.v === 2 ? saved : null,
+  last: saved?.state?.v === 3 ? saved : null,
   offline: false,
   forms: {} as Record<string, string>,
   repaint: () => {},
@@ -80,8 +80,11 @@ export async function send(request: Request): Promise<Reply> {
   return answer;
 }
 
+/** Called with every new pairing, so that nothing private stays behind for the next one. */
+export const onPair: (() => void)[] = [];
 export function pair(link: Link | null): void {
   app.link = link; app.last = sure = null; app.offline = false;
   for (const w of queue.splice(0)) w.done({ ok: false, error: 'key' });
   save('link', link); save('last', null);
+  for (const f of onPair) f();
 }

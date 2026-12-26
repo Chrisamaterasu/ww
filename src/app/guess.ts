@@ -19,6 +19,8 @@ export function guess(s: Snapshot, r: Request): Snapshot | null {
     }
     case 'hide': for (const e of t.entries) if (e.id.split('@')[0] === r.entryId.split('@')[0]) { if (r.hidden) e.hidden = true; else delete e.hidden; } return t;
     case 'keep': for (const p of t.pictures) if (p.id === r.pictureId) p.keep = r.keep; return t;
+    case 'scene-when': for (const p of t.scenes.photos) if (p.id === r.pictureId) p.when = r.when; return t;
+    case 'scene-show': t.scenes.off = [...t.scenes.off.filter(x => x !== r.scene), ...(r.on ? [] : [r.scene])]; return t;
     default: return null;
   }
 }
@@ -30,6 +32,8 @@ export function slot(r: Request): string | null {
     case 'level': return `level ${r.date}`;
     case 'hide': return `hide ${r.entryId}`;
     case 'keep': return `keep ${r.pictureId}`;
+    case 'scene-when': return `when ${r.pictureId}`;
+    case 'scene-show': return `show ${r.scene}`;
     default: return null;
   }
 }

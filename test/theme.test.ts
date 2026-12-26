@@ -20,7 +20,7 @@ const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sor
 const TEXT = [['ink', 'page'], ['ink', 'card'], ['ink-soft', 'page'], ['ink-soft', 'card'], ['accent', 'page'], ['accent', 'card'], ['accent-ink', 'accent'], ['accent-soft-ink', 'accent-soft'],
   ['person-a', 'card'], ['person-b', 'card'], ['person-a', 'page'], ['person-b', 'page'], ['person-a', 'person-a-soft'], ['person-b', 'person-b-soft'], ['ink', 'person-a-soft'], ['ink', 'person-b-soft'], ['ink-soft', 'person-a-soft'], ['ink-soft', 'person-b-soft'], ['ink', 'line'],
   ['free-ink', 'free'], ['light-ink', 'light'], ['busy-ink', 'busy'], ['flat-ink', 'flat'], ['leave-ink', 'leave'], ['away-ink', 'away'],
-  ['glow-ink', 'glow'], ['note-ink', 'note'], ['toast-ink', 'toast'], ['scene-ink', 'scene-sky']];
+  ['glow-ink', 'glow'], ['note-ink', 'note'], ['toast-ink', 'toast']];
 
 for (const id of ids) {
   test(`theme ${id}: every value present, in light and dark`, () => {
@@ -39,6 +39,10 @@ for (const id of ids) {
     files.push('symbols.svg', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', ...info.stickers.flatMap((s: { id: string }) => [`stickers/${s.id}.svg`, `stickers/png/${s.id}.png`]));
     assert.deepEqual(files.filter(f => !has(f)), []);
     assert.ok(parseFloat(modes(id).light.touch!) >= 44, 'touch targets of at least 44 px');
+    // Dark words on the bright pictures, pale words on the dark ones.
+    const lights = ['dawn', 'day', 'dusk', 'night'], v = modes(id).light;
+    for (const l of lights) assert.ok(contrast(v[`scene-ink-${l === 'dawn' || l === 'day' ? 'day' : 'night'}`]!, info.skies[l]) >= 4.5, `words on the ${l} sky`);
+    assert.deepEqual(lights.flatMap(l => [`pair/${l}.svg`, ...info.scenes.map((s: { id: string }) => `scenes/${s.id}-${l}.svg`)]).filter(f => !has(f)), []);
     for (const h of settings.feelings.how) assert.ok(info.stickers.some((s: { id: string }) => s.id === h.sticker), h.sticker);
     for (const k of Object.keys(info.labels)) assert.ok(k in settings.labels, k);
     for (const w of ['light', 'dark']) { const x = info.widget[w]; for (const bg of ['top', 'bottom']) for (const c of ['ink', 'soft']) assert.ok(contrast(x[c], x[bg]) >= 4.5, `widget ${w} ${c} on ${bg}`); }

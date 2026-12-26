@@ -8,7 +8,7 @@
     "build": "node build.mjs",
     "test": "node --test \"test/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "art": "node art/storybook-stickers.mjs && node art/storybook-scene.mjs && node art/render-png.mjs"
+    "art": "node art/storybook-stickers.mjs && node art/scenes.mjs && node art/pair.mjs && node art/icon.mjs && node art/render-png.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

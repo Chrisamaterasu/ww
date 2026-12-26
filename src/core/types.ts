@@ -53,12 +53,18 @@ export interface FunView { sticker?: string; phrase?: string; picture?: string }
 /** "again" puts a kept picture back up. */
 export interface FunDraft { sticker?: string; phrase?: string; upload?: string; again?: string }
 export interface PictureInfo { id: string; owner: PersonId; date: string; keep: boolean }
+/** The pictures behind the countdown. Shared: either person can add, switch off or change when one shows. */
+export type Light = 'dawn' | 'day' | 'dusk' | 'night';
+export type When = 'day' | 'night' | 'any';
+/** ink: whether dark or light words read best on it. ground and sky: colours taken from the photo itself. */
+export interface ScenePhoto { id: string; owner: PersonId; when: When; ink: 'dark' | 'light'; ground: string; sky: string }
+export interface Scenes { off: string[]; photos: ScenePhoto[] }
 export interface Prefs { battery: BatteryMode; briefAppointments: boolean }
 
 export interface PersonInfo { name: string; workKinds?: EntryType[]; order?: EntryType[] }
 
 export interface Snapshot {
-  v: 2;
+  v: 3;
   me: PersonId;
   today: string;
   people: Record<PersonId, PersonInfo>;
@@ -70,6 +76,7 @@ export interface Snapshot {
   battery: Record<PersonId, BatteryView | null>;
   fun: Record<PersonId, FunView | null>;
   pictures: PictureInfo[];
+  scenes: Scenes;
   keen: { mine: boolean; match: boolean };
   prefs: Prefs;
   /** This person's own one-tap lines. The other person's are never sent. */
@@ -103,13 +110,17 @@ export type Request =
   | { action: 'lines'; lines: string[] }
   | { action: 'words'; words: OwnWords }
   | { action: 'keep'; pictureId: string; keep: boolean }
+  | { action: 'scene-add'; upload: string; when: When; ink: 'dark' | 'light'; ground: string; sky: string }
+  | { action: 'scene-when'; pictureId: string; when: When }
+  | { action: 'scene-show'; scene: string; on: boolean }
+  | { action: 'scene-remove'; pictureId: string }
   | { action: 'picture'; pictureId: string }
   | { action: 'suggestions' }
   | { action: 'approve'; items: { id: string; title?: string; note?: string }[] }
   | { action: 'dismiss'; ids: string[] }
   | { action: 'widget' };
 
-export type Failure = 'key' | 'refused' | 'invalid' | 'gone' | 'busy' | 'offline' | 'too-big' | 'not-image';
+export type Failure = 'key' | 'refused' | 'invalid' | 'gone' | 'busy' | 'offline' | 'too-big' | 'not-image' | 'full';
 export interface Reply {
   ok: boolean;
   error?: Failure;

@@ -71,7 +71,7 @@ function fun(s: Snapshot): Safe {
 }
 
 export function home(s: Snapshot): Safe {
-  return html`<header class="scene"><div class="top-line">
+  return html`<header class="scene home-top"><div class="top-line">
       <button class="pill" data-do="refresh">${icon('ui-refresh')}<span id="ago"></span></button>
       <span class="top-right">${demo.badge()}<button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></span></div>
       ${countdown(s)}</header>

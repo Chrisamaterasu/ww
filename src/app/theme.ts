@@ -1,10 +1,11 @@
 // Loads a theme folder. Nothing here knows what any theme looks like.
 import type { Labels } from '../core/words.ts';
+import type { Light } from '../core/types.ts';
 import { recall, save } from './state.ts';
 import { html, type Safe } from './html.ts';
 
-interface Theme { name: string; labels: Labels; stickers: { id: string; label: string }[]; browserColour: { light: string; dark: string } }
-export const theme = { id: '', base: '', name: '', labels: {} as Labels, stickers: [] as Theme['stickers'], all: [] as { id: string; name: string }[] };
+interface Theme { name: string; labels: Labels; scenes: { id: string; name: string }[]; skies: Record<Light, string>; stickers: { id: string; label: string }[]; browserColour: { light: string; dark: string } }
+export const theme = { id: '', base: '', name: '', labels: {} as Labels, stickers: [] as Theme['stickers'], scenes: [] as Theme['scenes'], skies: {} as Theme['skies'], all: [] as { id: string; name: string }[] };
 
 export async function loadTheme(id?: string): Promise<void> {
   if (!theme.all.length) theme.all = await (await fetch('themes/themes.json')).json();
