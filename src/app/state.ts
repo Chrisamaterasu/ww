@@ -17,7 +17,7 @@ export const recall = load;
 const saved = load<{ state: Snapshot; at: number }>('last');
 export const app = {
   link: load<Link>('link'),
-  last: saved?.state?.v === 4 ? saved : null,
+  last: saved?.state?.v === 5 ? saved : null,
   offline: false,
   forms: {} as Record<string, string>,
   repaint: () => {},

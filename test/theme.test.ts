@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import settings from '../src/settings.json' with { type: 'json' };
 
+const { STYLES, WORN, CLOTHES, POSES } = await import(new URL('../art/pair.mjs', import.meta.url).href);
 const root = new URL('../', import.meta.url), read = (p: string) => readFileSync(new URL(p, root), 'utf8');
 const ids = readdirSync(new URL('themes/', root)).filter(d => existsSync(new URL(`themes/${d}/theme.json`, root)));
 const values = (css: string) => Object.fromEntries([...css.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(m => [m[1]!, m[2]!]));
@@ -22,6 +23,9 @@ const TEXT = [['ink', 'page'], ['ink', 'card'], ['ink-soft', 'page'], ['ink-soft
   ['free-ink', 'free'], ['light-ink', 'light'], ['busy-ink', 'busy'], ['flat-ink', 'flat'], ['leave-ink', 'leave'], ['away-ink', 'away'],
   ['glow-ink', 'glow'], ['note-ink', 'note'], ['toast-ink', 'toast']];
 
+test('every choice of character is one that is drawn, and nothing drawn is left out', () => {
+  assert.deepEqual([Object.keys(settings.couple), Object.keys(settings.hair), Object.keys(settings.wears), POSES], [STYLES, WORN, CLOTHES, ['dawn', 'day', 'dusk', 'night', 'party']]);
+});
 for (const id of ids) {
   test(`theme ${id}: every value present, in light and dark`, () => {
     const wanted = Object.keys(modes('storybook').light), have = modes(id).light;
@@ -34,15 +38,16 @@ for (const id of ids) {
   });
   test(`theme ${id}: files, touch size, stickers and labels`, () => {
     const own = JSON.parse(read(`themes/${id}/theme.json`)), info = own.extends ? { ...JSON.parse(read(`themes/${own.extends}/theme.json`)), ...own } : own;
+    const couples = Object.keys(settings.couple).flatMap(c => Object.keys(settings.hair).flatMap(h => Object.keys(settings.wears).flatMap(w => ['dawn', 'day', 'dusk', 'night', 'party'].map(p => `${c}-${h}-${w}-${p}`))));
     const has = (f: string) => existsSync(new URL(`themes/${id}/${f}`, root)) || (own.extends && existsSync(new URL(`themes/${own.extends}/${f}`, root)));
     const css = read(`themes/${id}/theme.css`), files = [...css.matchAll(/url\("([^"]+)"\)/g)].map(m => m[1]!);
-    files.push('symbols.svg', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', ...info.stickers.flatMap((s: { id: string }) => [`stickers/${s.id}.svg`, `stickers/png/${s.id}.png`]), ...['dawn', 'day', 'dusk', 'night', 'party'].map(p => `pair/png/${p}.png`));
+    files.push('symbols.svg', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', ...info.stickers.flatMap((s: { id: string }) => [`stickers/${s.id}.svg`, `stickers/png/${s.id}.png`]), ...couples.map(p => `pair/png/${p}.png`));
     assert.deepEqual(files.filter(f => !has(f)), []);
     assert.ok(parseFloat(modes(id).light.touch!) >= 44, 'touch targets of at least 44 px');
     // Dark words on the bright pictures, pale words on the dark ones.
     const lights = ['dawn', 'day', 'dusk', 'night'], v = modes(id).light;
     for (const l of lights) assert.ok(contrast(v[`scene-ink-${l === 'dawn' || l === 'day' ? 'day' : 'night'}`]!, info.skies[l]) >= 4.5, `words on the ${l} sky`);
-    assert.ok(has('pair/party.svg'), `${id}: party`); assert.deepEqual(lights.flatMap(l => [`pair/${l}.svg`, ...info.scenes.map((s: { id: string }) => `scenes/${s.id}-${l}.svg`)]).filter(f => !has(f)), []);
+    assert.deepEqual([...couples.map(p => `pair/${p}.svg`), ...lights.flatMap(l => info.scenes.map((s: { id: string }) => `scenes/${s.id}-${l}.svg`))].filter(f => !has(f)), []);
     for (const h of settings.feelings.how) assert.ok(info.stickers.some((s: { id: string }) => s.id === h.sticker), h.sticker);
     for (const k of Object.keys(info.labels)) assert.ok(k in settings.labels, k);
     for (const w of ['light', 'dark']) { const x = info.widget[w]; for (const bg of ['top', 'bottom']) for (const c of ['ink', 'soft']) assert.ok(contrast(x[c], x[bg]) >= 4.5, `widget ${w} ${c} on ${bg}`); }

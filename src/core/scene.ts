@@ -16,7 +16,7 @@ export function sun(date: string): { rise: number; set: number } {
   return { rise: Math.round(noon - half), set: Math.round(noon + half) };
 }
 
-/** pose: what the two W's are up to. That goes by the clock, since nobody is asleep at six on a dark winter evening. */
+/** pose: what the two of them are up to. That goes by the clock, since nobody is asleep at six on a dark winter evening. */
 export interface Moment { light: Light; turn: number; pose: Light }
 /** On the day they've been counting down to, the two of them dress up for it, until bedtime. */
 export const outfit = (pose: Light, countdown: string | undefined, today: string): Light | 'party' => (countdown === today && pose !== 'night' ? 'party' : pose);

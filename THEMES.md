@@ -17,7 +17,7 @@ A theme is one folder inside `themes/`. Everything you can see comes from it: co
 | `theme.css` | Every value below, light and dark | | No |
 | `symbols.svg` | Small line icons, one `<symbol>` each | 24 x 24 grid, `stroke="currentColor"` | Yes |
 | `scenes/<id>-<light>.svg` | Pictures behind the countdown. Each place needs four: `dawn`, `day`, `dusk`, `night` | 1000 x 640, anchored to the bottom | Yes |
-| `pair/<light>.svg` | The two W's who stand in front, for the same four times, and `party.svg` for the day a countdown reaches | 472 x 288, transparent, with a pale cut-out edge | Yes |
+| `pair/<style>-<hair>-<clothes>-<light>.svg` | The two characters who stand in front, for the same four times, and `party` for the day a countdown reaches. Styles, hair and clothes are the lists called `couple`, `hair` and `wears` in `src/settings.json`; each person picks theirs in Settings | 472 x 288, transparent, with a pale cut-out edge | Yes |
 | `stickers/<id>.svg` | The mood stickers | 120 x 120 with a white cut-out edge | Yes |
 | `stickers/png/<id>.png` | Copies for the iPhone widget | 180 x 180, transparent | Yes |
 | `pair/png/<name>.png` | Copies for the iPhone widget, shown when no feeling is set | 354 x 216, transparent | Yes |
@@ -27,7 +27,7 @@ A theme is one folder inside `themes/`. Everything you can see comes from it: co
 
 "Borrowed" means: add `"extends": "storybook"` to `theme.json` and any file you leave out is fetched from there. Nothing is copied, so an extra theme costs only what is new in it. The PNG files are made from the SVG files by `npm run art`.
 
-**Scenes:** the middle four fifths is always visible across, so keep anything important between 110 and 890. The bottom always shows; the top may be trimmed. Keep the left two thirds calm from 80 to 380 down, because the countdown sits there. The app softly shades whatever is behind the words if it has to, but a calm picture needs none and looks better. Everything below 540 is behind the cards. Dawn and day get dark words, dusk and night get pale ones. The two W's stand at the bottom right, so don't draw people. `art/scenes.mjs` draws the Storybook ones, and its first lines say how to add a place. `art/scenes-meadow.mjs` and `art/scenes-village.mjs` use the same tools with their own light. Give each place an id no other theme uses, since switching one off is remembered by its id.
+**Scenes:** the middle four fifths is always visible across, so keep anything important between 110 and 890. The bottom always shows; the top may be trimmed. Keep the left two thirds calm from 80 to 380 down, because the countdown sits there. The app softly shades whatever is behind the words if it has to, but a calm picture needs none and looks better. Everything below 540 is behind the cards. Dawn and day get dark words, dusk and night get pale ones. The two characters stand at the bottom right, so don't draw people. `art/scenes.mjs` draws the Storybook ones, and its first lines say how to add a place. `art/scenes-meadow.mjs` and `art/scenes-village.mjs` use the same tools with their own light. Give each place an id no other theme uses, since switching one off is remembered by its id.
 
 **Icon:** keep the drawing inside the middle 80%, since Android trims the edges into a circle.
 

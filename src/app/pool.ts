@@ -14,7 +14,7 @@ import type { Sheet } from './sheets.ts';
 const WHEN: Record<When, string> = { day: 'Daytime', night: 'Evenings', any: 'Any time' };
 const LIGHTS: Record<Light, string> = { dawn: 'At dawn', day: 'By day', dusk: 'At dusk', night: 'At night' }, ORDER = Object.keys(LIGHTS) as Light[];
 const lookName = (id: string) => theme.all.find(t => t.id === id)?.name ?? id;
-const ourPose = (p: { when: When; set?: PictureSet }) => pairFile(p.set?.light ?? (p.when === 'night' ? 'dusk' : 'day'));
+const ourPose = (s: Snapshot, p: { when: When; set?: PictureSet }) => pairFile(s.prefs, p.set?.light ?? (p.when === 'night' ? 'dusk' : 'day'));
 export const adding: { files: File[]; at: number; look: Look; when?: When; made?: Framed; set?: PictureSet; img?: HTMLImageElement; working: boolean; sent: number; once: string; problem?: string } =
   { files: [], at: 0, look: { painted: true, part: 'middle' }, working: false, sent: 0, once: '' };
 
@@ -45,7 +45,7 @@ export function sceneSheet(s: Snapshot, id: string): Sheet {
   return {
     title: d ? d.name : p!.set ? `${lookName(p!.set.look)}, ${LIGHTS[p!.set.light].toLowerCase()}` : 'Your photo',
     body: html`${back}
-      ${p ? html`<div class="framed"><span class="picture" data-picture="${p.id}" data-keep="1"></span>${hill(p.ground)}<img class="pair" src="${ourPose(p)}" alt=""></div>`
+      ${p ? html`<div class="framed"><span class="picture" data-picture="${p.id}" data-keep="1"></span>${hill(p.ground)}<img class="pair" src="${ourPose(s, p)}" alt=""></div>`
         : html`<div class="scene-tiles">${(['dawn', 'day', 'dusk', 'night'] as Light[]).map(l => html`<img class="picture" src="${sceneFile(id, l)}" alt="${d!.name}, ${l}">`)}</div>`}
       ${toggle('scene-show', `${id}|${on ? '' : '1'}`, 'Use this one', on)}
       ${p && html`${p.set ? html`<p class="hint">${LIGHTS[p.set.light]}, and only with the ${lookName(p.set.look)} look.</p>` : html`<h3>When it shows</h3><div class="choices">${(Object.keys(WHEN) as When[]).map(w => choice('scene-when', `${id}|${w}`, WHEN[w], p.when === w))}</div>`}
@@ -58,7 +58,7 @@ export function addingSheet(s: Snapshot): Sheet {
   const { files, at, look, made, problem, set } = adding, left = files.length - at;
   return {
     title: files.length > 1 ? `Photo ${at + 1} of ${files.length}` : 'Your photo',
-    body: html`<div class="framed">${made ? html`<img class="picture" src="${made.data}" alt="How it will look">${hill(made.ground)}<img class="pair" src="${ourPose({ when: adding.when ?? made.when, set })}" alt="">` : html`<p class="nothing">${problem ?? 'Getting it ready...'}</p>`}</div>
+    body: html`<div class="framed">${made ? html`<img class="picture" src="${made.data}" alt="How it will look">${hill(made.ground)}<img class="pair" src="${ourPose(s, { when: adding.when ?? made.when, set })}" alt="">` : html`<p class="nothing">${problem ?? 'Getting it ready...'}</p>`}</div>
       ${adding.sent ? html`<p class="hint">You can close this and carry on. They keep saving while WW is open.</p>` : set ? html`<p class="hint">This one goes with the ${lookName(set.look)} look, ${LIGHTS[set.light].toLowerCase()}. It takes the place of the drawn pictures then.</p>` : html`<h3>Finish</h3><div class="segments">${choice('look-painted', '1', 'Painted', look.painted, 'segment')}${choice('look-painted', '', 'As taken', !look.painted, 'segment')}</div>
       <h3>Which part shows</h3><div class="segments">${(['top', 'middle', 'bottom'] as const).map(p => choice('look-part', p, p[0]!.toUpperCase() + p.slice(1), look.part === p, 'segment'))}</div>
       <h3>When it shows</h3><div class="choices">${(Object.keys(WHEN) as When[]).map(w => choice('look-when', w, WHEN[w], (adding.when ?? made?.when) === w))}</div>`}

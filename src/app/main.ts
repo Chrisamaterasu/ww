@@ -223,6 +223,9 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
     return act({ action: 'fix-words', entryId: v, ...(says !== undefined && { says }), ...(note !== undefined && { note }) }, 'Got it. It will say that from now on.');
   },
   reads: v => act({ action: 'prefs', prefs: { reads: v as never } }),
+  couple: v => act({ action: 'prefs', prefs: { couple: v as never } }),
+  hair: v => act({ action: 'prefs', prefs: { hair: v as never } }),
+  wears: v => act({ action: 'prefs', prefs: { wears: v as never } }),
   brief: v => act({ action: 'prefs', prefs: { briefAppointments: !!v } }),
   level: v => { const [date, l] = v.split('|'); return act({ action: 'level', date: date!, level: (l || null) as Level | null }); },
   owner: v => { const [entryId, owner] = v.split('|'); return act({ action: 'owner', entryId: entryId!, owner: owner as Owner }, 'Saved'); },

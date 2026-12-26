@@ -37,7 +37,7 @@ In the Apps Script project, choose the "new key" function for that person and pr
 5. In this repository: **Settings**, right to the bottom, **Delete this repository**.
 
 ## For whoever works on it
-- `npm install`, then `npm test`, `npm run typecheck`, `npm run build`. `npm run art` redraws the stickers, scenes, the two W's and the icons.
+- `npm install`, then `npm test`, `npm run typecheck`, `npm run build`. `npm run art` redraws the stickers, scenes, the two characters and the icons.
 - `src/core` holds the rules (dates, scoring, open evenings, wording) and has no screen code. `src/app` is the screen. `widget/ww-loader.js` is what gets pasted into Scriptable; it fetches `widget/ww-widget.js` and keeps the last copy that worked.
 - The key only ever travels in the body of a request. A save that is retried carries the same id, so it can't be made twice.
 

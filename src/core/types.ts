@@ -68,7 +68,11 @@ export interface PictureSet { look: string; light: Light }
 export interface Scenes { off: string[]; photos: ScenePhoto[] }
 /** The language someone reads plans in. */
 export type Reads = 'asis' | 'en' | 'zh';
-export interface Prefs { battery: BatteryMode; briefAppointments: boolean; reads: Reads }
+/** How the two of them are drawn, and the hair and clothes of the one on the right. */
+export type Couple = 'standing' | 'round' | 'letters';
+export type Hair = 'tied' | 'short';
+export type Wears = 'mixed' | 'green';
+export interface Prefs { battery: BatteryMode; briefAppointments: boolean; reads: Reads; couple: Couple; hair: Hair; wears: Wears }
 
 export interface PersonInfo { name: string; workKinds?: EntryType[]; order?: EntryType[] }
 
@@ -79,7 +83,7 @@ export interface OwnPlan { id: string; type: EntryType; title?: string; allDay: 
 export interface Opening { note?: string; picture?: string }
 
 export interface Snapshot {
-  v: 4;
+  v: 5;
   me: PersonId;
   today: string;
   people: Record<PersonId, PersonInfo>;
@@ -114,6 +118,8 @@ export interface Suggestion {
 
 export interface WidgetData {
   v: 1; name: string; today: string; level: string; kind: DayKind | Level; feeling?: string; sticker?: string; line: string;
+  /** How this person has the two of them drawn: the start of a file name in pair/. */
+  couple: string;
   /** Something both are looking forward to is today. */
   party?: true;
 }

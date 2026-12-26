@@ -1,5 +1,5 @@
 // The picture behind the countdown. It lives outside the normal redrawing, so it never flickers when something else changes.
-import type { Light, ScenePhoto, Snapshot } from '../core/types.ts';
+import type { Light, Prefs, ScenePhoto, Snapshot } from '../core/types.ts';
 import { melbourne } from '../core/dates.ts';
 import { choose, moment, outfit } from '../core/scene.ts';
 import { html, type Safe } from './html.ts';
@@ -7,19 +7,20 @@ import { picture } from './pictures.ts';
 import { shadeWords } from './shade.ts';
 import { at, theme } from './theme.ts';
 
-/** For photos: a paper hill in the photo's own colour, for the two W's to stand on. */
+/** For photos: a paper hill in the photo's own colour, for the two of them to stand on. */
 export const hill = (colour: string): Safe => html`<svg class="hill" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path fill="${colour}" opacity=".55" d="M0 74C160 34 330 92 520 66S830 8 1000 46V200H0Z"/><path fill="${colour}" d="M0 112C190 76 350 128 560 104S850 52 1000 84V200H0Z"/></svg>`;
-type Now = { light: Light; pose: Light | 'party' };
-export const pairFile = (light: Light | 'party') => at(`pair/${light}.svg`);
+type Now = { light: Light; pair: string };
+/** The two of them, drawn the way this person has chosen. */
+export const pairFile = ({ couple, hair, wears }: Prefs, pose: Light | 'party') => at(`pair/${couple}-${hair}-${wears}-${pose}.svg`);
 export const sceneFile = (id: string, light: Light) => at(`scenes/${id}-${light}.svg`);
 const pale = (light: Light) => light === 'dusk' || light === 'night';
 
 const box = document.createElement('div'); box.className = 'backdrop'; box.dataset.kept = ''; box.setAttribute('aria-hidden', 'true');
 let wanted = '', showing = '', ink = 'dark', sky = '', retry = 0;
 
-async function put(key: string, src: string, { light, pose }: Now, photo?: ScenePhoto): Promise<void> {
+async function put(key: string, src: string, { light, pair: them }: Now, photo?: ScenePhoto): Promise<void> {
   const layer = document.createElement('div'); layer.className = 'layer';
-  layer.innerHTML = html`<img class="view" alt="" draggable="false"><canvas class="shade" width="1" height="1"></canvas>${photo && hill(photo.ground)}<img class="pair" src="${pairFile(pose)}" alt="" draggable="false">`.text;
+  layer.innerHTML = html`<img class="view" alt="" draggable="false"><canvas class="shade" width="1" height="1"></canvas>${photo && hill(photo.ground)}<img class="pair" src="${them}" alt="" draggable="false">`.text;
   const [view, pair] = layer.querySelectorAll('img'); view!.src = src;
   await Promise.all([view!.decode(), pair!.decode()]).catch(() => {});
   if (key !== wanted && showing) return; // something newer is already on its way
@@ -44,8 +45,8 @@ export function dress(s: Snapshot): void {
   const head = document.querySelector<HTMLElement>('.home-top'); if (!head) return;
   if (box.parentElement !== head) head.prepend(box);
   tint();
-  const plain = moment(Date.now()), now = { ...plain, pose: outfit(plain.pose, s.countdown?.date, melbourne(Date.now()).date) }, drawn = theme.scenes.map(x => x.id), id = choose(s.scenes, drawn, now, theme.id), photo = s.scenes.photos.find(p => p.id === id);
-  const key = [theme.id, id, now.light, now.pose].join(' '), spare = drawn[now.turn % drawn.length]!;
+  const plain = moment(Date.now()), now = { ...plain, pair: pairFile(s.prefs, outfit(plain.pose, s.countdown?.date, melbourne(Date.now()).date)) }, drawn = theme.scenes.map(x => x.id), id = choose(s.scenes, drawn, now, theme.id), photo = s.scenes.photos.find(p => p.id === id);
+  const key = [theme.id, id, now.light, now.pair].join(' '), spare = drawn[now.turn % drawn.length]!;
   if (key === wanted && !(retry && Date.now() > retry)) { reshade(); return; }
   wanted = key; retry = 0;
   if (!photo) { void put(key, sceneFile(id, now.light), now); return; }

@@ -66,11 +66,12 @@ function parts(ms) {
 function viewOf(saved, now) {
   const then = parts(saved.at), today = parts(now), sameDay = then.day === today.day && then.month === today.month && then.year === today.year;
   const time = `${then.hour % 12 || 12}:${two(then.minute)} ${then.hour < 12 ? 'am' : 'pm'}`;
-  // The two W's keep the same hours as in the app. They stand where a feeling would be, so nothing looks missing.
-  const clock = `${two(today.hour)}:${two(today.minute)}`, pose = Object.keys(RULES.poses).filter(p => clock >= RULES.poses[p]).pop() || 'night';
+  // The two of them keep the same hours as in the app, drawn the way this person chose there. They stand where a feeling would be, so nothing looks missing.
+  const clock = `${two(today.hour)}:${two(today.minute)}`, part = Object.keys(RULES.poses).filter(p => clock >= RULES.poses[p]).pop() || 'night';
+  const drawn = p => `${/^[a-z]+(-[a-z]+){2}$/.test(saved.data.couple) ? saved.data.couple : 'standing-tied-mixed'}-${p}`;
   // Yesterday's feelings and busy level are never shown as if they were today's.
-  if (!sameDay) return { pose, name: saved.data.name, line: 'Fresh news when your phone next checks', when: `Updated ${then.day}/${then.month}, ${time}` };
-  return { ...saved.data, when: `Updated ${time}`, ...(!saved.data.feeling && { pose: saved.data.party && pose !== 'night' ? 'party' : pose }) };
+  if (!sameDay) return { pose: drawn(part), name: saved.data.name, line: 'Fresh news when your phone next checks', when: `Updated ${then.day}/${then.month}, ${time}` };
+  return { ...saved.data, when: `Updated ${time}`, ...(!saved.data.feeling && { pose: drawn(saved.data.party && part !== 'night' ? 'party' : part) }) };
 }
 
 function openCode(text) {

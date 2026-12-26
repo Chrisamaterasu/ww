@@ -1,11 +1,12 @@
 // Everything that slides up from the bottom.
 import settings from '../settings.json' with { type: 'json' };
-import type { BatteryMode, DayLevel, Entry, Feeling, Level, Need, PersonId, Snapshot, Suggestion } from '../core/types.ts';
+import type { BatteryMode, Couple, DayLevel, Entry, Feeling, Level, Need, PersonId, Snapshot, Suggestion } from '../core/types.ts';
 import { dateZh, dayName, longDate, relativeDate, shortDate } from '../core/dates.ts';
 import { batteryText, feelingText, labelsFor, timeText } from '../core/words.ts';
 import { covers } from '../core/week.ts';
 import { battery, CHARGE, choice, entryRow, find, levelChip, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
+import { pairFile } from './backdrop.ts';
 import { icon, inChinese, labels, sticker, theme } from './theme.ts';
 import { app, recall } from './state.ts';
 import { demo } from './no-demo.ts';
@@ -13,6 +14,12 @@ import { demo } from './no-demo.ts';
 export interface Sheet { title: string; body: Safe; foot?: Safe }
 const languages = (s: Snapshot) => html`<h3>Show me plans in</h3>
       <div class="choices">${([['en', 'English'], ['zh', '中文'], ['asis', 'As written']] as const).map(([v, t]) => choice('reads', v, t, (s.prefs.reads ?? 'asis') === v))}</div>`;
+/** Three ways to draw the two of them, and the hair and clothes of the second of them. */
+const wardrobe = (s: Snapshot, what: 'hair' | 'wears', word: string) => html`<div class="field across"><span id="${what}">${s.me === 'b' ? 'Your' : `${s.people.b.name}'s`} ${word}</span><div class="choices" role="group" aria-labelledby="${what}">${Object.entries(settings[what]).map(([v, name]) => choice(what, v, name, s.prefs[what] === v))}</div></div>`;
+const couple = (s: Snapshot) => html`<h3>The characters</h3>
+      <div class="scene-tiles couples">${(Object.entries(settings.couple) as [Couple, string][]).map(([v, name]) => html`<button type="button" class="scene-tile" data-do="couple" data-v="${v}" aria-pressed="${String(s.prefs.couple === v)}"><span class="framed whole"><img class="pair" src="${pairFile({ ...s.prefs, couple: v }, 'day')}" alt=""></span><span><b>${name}</b>${s.prefs.couple === v && html`<small>In use</small>`}</span></button>`)}</div>
+      ${wardrobe(s, 'hair', 'hair')}${wardrobe(s, 'wears', 'clothes')}
+      <p class="hint">${/iPhone|iPad/.test(navigator.userAgent) ? 'Only changes what you see, here and in the widget.' : 'Only changes what you see.'}</p>`;
 export const isMine = (s: Snapshot, e: Entry) => !e.outside && (e.owner === s.me || e.owner === 'both');
 
 export function daySheet(s: Snapshot, date: string): Sheet {
@@ -151,6 +158,7 @@ export function settingsSheet(s: Snapshot): Sheet {
       <div class="scene-tiles looks">${theme.all.map(t => html`<button type="button" class="scene-tile" data-do="theme" data-v="${t.id}" aria-pressed="${String(theme.id === t.id)}"><picture><source srcset="${t.picture}night.svg" media="(prefers-color-scheme: dark)"><img class="picture" src="${t.picture}day.svg" alt=""></picture><span><b>${t.name}</b>${theme.id === t.id && html`<small>In use</small>`}</span></button>`)}</div>
       <p class="hint">Just for this phone. Light or dark follows your phone's own setting.</p>
       <button class="link-row" data-do="scenes">${icon('ui-picture')}<span>Pictures at the top</span>${icon('ui-right')}</button>
+      ${couple(s)}
       <h3>The two of you</h3>
       <button class="link-row" data-do="ours">${icon('ui-pencil')}<span>Your own lines and words</span>${icon('ui-right')}</button>
       ${s.host ? html`<button class="link-row" data-do="opening">${icon('ui-pencil')}<span>${s.opening ? 'Your note for' : 'Write a note for'} ${s.people[other(s.me)].name} to find</span>${icon('ui-right')}</button>`

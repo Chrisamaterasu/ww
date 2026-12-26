@@ -41,7 +41,7 @@ test('the widget shows the other person, how they feel, one line and the time', 
 test("with no feeling set, the two W's stand in for it, awake or asleep, dressed up on the day", async () => {
   const p = new Phone(), asked = () => p.asked.map(a => a.url).filter(u => u.endsWith('.png')).map(u => u.slice(HOME.length)); await p.run(); assert.deepEqual(asked(), ['themes/storybook/stickers/png/drizzle.png']);
   const { feeling, sticker, ...calm } = NEWS; for (const [at, party, pose] of [['17:42', false, 'dusk'], ['23:10', true, 'night'], ['11:00', true, 'party'], ['03:00', false, 'night'], ['06:00', false, 'dawn']] as const) {
-    const q = new Phone(); q.now = Date.parse(`2026-06-17T${at}:00+10:00`); q.reply = { ok: true, widget: { ...calm, ...(party && { party }) } }; const out = await q.run(); assert.match(out, /Kit.*Out and about.*Updated.*\[picture\]/, at); assert.ok(q.asked.some(a => a.url === `${HOME}themes/storybook/pair/png/${pose}.png`), `${at} ${pose}`);
+    const q = new Phone(); q.now = Date.parse(`2026-06-17T${at}:00+10:00`); q.reply = { ok: true, widget: { ...calm, couple: 'round-short-green', ...(party && { party }) } }; const out = await q.run(); assert.match(out, /Kit.*Out and about.*Updated.*\[picture\]/, at); assert.ok(q.asked.some(a => a.url === `${HOME}themes/storybook/pair/png/round-short-green-${pose}.png`), `${at} ${pose}`);
     const before = q.asked.length; await q.run(); assert.ok(!q.asked.slice(before).some(a => a.url.endsWith('.png')), 'fetched once'); q.site = null; q.reply = null; assert.match(await q.run(), /\[picture\]/, 'and there with no connection');
   }
 });
@@ -53,6 +53,11 @@ test('a saved copy that was only half written is replaced, not tripped over', as
   for (const broken of ['{"data":{"name":"Ki', '', 'null', '7', '{"data":null}', '{"data":{"name":"Kit"}}']) {
     const p = new Phone(); p.files.set('/lib/ww/last.json', broken); p.reply = null; assert.match(await p.run(), /WW.*Fresh news/, broken); assert.match(await p.run('app'), /WW.*Fresh news/, broken);
     p.reply = { ok: true, widget: NEWS }; assert.match(await p.run(), /Kit.*Tough day/, broken); p.reply = null; assert.match(await p.run(), /Kit.*Tough day/, broken);
+  }
+});
+test('the widget draws the two of them the way they were chosen in the app, and never fetches a strange file name', async () => {
+  const { feeling, sticker, ...calm } = NEWS; for (const [couple, file] of [['letters-tied-green', 'letters-tied-green'], [undefined, 'standing-tied-mixed'], ['../../x', 'standing-tied-mixed']] as const) {
+    const q = new Phone(); q.now = Date.parse('2026-06-17T11:00:00+10:00'); q.reply = { ok: true, widget: { ...calm, ...(couple && { couple }) } }; await q.run(); assert.ok(q.asked.some(a => a.url === `${HOME}themes/storybook/pair/png/${file}-day.png`), String(couple)); assert.ok(!q.asked.some(a => a.url.includes('..')));
   }
 });
 test('a bad update is ignored, not kept, and never seen', async () => {
