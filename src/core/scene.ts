@@ -44,8 +44,11 @@ export const ownLights = (scenes: Scenes, theme: string): Light[] => [...new Set
 export function choose(scenes: Scenes, drawn: string[], { light, turn }: Pick<Moment, 'light' | 'turn'>, theme = '', look = 12): string {
   const off = new Set(scenes.off), all = [...scenes.photos.filter(p => suits(p, light, theme)).map(p => p.id), ...(ownLights(scenes, theme).includes(light) ? [] : drawn)].filter(id => !off.has(id));
   const pool = all.length ? all : drawn; // with everything switched off, there is still a picture
-  const round = Math.floor(turn / pool.length), order = [...pool].sort((x, y) => mix(x + round) - mix(y + round) || (x < y ? -1 : 1));
-  const i = turn % pool.length, pick = order[i]!;
+  // Two of them simply take turns. With more, a new round never starts with the one that ended the last.
+  const shuffled = (round: number) => [...pool].sort((x, y) => mix(x + round) - mix(y + round) || (x < y ? -1 : 1));
+  const round = pool.length > 2 ? Math.floor(turn / pool.length) : 0, order = shuffled(round), i = turn % pool.length;
+  if (pool.length > 2 && order[0] === shuffled(round - 1).at(-1)) order.unshift(...order.splice(1, 1));
+  const pick = order[i]!;
   if (look === 0 || pool.length < 2) return pick;
   const before = choose(scenes, drawn, { light: LIGHTS[(((turn - 1) % 5) + 5) % 5]!, turn: turn - 1 }, theme, look - 1);
   return pick === before ? order[(i + 1) % order.length]! : pick;

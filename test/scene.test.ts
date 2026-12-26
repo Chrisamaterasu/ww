@@ -31,6 +31,15 @@ test('the light follows the day, and the small hours belong to the night before'
   assert.deepEqual(turns.map(t => t - turns[0]!), [0, 1, 2, 3, 4]); assert.equal(at('2026-06-18', '07:30').turn, turns[4]! + 1);
 });
 
+test('no picture follows itself in a whole year, with drawings, photos for day or night, or both', () => {
+  const start = instant('2026-12-26', '12:00'), photos = [photo('p1', 'day'), photo('p2', 'night'), photo('p3', 'any'), photo('p4', 'day')];
+  for (const [name, places, s] of [['two', ['one', 'two'], none], ['three', ['one', 'two', 'three'], none], ['four', drawn, none], ['one more', [...drawn, 'five'], none], ['with photos', drawn, { off: [], photos }], ['mostly photos', drawn, { off: ['one', 'two', 'three'], photos }]] as [string, string[], Scenes][]) {
+    let last = '', turn = -1; const twice: string[] = [], seen = new Set<string>();
+    for (let h = 0; h < 366 * 24; h++) { const ms = start + h * 3_600_000, m = moment(ms); if (m.turn === turn) continue; const id = choose(s, places, m); if (id === last) twice.push(new Date(ms).toISOString()); last = id; turn = m.turn; seen.add(id); }
+    assert.deepEqual([name, twice.length], [name, 0]); assert.equal(seen.size, places.length + s.photos.length - s.off.length, name);
+  }
+});
+
 test('every picture gets a turn, never twice in a row, and always the same on both phones', () => {
   const s: Scenes = { off: ['two'], photos: [photo('p1', 'day'), photo('p2', 'day'), photo('p3', 'night'), photo('p4', 'any')] }, seen = new Set<string>(); let before = '', repeats = 0;
   for (let d = 1; d <= 28; d++) for (const t of ['07:40', '10:00', '14:00', '17:10', '21:00']) {
