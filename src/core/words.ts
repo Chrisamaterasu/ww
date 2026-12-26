@@ -45,6 +45,9 @@ export const nthDay = (n: number, of: number, zh = false) => (zh ? `第${n}天�
 
 const list = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 
+/** One or several. A phone or back end from before several were possible may still have it as one line of text. */
+export const charging = (f: Feeling | null | undefined): string[] => [(f?.recharge ?? []) as string | string[]].flat();
+
 export function feelingText(f: Feeling | null, own: OwnWords = {}): string {
   if (!f) return '';
   const how = settings.feelings.how.find(h => h.id === f.how)?.says;

@@ -57,6 +57,7 @@
     "startsAllDay": ["work", "away", "leave", "ward", "oncall", "weekend-work", "weekend-oncall"],
     "startTimes": {
       "default": ["09:00", "12:00", "15:00", "18:00", "19:30"],
+      "social": ["12:00", "17:00", "18:00", "19:00", "19:30"],
       "clinic": ["08:30", "13:00", "14:00"],
       "exercise": ["06:30", "09:00", "17:30", "18:30"],
       "driving": ["08:00", "12:00", "15:15", "17:30"],
@@ -79,10 +80,13 @@
       { "id": "quiet", "label": "Quiet", "says": "quiet" },
       { "id": "company", "label": "Company", "says": "company" },
       { "id": "chat", "label": "A chat", "says": "a chat" },
-      { "id": "hug", "label": "A hug", "says": "a hug" }
+      { "id": "hug", "label": "A hug", "says": "a hug" },
+      { "id": "sleep", "label": "Sleep", "says": "sleep" },
+      { "id": "food", "label": "Food", "says": "food" },
+      { "id": "air", "label": "Fresh air", "says": "fresh air" }
     ],
-    "recharge": ["Gaming night", "Puzzle night", "Getting things done"],
-    "rechargeLimit": 40, "wordLimit": 24
+    "recharge": ["Gaming night", "Puzzle night", "Movie", "Gardening", "Bike ride", "Gym", "Cleaning", "Early night", "Getting things done"],
+    "rechargeLimit": 40, "rechargeMost": 6, "wordLimit": 24
   },
   "fun": { "lines": ["Made it!", "Long one today", "A good one", "Tell you later"], "linesLimit": 8, "phraseLimit": 60, "gifMaxMB": 3, "photoMaxPixels": 1280, "keepDays": 7 },
   "couple": { "standing": "Standing", "round": "Round ones", "letters": "Dressed-up W's" },

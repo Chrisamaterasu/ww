@@ -1,6 +1,7 @@
 // Starts the app and connects every tap to what it does.
 import type { Failure, Feeling, How, Level, Need, Owner, Reply, Request, Scope, Snapshot, EntryType } from '../core/types.ts';
-import { addDays, agoText, isDate, isTime, mondayOf } from '../core/dates.ts';
+import { addDays, agoText, isDate, mondayOf } from '../core/dates.ts';
+import { charging } from '../core/words.ts';
 import settings from '../settings.json' with { type: 'json' };
 import { readPairingCode, type Link } from './api.ts';
 import { app, current, onPair, pair, pending, recall, save, send } from './state.ts';
@@ -53,6 +54,7 @@ function sheetFor(s: Snapshot): sheets.Sheet | null {
   const { sheet, p = {} } = place();
   switch (sheet) {
     case 'day': return sheets.daySheet(s, p.date!);
+    case 'busy': return sheets.busySheet(s);
     case 'entry': return sheets.entrySheet(s, p.id!, p.date!);
     case 'delete': return sheets.deleteSheet(p.id!);
     case 'me': return sheets.meSheet(s);
@@ -159,6 +161,14 @@ async function look(): Promise<void> {
   if (r.state) void keepOnly([...r.state.scenes.photos.map(p => p.id), ...(r.state.opening?.picture ? [r.state.opening.picture] : [])]);
 }
 
+/** Adds one, or takes it away when it is tapped again. */
+function recharge(v: string, again = false): unknown {
+  const now = charging(current()?.feelings[current()!.me]), most = settings.feelings.rechargeMost, has = now.includes(v);
+  delete app.forms.rechargeOpen;
+  if (!has && now.length >= most) { draw(); return toast(`${most} is the most. Take one off first.`); }
+  const next = !has ? [...now, v] : again ? now.filter(x => x !== v) : now;
+  return feeling(f => { if (next.length) f.recharge = next; else delete f.recharge; });
+}
 const feeling = (change: (f: Feeling) => void) => {
   const f: Feeling = structuredClone(current()?.feelings[current()!.me] ?? {});
   change(f);
@@ -204,13 +214,12 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   how: v => feeling(f => { if (f.how === v) delete f.how; else f.how = v as How; }),
   need: v => feeling(f => { const n = v as Need; f.needs = f.needs?.includes(n) ? f.needs.filter(x => x !== n) : [...(f.needs ?? []), n]; }),
   'im-okay': () => feeling(f => { f.imOkay = !f.imOkay; }),
-  recharge: v => { delete app.forms.rechargeOpen; return feeling(f => { if (f.recharge === v) delete f.recharge; else f.recharge = v; }); },
+  recharge: v => recharge(v, true),
   'recharge-own': () => {
-    const now = current()?.feelings[current()!.me]?.recharge;
-    app.forms.recharge = now && !settings.feelings.recharge.includes(now) ? now : '';
+    app.forms.recharge = '';
     app.forms.rechargeOpen = app.forms.rechargeOpen ? '' : '1'; draw(); document.querySelector<HTMLElement>('#own-recharge')?.focus();
   },
-  'recharge-save': () => { delete app.forms.rechargeOpen; const text = app.forms.recharge?.trim(); return feeling(f => { if (text) f.recharge = text; else delete f.recharge; }); },
+  'recharge-save': () => { delete app.forms.rechargeOpen; const text = app.forms.recharge?.trim(); if (text) return recharge(text); draw(); },
   'clear-feeling': () => act({ action: 'feeling', feeling: null }),
   battery: (v, el) => act({ action: 'battery', word: el.getAttribute('aria-pressed') === 'true' ? null : v as never }),
   'battery-mode': v => act({ action: 'prefs', prefs: { battery: v as never } }),
@@ -228,6 +237,13 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   wears: v => act({ action: 'prefs', prefs: { wears: v as never } }),
   brief: v => act({ action: 'prefs', prefs: { briefAppointments: !!v } }),
   level: v => { const [date, l] = v.split('|'); return act({ action: 'level', date: date!, level: (l || null) as Level | null }); },
+  'busy-days': () => { sheets.busy.days = {}; openSheet('busy'); },
+  'busy-level': v => { sheets.busy.level = v as Level | ''; draw(); },
+  'busy-day': v => { const b = sheets.busy; if (b.days[v] === b.level) delete b.days[v]; else b.days[v] = b.level; draw(); },
+  'busy-save': async () => {
+    const done = closer(), painted = sheets.busy.days;
+    if ((await act({ action: 'levels', levels: Object.fromEntries(Object.entries(painted).map(([d, l]) => [d, l || null])) }, 'Saved')).ok) { if (sheets.busy.days === painted) sheets.busy.days = {}; done(); }
+  },
   owner: v => { const [entryId, owner] = v.split('|'); return act({ action: 'owner', entryId: entryId!, owner: owner as Owner }, 'Saved'); },
   hide: v => { const [entryId, on] = v.split('|'); return act({ action: 'hide', entryId: entryId!, hidden: !!on }, on ? 'Hidden' : 'Showing again'); },
 
@@ -236,9 +252,12 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   edit: v => { const s = current(), e = s && find(s, v); if (e) { add.startEdit(s, e); openSheet('add'); } },
   'pick-type': v => { if (v) add.pickType(v as EntryType); else delete add.draft.type; draw(); $('.sheet-body').scrollTop = 0; },
   'pick-day': v => { add.moveTo(v); draw(); },
-  'pick-start': v => { add.startAt(v); draw(); },
+  'pick-start': v => { delete add.draft.face; add.startAt(v); draw(); },
+  'pick-face': v => { const d = add.draft, which = v as 'start' | 'end'; if (d.face === which) delete d.face; else d.face = which; draw(); document.querySelector('.clock')?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'instant' : 'smooth' }); },
+  'pick-hour': v => { const [which, h] = v.split('|'); add.setClock(which as 'start' | 'end', 'hour', h!); draw(); },
+  'pick-minute': v => { const [which, m] = v.split('|'); add.setClock(which as 'start' | 'end', 'minute', m!); draw(); },
   scope: v => { add.draft.scope = v as Scope; draw(); },
-  'pick-end': v => { if (v) add.draft.end = v; else delete add.draft.end; draw(); },
+  'pick-end': v => { delete add.draft.face; if (v) add.draft.end = v; else delete add.draft.end; draw(); },
   'one-day': () => { delete add.draft.until; draw(); },
   who: v => { add.draft.both = !!v; if (!v) add.draft.forward = false; draw(); },
   forward: () => { add.draft.forward = !add.draft.forward; if (add.draft.forward) add.draft.more = true; draw(); },
@@ -403,16 +422,13 @@ addEventListener('click', e => {
   if (i.dataset?.file && i !== picker) { picker = i; i.addEventListener('change', ev => { ev.stopPropagation(); void picked(i); }); }
 }, true);
 addEventListener('change', e => { const i = e.target as HTMLInputElement; if (i.dataset.file) void picked(i); else chosen(i); });
-/** A date or time from the phone's own wheel. Some phones say so at every step, some only at the end, so both are listened for. */
+/** A date from the phone's own wheel. Some phones say so at every step, some only at the end, so both are listened for. */
 function chosen(i: HTMLInputElement): boolean {
-  const d = add.draft; if (!/^add-(date|until|start|end)$/.test(i.name)) return false;
+  const d = add.draft; if (!/^add-(date|until)$/.test(i.name)) return false;
   if (i.name === 'add-date' && isDate(i.value)) {
     if (i.value >= i.min && i.value <= i.max) add.moveTo(i.value);
     else if (i.value > '2000') toast(i.value < i.min ? 'WW starts from this week.' : 'That is over a year away, which is further than WW keeps.'); // a year being typed passes through 0002 and 0020 first
   } else if (i.name === 'add-until' && isDate(i.value)) { if (i.value > d.date && i.value <= i.max) d.until = i.value; else if (i.value <= d.date) delete d.until; else toast('Three months is the longest a plan can be.'); }
-  else if (i.name === 'add-start' && isTime(i.value)) add.startAt(i.value);
-  else if (i.name === 'add-end' && isTime(i.value)) d.end = i.value;
-  else return true;
   draw(); return true;
 }
 let settle = 0;

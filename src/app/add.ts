@@ -14,6 +14,8 @@ export interface Draft {
   allDay?: boolean; start?: string; end?: string; title: string; note: string; repeats: boolean; forward: boolean; more: boolean;
   /** Which weeks a change is for. was: the plan as it stood when the panel was opened. once: one name for every try at saving. */
   scope: Scope; was?: EntryDraft; once: string;
+  /** Which clock is open. */
+  face?: 'start' | 'end';
   /** Every plan there was when the panel was opened. */
   known?: Set<string>;
 }
@@ -72,6 +74,18 @@ export function pickType(type: EntryType): void {
   else if (draft.allDay) { delete draft.allDay; delete draft.until; } // the last day of a trip means nothing to a dinner
 }
 
+/** An hour or the minutes, tapped on the open clock. */
+export function setClock(which: 'start' | 'end', part: 'hour' | 'minute', v: string): void {
+  const now = draft[which] ?? '00:00', t = part === 'hour' ? `${v}:${draft[which] ? now.slice(3) : '00'}` : `${now.slice(0, 2)}:${v}`;
+  if (which === 'start') startAt(t); else draft.end = t;
+}
+/** Every hour of the day with its am or pm, grouped as people think of them. A phone's own clock is easily left on am. */
+const PARTS: [string, number][] = [['Morning', 6], ['Afternoon', 12], ['Evening', 18], ['Overnight', 0]], two = (n: number) => String(n).padStart(2, '0');
+const face = (which: 'start' | 'end', t?: string): Safe => html`<div class="clock" data-for="${which}" role="group" aria-label="${which === 'start' ? 'Start' : 'Finish'} time">
+    ${PARTS.map(([name, from]) => html`<span class="part">${name}</span><div class="hours">${range6(i => two(from + i)).map(h => choice('pick-hour', `${which}|${h}`, sayTime(`${h}:00`), t?.slice(0, 2) === h))}</div>`)}
+    ${t && html`<span class="part">Minutes past</span><div class="hours">${[...range6(i => two(i * 5)), ...range6(i => two(30 + i * 5))].map(m => choice('pick-minute', `${which}|${m}`, `:${m}`, t.slice(3) === m))}</div>`}</div>`;
+const range6 = <T>(f: (i: number) => T): T[] => [0, 1, 2, 3, 4, 5].map(f);
+
 export const ready = () => !!draft.type && (draft.allDay === true || !!draft.start);
 export function toEntry(s: Snapshot): EntryDraft {
   const allDay = draft.allDay === true, usual = usualEnd({ ...draft, startDate: draft.date }), until = draft.until && (allDay || draft.end) ? draft.until : '';
@@ -95,8 +109,7 @@ export function addSheet(s: Snapshot): Sheet {
   const ends = d.start ? [60, 120, 180].map(n => clock(minutes(d.start!) + n)) : [];
   const customEnd = !!d.end && !ends.includes(d.end), finish = (t: string) => `${sayTime(t)}${!d.until && t <= d.start! ? ' next day' : ''}`;
   const today = (x: string) => (x === s.today ? 'Today' : x === addDays(s.today, 1) ? 'Tomorrow' : html`${dayShort(x)} ${dayNumber(x)}`);
-  const timeBox = (name: string, value: string | undefined, text: string, on: boolean): Safe =>
-    html`<label class="choice picker ${on ? 'on' : ''}"><span>${on && value ? (name === 'add-end' ? finish(value) : sayTime(value)) : text}</span><input type="time" name="${name}" value="${value ?? ''}" aria-label="${text}"></label>`;
+  const otherTime = (which: 'start' | 'end', on: boolean): Safe => html`<button type="button" class="choice ${on ? 'on' : ''}" data-do="pick-face" data-v="${which}" aria-expanded="${d.face === which ? 'true' : 'false'}">${on ? (which === 'end' ? finish(d.end!) : sayTime(d.start!)) : 'Other time'}</button>`;
   const lastDay = html`<h3>Last day</h3><div class="choices">${choice('one-day', '', 'Just the one day', !d.until)}<label class="choice picker ${d.until ? 'on' : ''}"><span>${d.until ? `Until ${shortDate(d.until)}` : 'Several days'}</span><input type="date" name="add-until" min="${d.date}" max="${addDays(d.date, 90)}" value="${d.until ?? d.date}" aria-label="Last day"></label></div>`;
   const monday = mondayOf(s.today), weeks: [Scope, string, string][] = [['one', 'This one', 'Save this one'], ['later', 'This and later', 'Save this and later'], ['all', 'All of them', 'Save all of them']];
   return {
@@ -108,9 +121,10 @@ export function addSheet(s: Snapshot): Sheet {
       <div class="choices row" data-scroll="add-days">${dates.map(x => choice('pick-day', x, today(x), d.date === x))}
         <label class="choice picker ${far ? 'on' : ''}"><span>${far ? shortDate(d.date) : 'Another day'}</span><input type="date" name="add-date" min="${d.date < monday ? d.date : monday}" max="${addDays(s.today, settings.add.daysAhead)}" value="${d.date}" aria-label="Another day"></label></div>
       <h3>Start</h3>
-      <div class="choices">${choice('pick-start', '', 'All day', d.allDay === true)}${starts.map(t => choice('pick-start', t, sayTime(t), !d.allDay && d.start === t))}${timeBox('add-start', d.start, 'Other time', !d.allDay && customStart)}</div>
+      <div class="choices">${choice('pick-start', '', 'All day', d.allDay === true)}${starts.map(t => choice('pick-start', t, sayTime(t), !d.allDay && d.start === t))}${otherTime('start', !d.allDay && customStart)}</div>
+      ${d.face === 'start' && face('start', d.allDay ? undefined : d.start)}
       ${d.allDay ? lastDay
-        : d.start && html`<h3>Finish</h3><div class="choices">${choice('pick-end', '', 'Not sure', !d.end)}${ends.map(t => choice('pick-end', t, finish(t), d.end === t))}${timeBox('add-end', d.end, 'Other time', customEnd)}</div>${d.until && d.end && lastDay}`}
+        : d.start && html`<h3>Finish</h3><div class="choices">${choice('pick-end', '', 'Not sure', !d.end)}${ends.map(t => choice('pick-end', t, finish(t), d.end === t))}${otherTime('end', customEnd)}</div>${d.face === 'end' && face('end', d.end)}${d.until && d.end && lastDay}`}
       <h3>Who</h3>
       <div class="segments">${choice('who', '', 'Just me', !d.both, 'segment')}${choice('who', 'both', 'Both of us', d.both, 'segment')}</div>
       ${d.both && toggle('forward', '', 'Looking forward to this', d.forward, 'The nearest one gets the countdown.')}

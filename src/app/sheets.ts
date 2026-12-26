@@ -1,11 +1,12 @@
 // Everything that slides up from the bottom.
 import settings from '../settings.json' with { type: 'json' };
 import type { BatteryMode, Couple, DayLevel, Entry, Feeling, Level, Need, PersonId, Snapshot, Suggestion } from '../core/types.ts';
-import { dateZh, dayName, longDate, relativeDate, shortDate } from '../core/dates.ts';
-import { batteryText, feelingText, labelsFor, timeText } from '../core/words.ts';
+import { addDays, dateZh, dayName, dayNumber, dayShort, longDate, mondayOf, range, relativeDate, shortDate } from '../core/dates.ts';
+import { batteryText, charging, dayWord, feelingText, labelsFor, timeText } from '../core/words.ts';
 import { covers } from '../core/week.ts';
-import { battery, CHARGE, choice, entryRow, find, levelChip, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
+import { battery, CHARGE, choice, entryRow, find, levelChip, levelKey, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
+import { WEEKS, weekTitle } from './home.ts';
 import { pairFile } from './backdrop.ts';
 import { icon, inChinese, labels, sticker, theme } from './theme.ts';
 import { app, recall } from './state.ts';
@@ -30,12 +31,35 @@ export function daySheet(s: Snapshot, date: string): Sheet {
     title: relativeDate(date, s.today),
     body: html`${(date === s.today || relativeDate(date, s.today) === 'Tomorrow') && html`<p class="sub">${longDate(date)}</p>`}
       ${f && feelingText(f) && html`<p class="said"><span>${s.people[you].name}</span>${feelingText(f, s.words)}</p>`}
-      ${f?.recharge && html`<p class="chip recharge">${icon('type-recharge')}${f.recharge}</p>`}
+      ${charging(f).length > 0 && html`<p class="chip recharge">${icon('type-recharge')}<span>${charging(f).join(', ')}</span></p>`}
       <div class="day-people">${row(you, s.days[you][date])}${row(s.me, mine)}</div>
       ${list.length ? html`<ul class="entries">${list.map(e => entryRow(s, e, date))}</ul>` : html`<p class="nothing">${mine ? html`${icon('level-free')}Nothing on.` : 'This day is not saved on this phone. It will show once you are back online.'}</p>`}
       ${s.open.includes(date) && html`<p class="open-line">${icon('ui-moon')}Evening: open</p>`}
-      ${mine && html`<h3>How busy your day looks</h3><div class="choices">${choice('level', `${date}|`, 'Work it out for me', !mine.set)}${(['free', 'light', 'busy', 'flat'] as Level[]).map(l => choice('level', `${date}|${l}`, settings.levelWords[l], !!mine.set && mine.level === l))}</div><p class="hint">Changes your own square in the week, on both phones.</p>`}`,
+      ${mine && html`<h3>How busy your day looks</h3><div class="choices">${choice('level', `${date}|`, 'Work it out for me', !mine.set)}${(['free', 'light', 'busy', 'flat'] as Level[]).map(l => choice('level', `${date}|${l}`, settings.levelWords[l], !!mine.set && mine.level === l))}</div><p class="hint">Changes your own square in the week, on both phones.</p>
+        <button class="small-button quiet" data-do="busy-days">Do several days at once</button>`}`,
     foot: html`<button class="main-button" data-do="add" data-v="${date}">${icon('ui-plus')}Add to ${date === s.today ? 'today' : dayName(date)}</button>`,
+  };
+}
+
+/** Several days in one go: a level to paint with, and what has been painted so far. "" is "work it out for me". */
+export const busy: { level: Level | ''; days: Record<string, Level | ''> } = { level: 'busy', days: {} };
+export function busySheet(s: Snapshot): Sheet {
+  const first = mondayOf(s.today), n = Object.keys(busy.days).length;
+  return {
+    title: 'How busy are your days?',
+    body: html`<p class="sub">Pick how a day looks, then tap every day it fits. You can use more than one before you save.</p>
+      <div class="choices">${(['free', 'light', 'busy', 'flat'] as Level[]).map(l => choice('busy-level', l, html`${icon(`level-${l}`)}${settings.levelWords[l]}`, busy.level === l, 'with-icon'))}${choice('busy-level', '', 'Work it out for me', busy.level === '')}</div>
+      ${Array.from({ length: WEEKS }, (_, i) => {
+        const monday = addDays(first, i * 7), dates = range(monday, 7);
+        return html`<div class="paint-week"><h3>${weekTitle(i, monday)}</h3>
+          <div class="days" aria-hidden="true">${dates.map(d => html`<span class="${d === s.today ? 'today' : ''}">${dayShort(d)}<b>${dayNumber(d)}</b></span>`)}</div>
+          <div class="heat">${dates.map(d => {
+            const now = s.days[s.me][d], to = busy.days[d], auto = to === '', key = auto ? 'unknown' : to || levelKey(now), word = auto ? 'Auto' : to ? settings.levelWords[to] : now ? dayWord(now) : '?';
+            return html`<button type="button" data-do="busy-day" data-v="${d}" data-level="${key}" aria-pressed="${d in busy.days ? 'true' : 'false'}" aria-label="${longDate(d)}: ${auto ? 'worked out for you' : word}">${icon(auto || !(to || now) ? 'ui-refresh' : `level-${key}`)}<span>${word}</span></button>`;
+          })}</div></div>`;
+      })}
+      <p class="hint">Only changes your own squares, on both phones. Tap a day again to leave it as it was.</p>`,
+    foot: html`<button class="main-button" data-do="busy-save" ${n ? '' : 'disabled'}>${n ? `Save ${n} ${n === 1 ? 'day' : 'days'}` : 'Tap the days it fits'}</button>`,
   };
 }
 
@@ -69,7 +93,7 @@ export function deleteSheet(id: string): Sheet {
 
 export function meSheet(s: Snapshot): Sheet {
   const f: Feeling = s.feelings[s.me] ?? {}, b = s.battery[s.me], mode = s.prefs.battery, fs = settings.feelings;
-  const custom = !!f.recharge && !fs.recharge.includes(f.recharge);
+  const chosen = charging(f), own = chosen.filter(r => !fs.recharge.includes(r));
   const writing = app.forms.rechargeOpen === '1';
   return {
     title: 'How are you going?',
@@ -79,7 +103,7 @@ export function meSheet(s: Snapshot): Sheet {
       <h3>What I need</h3>
       <div class="choices">${fs.needs.map(n => choice('need', n.id, s.words[n.id as Need] ?? n.label, !!f.needs?.includes(n.id as never)))}${choice('im-okay', '', "I'm okay", !!f.imOkay, 'okay')}</div>
       <h3>Recharging with</h3>
-      <div class="choices">${fs.recharge.map(r => choice('recharge', r, r, f.recharge === r))}${choice('recharge-own', '', custom ? f.recharge! : 'My own words', custom || writing)}</div>
+      <div class="choices">${[...fs.recharge, ...own].map(r => choice('recharge', r, r, chosen.includes(r)))}${choice('recharge-own', '', 'My own words', writing)}</div>
       ${writing && html`<div class="inline-form"><input id="own-recharge" name="recharge" maxlength="${fs.rechargeLimit}" placeholder="Long bath, loud music" aria-label="Recharging with, in your own words" value="${app.forms.recharge ?? ''}" enterkeyhint="done"><button class="small-button" data-do="recharge-save">Save</button></div>`}
       <h3>Tiredness battery</h3>
       ${mode !== 'hidden' && html`<div class="big-battery" data-word="${b?.word ?? ''}" role="group" aria-label="How charged are you?">${CHARGE.map((w, i) =>

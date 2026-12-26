@@ -1,7 +1,7 @@
 // The home screen: countdown, two cards, today's timetable, the week, the fun corner. Nothing else.
 import type { FunView, PersonId, Snapshot } from '../core/types.ts';
 import { addDays, dateZh, dayNumber, dayShort, daysBetween, longDate, mondayOf, range, shortDate } from '../core/dates.ts';
-import { dayWord, dayWords, feelingSticker, feelingText, labelsFor, timeText } from '../core/words.ts';
+import { charging, dayWord, dayWords, feelingSticker, feelingText, labelsFor, timeText } from '../core/words.ts';
 import { battery, levelChip, levelKey, mainThing, other, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
 import { timetablePanel } from './timetable.ts';
@@ -31,7 +31,7 @@ function card(s: Snapshot, who: PersonId): Safe {
       ? html`${face ? sticker(face) : html`<span class="big-icon">${icon('ui-wave')}</span>`}<span class="feeling">${text}</span>`
       : html`<span class="big-icon" data-level="${levelKey(today)}">${thing ? typeIcon(thing, s.today) : icon(today ? 'level-free' : 'ui-refresh')}</span>
         <span class="doing"><b>${words ? words.title : today ? 'A free day' : 'Not saved yet'}</b><small>${words ? [words.under, timeText(thing!, s.today, inChinese())].filter(Boolean).join(inChinese() ? '，' : ', ') : today ? 'Nothing on' : 'Needs a connection'}</small></span>`}</span>
-    ${f?.recharge && html`<span class="chip recharge">${icon('type-recharge')}${f.recharge}</span>`}
+    ${charging(f).length > 0 && html`<span class="chip recharge">${icon('type-recharge')}<span>${charging(f).join(', ')}</span></span>`}
     <span class="person-foot">${levelChip(today)}${power && battery(power)}</span>
   </button>`;
 }
@@ -88,6 +88,7 @@ export function plans(s: Snapshot, row: (e: Snapshot['entries'][number], d: stri
   const first = mondayOf(s.today), soon = s.open.filter(d => daysBetween(s.today, d) < 14);
   return html`<header class="plain-top"><h1>Plans</h1><button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></header>
     <main>
+      <button class="link-row" data-do="busy-days">${icon('level-busy')}<span>How busy are your days?</span>${icon('ui-right')}</button>
       ${soon.length > 0 && html`<section class="open-evenings"><h2>${icon('ui-moon')}Open evenings</h2><p>${soon.map(d => html`<button class="chip open" data-do="day" data-v="${d}">${d === s.today ? 'Tonight' : `${dayShort(d)} ${dayNumber(d)}`}</button>`)}</p></section>`}
       ${Array.from({ length: WEEKS }, (_, i) => {
         const monday = addDays(first, i * 7);

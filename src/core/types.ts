@@ -45,10 +45,10 @@ export type Scope = 'one' | 'later' | 'all';
 export interface DayLevel { level: Level; kind: DayKind; set?: boolean }
 
 export type How = 'great' | 'good' | 'okay' | 'tough';
-export type Need = 'space' | 'quiet' | 'company' | 'chat' | 'hug';
+export type Need = 'space' | 'quiet' | 'company' | 'chat' | 'hug' | 'sleep' | 'food' | 'air';
 /** The couple's own names for what someone needs. Kept in the back end, never in this code. */
 export type OwnWords = Partial<Record<Need, string>>;
-export interface Feeling { how?: How; needs?: Need[]; imOkay?: boolean; recharge?: string }
+export interface Feeling { how?: How; needs?: Need[]; imOkay?: boolean; recharge?: string[] }
 
 export type BatteryWord = 'charged' | 'good' | 'average' | 'tired' | 'very-tired';
 export type BatteryMode = 'auto' | 'manual' | 'hidden';
@@ -135,6 +135,8 @@ export type Request =
   | { action: 'owner'; entryId: string; owner: Owner }
   | { action: 'hide'; entryId: string; hidden: boolean }
   | { action: 'level'; date: string; level: Level | null }
+  /** Several days in one go. null: worked out from the plans again. */
+  | { action: 'levels'; levels: Record<string, Level | null> }
   | { action: 'feeling'; feeling: Feeling | null }
   | { action: 'battery'; word: BatteryWord | null }
   | { action: 'prefs'; prefs: Partial<Prefs> }
