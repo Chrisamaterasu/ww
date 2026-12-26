@@ -48,7 +48,7 @@ function sky(c, light, seed) {
   return `<path d="M0 0h${W}v${H}H0z" fill="url(#sky)"/>${stars && `<g fill="#fff3d6">${stars}</g>`}
 <circle cx="${sx}" cy="${sy}" r="${sr * 7}" fill="url(#glow)"/>
 ${night ? `<path d="M${sx} ${sy - sr}a${sr} ${sr} 0 1 0 ${sr} ${n(sr * 1.25)}a${n(sr * 0.86)} ${n(sr * 0.86)} 0 0 1 ${-sr} ${n(-sr * 1.25)}z" fill="${c.sun}"/>` : `<circle cx="${sx}" cy="${sy}" r="${sr}" fill="${c.sun}"/>`}
-${c.puff ? puffs(c.puff) : wisp(520, 112, 400, 24, night ? 0.14 : 0.62) + wisp(760, 232, 330, 17, night ? 0.14 : 0.55) + wisp(-90, 268, 420, 18, night ? 0.1 : 0.42)}`;
+${c.puff ? puffs(c.puff) : wisp(520, 112, 400, 24, night ? 0.14 : 0.62) + wisp(760, 232, 330, 17, night ? 0.14 : 0.55) + wisp(-90, 268, 420, 18, night ? 0.1 : c.wisp ?? 0.42)}`;
 }
 
 const PLACES = {
