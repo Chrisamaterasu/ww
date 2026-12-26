@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import settings from '../src/settings.json' with { type: 'json' };
 import type { Entry, EntryType, Level } from '../src/core/types.ts';
 import { batteryPercent, batteryWord, dayLevel, eveningOpen, guessBattery, guessType, nextCountdown } from '../src/core/week.ts';
 import { batteryText, dayWords, feelingText, labelsFor, timeText } from '../src/core/words.ts';
@@ -127,4 +128,9 @@ test('countdown uses the nearest shared plan that is looked forward to', () => {
 test('types guessed from titles', () => {
   const g = Object.fromEntries(['Pilates', 'Gym with Jo', 'Drop-off', 'Pick up Mum', 'Violin', 'Dentist', 'Doctors', 'Book club', 'Gymnastics show', 'Mumbai call'].map(t => [t, guessType(t)]));
   assert.deepEqual(g, { Pilates: 'exercise', 'Gym with Jo': 'exercise', 'Drop-off': 'driving', 'Pick up Mum': 'driving', Violin: 'kids', Dentist: 'appointment', Doctors: 'appointment', 'Book club': 'other', 'Gymnastics show': 'other', 'Mumbai call': 'other' });
+});
+
+test('every kind of plan has a name in both languages', () => {
+  for (const [type, l] of Object.entries(settings.labels)) { const zh = (settings.labelsZh as Record<string, typeof l>)[type]; for (const k of ['title', 'under', 'short'] as const) assert.match(zh?.[k] ?? '', /\p{Script=Han}/u, `${type} ${k}`); }
+  assert.equal(guessType('下午3点看牙'), 'appointment'); assert.equal(guessType('Dinner with Jo'), 'social'); assert.equal(guessType('琴课'), 'kids');
 });

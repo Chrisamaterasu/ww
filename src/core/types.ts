@@ -32,6 +32,8 @@ export interface Entry {
   hidden?: boolean;
   /** Details were withheld by its owner. */
   brief?: boolean;
+  /** The other person's words in the reader's language. The original stays in title and note, so changing a plan can't lose it. */
+  translated?: { title?: string; note?: string };
 }
 
 export type EntryDraft = Pick<Entry,
@@ -59,7 +61,9 @@ export type When = 'day' | 'night' | 'any';
 /** ink: whether dark or light words read best on it. ground and sky: colours taken from the photo itself. */
 export interface ScenePhoto { id: string; owner: PersonId; when: When; ink: 'dark' | 'light'; ground: string; sky: string }
 export interface Scenes { off: string[]; photos: ScenePhoto[] }
-export interface Prefs { battery: BatteryMode; briefAppointments: boolean }
+/** The language someone reads plans in. */
+export type Reads = 'asis' | 'en' | 'zh';
+export interface Prefs { battery: BatteryMode; briefAppointments: boolean; reads: Reads }
 
 export interface PersonInfo { name: string; workKinds?: EntryType[]; order?: EntryType[] }
 
@@ -124,6 +128,8 @@ export type Request =
   | { action: 'approve'; items: { id: string; title?: string; note?: string }[] }
   | { action: 'dismiss'; ids: string[] }
   | { action: 'calendar-stop' }
+  /** A better translation of a plan's title, remembered for next time; empty goes back to the automatic one. */
+  | { action: 'fix-words'; entryId: string; says: string }
   /** calendar: plans from this phone's own calendar, or null to take them all away. start: the person has just switched it on. */
   | { action: 'widget'; calendar?: OwnPlan[] | null; start?: boolean };
 

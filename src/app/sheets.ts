@@ -6,7 +6,7 @@ import { batteryText, feelingText, labelsFor, timeText } from '../core/words.ts'
 import { covers } from '../core/week.ts';
 import { battery, CHARGE, choice, entryRow, levelChip, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
-import { icon, sticker, theme } from './theme.ts';
+import { icon, labels, sticker, theme } from './theme.ts';
 import { app, recall } from './state.ts';
 import { demo } from './no-demo.ts';
 
@@ -37,13 +37,17 @@ export function entrySheet(s: Snapshot, id: string, date: string): Sheet {
     if (c?.id === id) return { title: c.title, body: html`<p class="sub">${longDate(c.date)}</p><p class="nothing">This one is further off than the plans kept on this phone.</p>` };
     return { title: 'Plan', body: html`<p class="nothing">That plan isn't there any more.</p>` };
   }
-  const { title, under } = labelsFor(e, theme.labels, date), when = timeText(e, date), more = e.repeats ? '|ask' : '';
+  const { title, under } = labelsFor(e, labels(), date), when = timeText(e, date), more = e.repeats ? '|ask' : '';
   const span = e.endDate > e.startDate && e.allDay ? `${shortDate(e.startDate)} to ${shortDate(e.endDate)}` : longDate(covers(e, date) ? date : e.startDate);
   return {
     title,
     body: html`<div class="entry-head">${typeIcon(e, date)}<div>${under && html`<p class="under">${under}</p>`}<p>${span}${when && html`<br>${when}`}</p>
         <p class="marks-line">${ownerTag(s, e.owner)}${e.repeats && html`<span class="chip">${icon('ui-repeat')}Repeats</span>`}${e.forward && html`<span class="chip glow">${icon('ui-star')}Looking forward to this</span>`}</p></div></div>
-      ${e.note && html`<p class="note">${e.note}</p>`}
+      ${e.note && html`<p class="note">${e.translated?.note ?? e.note}</p>`}
+      ${e.translated && html`<p class="hint">Translated. As written: ${[e.translated.title && e.title, e.translated.note && e.note].filter(Boolean).join(' / ')}</p>
+        ${e.translated.title && (app.forms.fixing === id
+          ? html`<label class="field"><span>Better words for "${e.title}"</span><input name="fixed" maxlength="${settings.add.titleLimit}" value="${app.forms.fixed ?? e.translated.title}"></label><button class="small-button" data-do="fix-save" data-v="${id}">Remember this</button>`
+          : html`<button class="small-button quiet" data-do="fix-words" data-v="${id}">Fix the translation</button>`)}`}
       ${e.untagged && html`<h3>Whose is this?</h3><div class="choices">${choice('owner', `${id}|${s.me}`, 'Mine', false)}${choice('owner', `${id}|${other(s.me)}`, s.people[other(s.me)].name, false)}${choice('owner', `${id}|both`, 'Both', false)}</div>`}
       ${e.owner === s.me && toggle('hide', `${id}|${e.hidden ? '' : '1'}`, 'Hide this entry', !!e.hidden, `Only you will see it. It won't count towards how busy you look.`)}
       ${e.outside && html`<p class="hint">From ${e.owner === s.me ? 'your' : `${s.people[other(s.me)].name}'s`} own calendar, so it can only be changed there.</p>`}
@@ -128,7 +132,7 @@ export function plannerSheet(): Sheet {
     body: planner.problem ? html`<p class="nothing">Couldn't reach the planner. Try again in a bit.</p>` : !planner.items ? html`<p class="nothing">Having a look...</p>` : html`
       <p class="sub">Nothing goes in the calendar until you say so.</p>
       ${planner.items.length ? html`<ul class="entries">${planner.items.map(x => {
-        const e: Entry = { ...x, owner: 'a', allDay: !x.start }, { title, under } = labelsFor(e, theme.labels), when = timeText(e);
+        const e: Entry = { ...x, owner: 'a', allDay: !x.start }, { title, under } = labelsFor(e, labels()), when = timeText(e);
         const open = planner.open === x.id;
         return html`<li class="suggestion"><div class="suggestion-head">${typeIcon(e)}<span class="entry-text"><b>${title}</b><span class="under">${under}</span><span class="when">${x.endDate > x.startDate ? `${shortDate(x.startDate)} to ${shortDate(x.endDate)}` : shortDate(x.startDate)}${when && `, ${when}`}</span></span></div>
           ${open && html`<label class="field"><span>In your own words (optional)</span><input name="title-${x.id}" maxlength="${settings.add.titleLimit}" value="${app.forms[`title-${x.id}`] ?? ''}"></label><label class="field"><span>Note (optional)</span><input name="note-${x.id}" maxlength="${settings.add.noteLimit}" value="${app.forms[`note-${x.id}`] ?? ''}"></label>`}
@@ -150,6 +154,9 @@ export function settingsSheet(s: Snapshot): Sheet {
       <button class="link-row" data-do="scenes">${icon('ui-picture')}<span>Pictures at the top</span>${icon('ui-right')}</button>
       <h3>The two of you</h3>
       <button class="link-row" data-do="ours">${icon('ui-pencil')}<span>Your own lines and words</span>${icon('ui-right')}</button>
+      <h3>Show me plans in</h3>
+      <div class="choices">${([['en', 'English'], ['zh', '中文'], ['asis', 'As written']] as const).map(([v, t]) => choice('reads', v, t, (s.prefs.reads ?? 'asis') === v))}</div>
+      <p class="hint">Translates what ${s.people[other(s.me)].name} types, or anything for both of you, when it's in the other language. Each phrase is looked up once and remembered. Open a plan to see the original or fix the wording. Your own stay as you typed them.</p>
       <h3>Private bits</h3>
       ${toggle('brief', s.prefs.briefAppointments ? '' : '1', 'Show my appointments without details', s.prefs.briefAppointments, `${s.people[other(s.me)].name} sees "Appointment" and the time, nothing else.`)}
       <p class="hint">To keep a single plan to yourself, open it and choose "Hide this entry".</p>

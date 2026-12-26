@@ -6,7 +6,7 @@ import { timetable, type Slot } from '../core/today.ts';
 import { shortLabel } from '../core/words.ts';
 import { other, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
-import { icon, theme } from './theme.ts';
+import { icon, labels } from './theme.ts';
 
 /** Which day is showing: 0 is today. Goes back to today whenever the app is put away. */
 export const peek = { ahead: 0 };
@@ -22,7 +22,7 @@ export function timetableMark(s: Snapshot): string {
 }
 
 const nameOf = (s: Snapshot, who: PersonId) => (who === s.me ? 'You' : s.people[who].name);
-const words = (x: Slot, date: string) => [shortLabel(x.entry, theme.labels, date), x.entry.site, x.tail].filter(Boolean) as string[];
+const words = (x: Slot, date: string) => [shortLabel(x.entry, labels(), date), x.entry.site, x.tail].filter(Boolean) as string[];
 
 function slot(x: Slot, date: string): Safe {
   const [what, ...more] = words(x, date);

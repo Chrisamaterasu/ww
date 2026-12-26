@@ -3,19 +3,20 @@ import settings from '../settings.json' with { type: 'json' };
 import type { BatteryView, DayLevel, Entry, EntryType, Feeling, OwnWords } from './types.ts';
 import { isWeekend, sayTime } from './dates.ts';
 
+export const labelsZh: Labels = settings.labelsZh;
 export type Labels = Partial<Record<EntryType, { title?: string; under?: string; short?: string }>>;
 
 const kindOn = (e: Entry, date: string): EntryType => (e.type === 'oncall' && isWeekend(date) ? 'weekend-oncall' : e.type);
 /** One or two words for the timetable. Someone's own words win. */
 export const shortLabel = (e: Entry, theme: Labels = {}, date = e.startDate) =>
-  e.title || (theme[kindOn(e, date)]?.short ?? settings.labels[kindOn(e, date)].short);
+  e.translated?.title || e.title || (theme[kindOn(e, date)]?.short ?? settings.labels[kindOn(e, date)].short);
 
 export function labelsFor(e: Entry, theme: Labels = {}, date = e.startDate): { title: string; under: string } {
   const type = kindOn(e, date);
   const base = settings.labels[type], over = theme[type];
   const plain = over?.under ?? base.under;
   // An entry in someone's own words keeps them; the plain meaning goes underneath.
-  const title = e.title || (e.brief ? plain : over?.title ?? base.title);
+  const title = e.translated?.title || e.title || (e.brief ? plain : over?.title ?? base.title);
   const under = [e.brief ? '' : plain, e.site].filter(Boolean).join(', ');
   return { title, under };
 }

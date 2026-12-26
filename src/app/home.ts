@@ -5,7 +5,7 @@ import { dayWord, dayWords, feelingSticker, feelingText, labelsFor, timeText } f
 import { battery, levelChip, levelKey, mainThing, other, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
 import { timetablePanel } from './timetable.ts';
-import { icon, sticker, theme } from './theme.ts';
+import { icon, labels, sticker, theme } from './theme.ts';
 import { demo } from './no-demo.ts';
 
 export const WEEKS = 5;
@@ -24,7 +24,7 @@ function countdown(s: Snapshot): Safe {
 function card(s: Snapshot, who: PersonId): Safe {
   const mine = who === s.me, f = s.feelings[who], text = feelingText(f, s.words), face = feelingSticker(f);
   const today = s.days[who][s.today], thing = mainThing(s, s.today, who), power = s.battery[who];
-  const words = thing && labelsFor(thing, theme.labels, s.today);
+  const words = thing && labelsFor(thing, labels(), s.today);
   return html`<button class="person" data-who="${who}" data-do="${mine ? 'me' : 'day'}" data-v="${mine ? '' : s.today}">
     <span class="person-top"><span class="person-name">${mine ? 'You' : s.people[who].name}</span>${mine && html`<span class="pencil">${icon('ui-pencil')}<span class="sr">Change how you are going</span></span>`}</span>
     <span class="mood ${text ? 'felt' : ''}">${text

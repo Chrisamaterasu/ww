@@ -1,7 +1,7 @@
 // Loads a theme folder. Nothing here knows what any theme looks like.
-import type { Labels } from '../core/words.ts';
+import { labelsZh, type Labels } from '../core/words.ts';
 import type { Light } from '../core/types.ts';
-import { recall, save } from './state.ts';
+import { current, recall, save } from './state.ts';
 import { html, type Safe } from './html.ts';
 
 interface Theme { name: string; labels: Labels; scenes: { id: string; name: string }[]; skies: Record<Light, string>; stickers: { id: string; label: string }[]; browserColour: { light: string; dark: string } }
@@ -33,3 +33,5 @@ export const sticker = (id: string, spoken = false): Safe => {
   const s = theme.stickers.find(x => x.id === id);
   return s ? html`<img class="sticker" src="${theme.base}stickers/${id}.svg" alt="${spoken ? s.label : ''}" width="120" height="120" draggable="false">` : html``;
 };
+/** What kinds of plan are called, in the language this person reads. */
+export const labels = (): Labels => (current()?.prefs.reads === 'zh' ? labelsZh : theme.labels);

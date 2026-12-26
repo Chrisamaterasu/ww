@@ -5,7 +5,7 @@ import { batteryText, dayWord, dayWords, labelsFor, timeText } from '../core/wor
 import { daysBetween, isWeekend } from '../core/dates.ts';
 import { covers, isFor, pointsFor } from '../core/week.ts';
 import { html, type Safe } from './html.ts';
-import { icon, theme } from './theme.ts';
+import { icon, labels, theme } from './theme.ts';
 
 export const other = (p: PersonId): PersonId => (p === 'a' ? 'b' : 'a');
 export const nameOf = (s: Snapshot, o: Owner) => (o === 'both' ? 'Both' : o === s.me ? 'You' : s.people[o].name);
@@ -38,7 +38,7 @@ export const mainThing = (s: Snapshot, date: string, who: PersonId) =>
   onDay(s, date, who).filter(e => !e.hidden).sort((x, y) => pointsFor(y, date) - pointsFor(x, date))[0];
 
 export function entryRow(s: Snapshot, e: Entry, date: string): Safe {
-  const { title, under } = labelsFor(e, theme.labels, date), when = timeText(e, date);
+  const { title, under } = labelsFor(e, labels(), date), when = timeText(e, date);
   const nth = e.endDate > e.startDate && e.allDay ? `Day ${daysBetween(e.startDate, date) + 1} of ${daysBetween(e.startDate, e.endDate) + 1}` : '';
   return html`<li class="entry">
     <button class="entry-main" data-do="entry" data-v="${e.id}|${date}">
@@ -48,7 +48,7 @@ export function entryRow(s: Snapshot, e: Entry, date: string): Safe {
       <span class="entry-side">${ownerTag(s, e.owner)}
         <span class="marks">${e.forward && icon('ui-star')}${e.repeats && icon('ui-repeat')}${e.hidden && icon('ui-hidden')}</span></span>
     </button>
-    ${e.note && html`<p class="note">${e.note}</p>`}
+    ${e.note && html`<p class="note">${e.translated?.note ?? e.note}</p>`}
   </li>`;
 }
 
