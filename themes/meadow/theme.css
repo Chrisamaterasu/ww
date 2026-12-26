@@ -1,0 +1,151 @@
+/* Meadow: moss, still water and early light. Borrows its stickers, symbols, fonts and the two W's from Storybook.
+   The pictures are drawn by art/scenes-meadow.mjs. THEMES.md explains each value. */
+@font-face { font-family: "Averia Serif Libre"; font-weight: 400; font-display: swap; src: url("../storybook/fonts/averia-serif-libre-400.woff2") format("woff2"); }
+@font-face { font-family: "Averia Serif Libre"; font-weight: 700; font-display: swap; src: url("../storybook/fonts/averia-serif-libre-700.woff2") format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 400 800; font-display: swap; src: url("../storybook/fonts/nunito-400-800.woff2") format("woff2"); }
+@font-face { font-family: "Patrick Hand"; font-weight: 400; font-display: swap; src: url("../storybook/fonts/patrick-hand-400.woff2") format("woff2"); }
+
+:root {
+  color-scheme: light dark;
+
+  --page: #eff4ea;
+  --card: #fcfef8;
+  --card-edge: #d3e0ce;
+  --ink: #17251f;
+  --ink-soft: #4a5f54;
+  --line: #dbe6d8;
+  --accent: #1f6a4b;
+  --accent-ink: #ffffff;
+  --accent-soft: #dbefdc;
+  --accent-soft-ink: #1b5a40;
+  --focus: #2469ad;
+
+  --person-a: #245f8c;
+  --person-a-soft: #dbeaf4;
+  --person-b: #9c3a58;
+  --person-b-soft: #f8e2e6;
+
+  --free: #c6e6b0;    --free-ink: #28441d;
+  --light: #ede39c;   --light-ink: #453c10;
+  --busy: #f2b766;    --busy-ink: #482a08;
+  --flat: #b84a19;    --flat-ink: #ffffff;
+  --leave: #d3d8f3;   --leave-ink: #2f3365;
+  --away: #b9dfe8;    --away-ink: #174551;
+
+  --battery-charged: #5f9a4c;
+  --battery-good: #9fa737;
+  --battery-average: #cba530;
+  --battery-tired: #d98a38;
+  --battery-very-tired: #9d7196;
+  --battery-empty: #dce7d6;
+
+  --glow: #ffe08a;    --glow-ink: #473300;
+  --note: #f4f3c6;    --note-ink: #3b4120;
+  --toast: #17332a;   --toast-ink: #f0f8ee;
+  --shade: rgb(16 34 28 / 0.45);
+  --scene-sky: #93cbd8;
+  --scene-ink-day: #1c2f2a;
+  --scene-ink-night: #f3fbf2;
+  --scene-button-day: rgb(252 254 248 / 0.72);
+  --scene-button-night: rgb(8 26 32 / 0.5);
+  --scene-halo-day: rgb(246 252 240 / 0.6);
+  --scene-halo-night: rgb(5 20 26 / 0.6);
+  --scene-halo: var(--scene-halo-day);
+  --scene-ink: var(--scene-ink-day);
+  --scene-button: var(--scene-button-day);
+  --scene-dim: 1;
+  --pair-width: min(9.6rem, 41vw);
+
+  --font-title: "Averia Serif Libre", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", Georgia, serif;
+  --font-body: "Nunito", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-note: "Patrick Hand", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", "Segoe Print", cursive;
+  --weight-title: 700;
+  --weight-strong: 750;
+  --leading: 1.35;
+  --text-cell: min(0.7rem, 3.7vw);
+  --text-2xs: 0.7rem;
+  --text-xs: 0.78rem;
+  --text-s: 0.88rem;
+  --text-m: 1rem;
+  --text-l: 1.18rem;
+  --text-xl: 1.5rem;
+  --text-count: 4.6rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.25rem;
+  --gutter: 12px;
+  --touch: 44px;
+
+  --round-s: 8px;
+  --round-m: 14px;
+  --round-l: 22px;
+  --round-pill: 999px;
+  --edge: 1.5px;
+  --shadow-card: 0 1px 0 #d0dccb, 0 10px 20px -14px rgb(30 70 50 / 0.45);
+  --shadow-sheet: 0 -10px 40px rgb(16 34 28 / 0.25);
+  --shadow-note: 0 3px 6px -2px rgb(40 70 40 / 0.35);
+  --note-tilt: -0.8deg;
+
+  --scene-height: 16.5rem;
+  --sticker-card: 5.4rem;
+  --sticker-fun: 6.4rem;
+  --motion: 260ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Artwork slots */
+.scene { background: var(--scene-sky) url("scenes/elder-day.svg") center bottom / cover no-repeat; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0c181b;
+    --card: #152529;
+    --card-edge: #264046;
+    --ink: #e7f2ec;
+    --ink-soft: #a9c1ba;
+    --line: #26393e;
+    --accent: #84dcae;
+    --accent-ink: #06281a;
+    --accent-soft: #1f4538;
+    --accent-soft-ink: #cbf3dd;
+    --focus: #9ad8f0;
+
+    --person-a: #92cbe8;
+    --person-a-soft: #1f4052;
+    --person-b: #f2a8b8;
+    --person-b-soft: #4c2c3a;
+
+    --free: #356343;    --free-ink: #eaf8e4;
+    --light: #676729;   --light-ink: #fdf9d6;
+    --busy: #955d1a;    --busy-ink: #ffffff;
+    --flat: #ec8a54;    --flat-ink: #33140a;
+    --leave: #434f8a;   --leave-ink: #eef1ff;
+    --away: #265c69;    --away-ink: #e2f7fb;
+
+    --battery-charged: #86c773;
+    --battery-good: #bfcb62;
+    --battery-average: #e4c052;
+    --battery-tired: #eda255;
+    --battery-very-tired: #bf97c0;
+    --battery-empty: #2f474c;
+
+    --glow: #ffe08a;    --glow-ink: #473300;
+    --note: #3b482c;    --note-ink: #f3f6cf;
+    --toast: #e7f2ec;   --toast-ink: #13251f;
+    --shade: rgb(3 10 12 / 0.6);
+    --scene-sky: #071a28;
+    --scene-halo: var(--scene-halo-night);
+    --scene-ink: var(--scene-ink-night);
+    --scene-button: var(--scene-button-night);
+    --scene-dim: 0.94;
+
+    --shadow-card: 0 1px 0 #081214, 0 10px 20px -14px rgb(0 0 0 / 0.75);
+    --shadow-sheet: 0 -10px 40px rgb(0 0 0 / 0.5);
+    --shadow-note: 0 3px 6px -2px rgb(0 0 0 / 0.5);
+  }
+  .scene { background-image: url("scenes/elder-night.svg"); }
+}

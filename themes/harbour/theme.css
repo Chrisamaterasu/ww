@@ -1,0 +1,146 @@
+/* Harbour: crisp and cool, system fonts, square corners. A small second theme that proves the slot works. */
+
+:root {
+  color-scheme: light dark;
+
+  --page: #e9f0f2;
+  --card: #ffffff;
+  --card-edge: #c4d4da;
+  --ink: #13303d;
+  --ink-soft: #456170;
+  --line: #d5e1e5;
+  --accent: #0c5a73;
+  --accent-ink: #ffffff;
+  --accent-soft: #d5eaf0;
+  --accent-soft-ink: #0a4a5f;
+  --focus: #9a3d00;
+
+  --person-a: #1c5fa8;
+  --person-a-soft: #dbe8f8;
+  --person-b: #8a4b9c;
+  --person-b-soft: #f0e2f4;
+
+  --free: #c4e8d2;    --free-ink: #143f29;
+  --light: #f3ecb0;   --light-ink: #454010;
+  --busy: #f8bf7a;    --busy-ink: #4a2900;
+  --flat: #b8450f;    --flat-ink: #ffffff;
+  --leave: #d6d4f4;   --leave-ink: #312c66;
+  --away: #bfe3ee;    --away-ink: #0f4354;
+
+  --battery-charged: #6d9b4e;
+  --battery-good: #a9a63a;
+  --battery-average: #cfa52a;
+  --battery-tired: #db8a35;
+  --battery-very-tired: #a86f8c;
+  --battery-empty: #dbe5e9;
+
+  --glow: #ffd976;    --glow-ink: #4a3200;
+  --note: #fdf6cf;    --note-ink: #3d3a1c;
+  --toast: #13303d;   --toast-ink: #ffffff;
+  --shade: rgb(10 34 46 / 0.45);
+  --scene-sky: #9ccbd9;
+  --scene-ink-day: #0e2f3d;
+  --scene-ink-night: #f2fbff;
+  --scene-button-day: rgb(255 255 255 / 0.75);
+  --scene-button-night: rgb(10 30 40 / 0.55);
+  --scene-halo-day: rgb(255 250 238 / 0.6);
+  --scene-halo-night: rgb(20 16 40 / 0.6);
+  --scene-halo: var(--scene-halo-day);
+  --scene-ink: var(--scene-ink-day);
+  --scene-button: var(--scene-button-day);
+  --scene-dim: 1;
+  --pair-width: min(9.6rem, 41vw);
+
+  --font-title: "Trebuchet MS", "Avenir Next", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-body: system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-note: "Segoe Print", "Bradley Hand", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", cursive;
+  --weight-title: 700;
+  --weight-strong: 700;
+  --leading: 1.35;
+  --text-cell: min(0.7rem, 3.7vw);
+  --text-2xs: 0.7rem;
+  --text-xs: 0.78rem;
+  --text-s: 0.88rem;
+  --text-m: 1rem;
+  --text-l: 1.18rem;
+  --text-xl: 1.5rem;
+  --text-count: 4.2rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.25rem;
+  --gutter: 12px;
+  --touch: 44px;
+
+  --round-s: 3px;
+  --round-m: 5px;
+  --round-l: 8px;
+  --round-pill: 999px;
+  --edge: 1px;
+  --shadow-card: none;
+  --shadow-sheet: 0 -10px 40px rgb(45 32 38 / 0.25);
+  --shadow-note: 0 3px 6px -2px rgb(90 64 40 / 0.35);
+  --note-tilt: 0deg;
+
+  --scene-height: 16.5rem;
+  --sticker-card: 5.4rem;
+  --sticker-fun: 6.4rem;
+  --motion: 260ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Artwork slots */
+.scene { background: var(--scene-sky) url("../storybook/scenes/coast-day.svg") center bottom / cover no-repeat; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0f1f27;
+    --card: #182d37;
+    --card-edge: #2f4a56;
+    --ink: #eaf4f7;
+    --ink-soft: #b3c8d0;
+    --line: #2f4a56;
+    --accent: #8ed3e8;
+    --accent-ink: #06303d;
+    --accent-soft: #1f4756;
+    --accent-soft-ink: #d3f1fa;
+    --focus: #a5d8ef;
+
+    --person-a: #9cc6f5;
+    --person-a-soft: #21405f;
+    --person-b: #ddb0ea;
+    --person-b-soft: #47304f;
+
+    --free: #2f6147;    --free-ink: #eef8e2;
+    --light: #6b6527;   --light-ink: #fff8d8;
+    --busy: #a16318;    --busy-ink: #ffffff;
+    --flat: #f08a54;    --flat-ink: #35130a;
+    --leave: #484a8c;   --leave-ink: #eef1ff;
+    --away: #22596b;    --away-ink: #e5f8fa;
+
+    --battery-charged: #93c573;
+    --battery-good: #c3c962;
+    --battery-average: #e6bd4e;
+    --battery-tired: #ee9f52;
+    --battery-very-tired: #c795b4;
+    --battery-empty: #35505c;
+
+    --glow: #ffd976;    --glow-ink: #4a3200;
+    --note: #4c4a2b;    --note-ink: #fbf5cf;
+    --toast: #eaf4f7;   --toast-ink: #10242d;
+    --shade: rgb(10 8 18 / 0.6);
+    --scene-sky: #0d1230;
+    --scene-halo: var(--scene-halo-night);
+    --scene-ink: var(--scene-ink-night);
+    --scene-button: var(--scene-button-night);
+    --scene-dim: 0.94;
+
+    --shadow-card: none;
+    --shadow-sheet: 0 -10px 40px rgb(0 0 0 / 0.5);
+    --shadow-note: 0 3px 6px -2px rgb(0 0 0 / 0.5);
+  }
+  .scene { background-image: url("../storybook/scenes/coast-night.svg"); }
+}
