@@ -4,7 +4,7 @@
     "ward": 3, "work": 3, "weekend-work": 3,
     "oncall": 2, "clinic": 2,
     "appointment": 1, "exercise": 1, "social": 1, "driving": 1, "kids": 1, "gaming": 1, "club": 1, "other": 1,
-    "recharge": 0, "leave": 0, "away": 0
+    "recharge": 0, "leave": 0, "away": 0, "day": 0
   },
   "levels": { "light": 1, "busy": 3, "flat": 5 },
   "levelWords": { "free": "Free", "light": "Light", "busy": "Busy", "flat": "Flat out", "leave": "Leave", "away": "Away" },
@@ -12,7 +12,7 @@
   "overnightCountsAfter": "06:00",
   "evening": {
     "start": "18:00", "end": "22:00", "unknownFinishBlocksFrom": "15:00",
-    "allDayLeavesEveningOpen": ["work", "ward", "weekend-work", "clinic", "leave"]
+    "allDayLeavesEveningOpen": ["work", "ward", "weekend-work", "clinic", "leave", "day"]
   },
   "battery": {
     "start": 80, "days": 7,
@@ -38,6 +38,7 @@
     "gaming": { "title": "Gone questing", "under": "Gaming", "short": "Gaming" },
     "club": { "title": "Club night", "under": "Club", "short": "Club" },
     "recharge": { "title": "Recharging", "under": "Recharge", "short": "Recharge" },
+    "day": { "title": "A day to remember", "under": "Special day", "short": "Special" },
     "other": { "title": "Something on", "under": "Plan", "short": "Plan" }
   },
   "add": {
@@ -110,6 +111,7 @@
     "gaming": { "title": "打怪升级", "under": "玩游戏", "short": "游戏" },
     "club": { "title": "俱乐部时间", "under": "俱乐部活动", "short": "俱乐部" },
     "recharge": { "title": "充电中", "under": "休息", "short": "休息" },
+    "day": { "title": "值得记住的一天", "under": "特别的日子", "short": "特别" },
     "other": { "title": "有点事", "under": "安排", "short": "安排" }
   },
   "guessType": {

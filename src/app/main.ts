@@ -349,15 +349,19 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   planner: async () => { sheets.planner.items = null; sheets.planner.problem = false; openSheet('planner'); listed(await send({ action: 'suggestions' })); },
   'plan-words': v => { sheets.planner.open = v; draw(); },
   approve: async v => {
-    const all = sheets.planner.items ?? [];
-    const items = all.filter(x => v === '*' || x.id === v).map(x => ({ id: x.id, title: app.forms[`title-${x.id}`], note: app.forms[`note-${x.id}`] }));
+    const all = sheets.planner.items ?? [], change = sheets.planner.changes.find(c => c.id === v);
+    if (change) return listed(await act({ action: 'approve', items: [{ id: v }] }, change.now ? 'Updated' : 'Removed'));
+    const items = all.filter(x => v === '*' || x.id === v).map(x => {
+      const who = app.forms[`who-${x.id}`]?.trim();
+      return { id: x.id, title: app.forms[`title-${x.id}`] || (who ? `${x.title} with ${who}` : undefined), note: app.forms[`note-${x.id}`] };
+    });
     // A few at a time, since each one is a separate visit to the calendar.
     for (let i = 0; i < items.length; i += 5) {
       const last = i + 5 >= items.length, r = await act({ action: 'approve', items: items.slice(i, i + 5) }, last ? items.length > 1 ? 'All added' : 'Added' : '');
       listed(r); if (!r.ok) return;
     }
   },
-  dismiss: async v => listed(await act({ action: 'dismiss', ids: [v] }, 'Skipped')),
+  dismiss: async v => listed(await act({ action: 'dismiss', ids: [v] }, sheets.planner.changes.some(c => c.id === v) ? 'Left as it is' : 'Skipped')),
 };
 async function addPhoto(quiet = false): Promise<boolean> {
   const photo = pool.upload(); return !!photo && (await act({ action: 'scene-add', ...photo }, quiet ? '' : 'Added')).ok;
@@ -369,7 +373,7 @@ async function nextPhoto(): Promise<void> {
   if (++pool.adding.at < pool.adding.files.length) await pool.develop(true); else { pool.adding.files = []; openSheet('scenes'); }
 }
 function listed(r: Reply): void {
-  if (r.suggestions) Object.assign(sheets.planner, { items: r.suggestions, notRecognised: r.notRecognised, needsChecking: r.needsChecking });
+  if (r.suggestions) Object.assign(sheets.planner, { items: r.suggestions, changes: r.changes ?? [], notRecognised: r.notRecognised, needsChecking: r.needsChecking });
   else if (!sheets.planner.items) sheets.planner.problem = true;
   draw();
 }

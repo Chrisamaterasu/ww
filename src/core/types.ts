@@ -4,7 +4,9 @@ export type Owner = PersonId | 'both';
 export type EntryType =
   | 'weekend-oncall' | 'ward' | 'work' | 'weekend-work' | 'oncall' | 'clinic'
   | 'appointment' | 'exercise' | 'social' | 'driving' | 'kids' | 'gaming' | 'club' | 'other'
-  | 'recharge' | 'leave' | 'away';
+  | 'recharge' | 'leave' | 'away'
+  /** A birthday or a public holiday: worth knowing, but nothing to be busy with. */
+  | 'day';
 export type Level = 'free' | 'light' | 'busy' | 'flat';
 export type DayKind = 'normal' | 'leave' | 'away';
 
@@ -114,7 +116,12 @@ export interface Snapshot {
 
 export interface Suggestion {
   id: string; type: EntryType; site?: string; startDate: string; endDate: string; start?: string; end?: string;
+  title?: string; note?: string; owner?: 'both';
+  /** Something the list didn't say, worth asking before it goes in. */
+  ask?: 'who';
 }
+/** A plan that came from the list and has since changed there. now: what the list says today; missing when the line has gone. */
+export interface Change { id: string; was: Entry; now?: Suggestion }
 
 export interface WidgetData {
   v: 1; name: string; today: string; level: string; kind: DayKind | Level; feeling?: string; sticker?: string; line: string;
@@ -169,6 +176,7 @@ export interface Reply {
   undo?: string;
   picture?: string;
   suggestions?: Suggestion[];
+  changes?: Change[];
   notRecognised?: number;
   needsChecking?: number;
   widget?: WidgetData;

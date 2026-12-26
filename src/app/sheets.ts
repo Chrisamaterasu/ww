@@ -1,6 +1,6 @@
 // Everything that slides up from the bottom.
 import settings from '../settings.json' with { type: 'json' };
-import type { BatteryMode, Couple, DayLevel, Entry, Feeling, Level, Need, PersonId, Snapshot, Suggestion } from '../core/types.ts';
+import type { Change, BatteryMode, Couple, DayLevel, Entry, Feeling, Level, Need, PersonId, Snapshot, Suggestion } from '../core/types.ts';
 import { addDays, dateZh, dayName, dayNumber, dayShort, longDate, mondayOf, range, relativeDate, shortDate } from '../core/dates.ts';
 import { batteryText, charging, dayWord, feelingText, labelsFor, timeText } from '../core/words.ts';
 import { covers } from '../core/week.ts';
@@ -154,21 +154,26 @@ export function oursSheet(s: Snapshot): Sheet {
   };
 }
 
-export const planner: { items: Suggestion[] | null; notRecognised: number; needsChecking: number; open: string; problem?: boolean } = { items: null, notRecognised: 0, needsChecking: 0, open: '' };
+export const planner: { items: Suggestion[] | null; changes: Change[]; notRecognised: number; needsChecking: number; open: string; problem?: boolean } = { items: null, changes: [], notRecognised: 0, needsChecking: 0, open: '' };
 export function plannerSheet(): Sheet {
   const line = (n: number, one: string, many: string) => n > 0 && html`<span>${n} ${n === 1 ? one : many}</span>`;
+  const at = (x: Pick<Entry, 'startDate' | 'endDate' | 'start' | 'end'>) => { const when = x.start ? timeText({ ...x, id: '', type: 'work', owner: 'a', allDay: false }) : ''; return `${x.endDate > x.startDate ? `${shortDate(x.startDate)} to ${shortDate(x.endDate)}` : shortDate(x.startDate)}${when && `, ${when}`}`; };
+  const changed = planner.changes.map(({ id, was, now }) => { const { title, under } = labelsFor(was, labels()); return html`<li class="suggestion"><div class="suggestion-head">${typeIcon(was)}<span class="entry-text"><b>${title}</b><span class="under">${under}</span><span class="when">${now ? html`Was ${at(was)}<br>Now ${at(now)}` : html`${at(was)}<br>No longer in your planner`}</span></span></div>
+          <div class="suggestion-foot"><button class="small-button quiet" data-do="dismiss" data-v="${id}">Leave it</button><button class="small-button" data-do="approve" data-v="${id}">${now ? 'Update' : 'Remove'}</button></div></li>`; });
   return {
     title: 'From your planner',
     body: planner.problem ? html`<p class="nothing">Couldn't reach the planner. Try again in a bit.</p>` : !planner.items ? html`<p class="nothing">Having a look...</p>` : html`
       <p class="sub">Nothing goes in the calendar until you say so.</p>
+      ${changed.length > 0 && html`<h3>Changed in your planner</h3><ul class="entries">${changed}</ul>${planner.items.length > 0 && html`<h3>New</h3>`}`}
       ${planner.items.length ? html`<ul class="entries">${planner.items.map(x => {
-        const e: Entry = { ...x, owner: 'a', allDay: !x.start }, { title, under } = labelsFor(e, labels()), when = timeText(e);
+        const e: Entry = { ...x, owner: x.owner ?? 'a', allDay: !x.start }, { title, under } = labelsFor(e, labels());
         const open = planner.open === x.id;
-        return html`<li class="suggestion"><div class="suggestion-head">${typeIcon(e)}<span class="entry-text"><b>${title}</b><span class="under">${under}</span><span class="when">${x.endDate > x.startDate ? `${shortDate(x.startDate)} to ${shortDate(x.endDate)}` : shortDate(x.startDate)}${when && `, ${when}`}</span></span></div>
+        return html`<li class="suggestion"><div class="suggestion-head">${typeIcon(e)}<span class="entry-text"><b>${title}</b><span class="under">${under}</span><span class="when">${at(x)}</span>${x.note && html`<span class="under">${x.note}</span>`}</span></div>
+          ${x.ask === 'who' && !open && html`<label class="field"><span>Who with? (optional)</span><input name="who-${x.id}" maxlength="40" value="${app.forms[`who-${x.id}`] ?? ''}" enterkeyhint="done" autocomplete="off"></label>`}
           ${open && html`<label class="field"><span>In your own words (optional)</span><input name="title-${x.id}" maxlength="${settings.add.titleLimit}" value="${app.forms[`title-${x.id}`] ?? ''}"></label><label class="field"><span>Note (optional)</span><input name="note-${x.id}" maxlength="${settings.add.noteLimit}" value="${app.forms[`note-${x.id}`] ?? ''}"></label>`}
           <div class="suggestion-foot"><button class="small-button quiet" data-do="dismiss" data-v="${x.id}">Skip</button>${!open && html`<button class="small-button quiet" data-do="plan-words" data-v="${x.id}">Edit</button>`}<button class="small-button" data-do="approve" data-v="${x.id}">Add it</button></div></li>`;
-      })}</ul>` : html`<p class="nothing">${icon('ui-check')}All caught up.</p>`}
-      <p class="hint counts">${line(planner.notRecognised, 'line not recognised', 'lines not recognised')}${line(planner.needsChecking, 'needs checking', 'need checking')}</p>`,
+      })}</ul>` : !changed.length && html`<p class="nothing">${icon('ui-check')}All caught up.</p>`}
+      <p class="hint counts">${line(planner.notRecognised, 'line left in your planner', 'lines left in your planner')}${line(planner.needsChecking, 'needs checking', 'need checking')}</p>`,
     ...(planner.items && planner.items.length > 1 && { foot: html`<button class="main-button" data-do="approve" data-v="*">Add all ${planner.items.length}</button>` }),
   };
 }
