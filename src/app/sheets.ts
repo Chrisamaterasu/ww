@@ -153,6 +153,9 @@ export function settingsSheet(s: Snapshot): Sheet {
       <h3>Private bits</h3>
       ${toggle('brief', s.prefs.briefAppointments ? '' : '1', 'Show my appointments without details', s.prefs.briefAppointments, `${s.people[other(s.me)].name} sees "Appointment" and the time, nothing else.`)}
       <p class="hint">To keep a single plan to yourself, open it and choose "Hide this entry".</p>
+      ${s.sharing ? html`<button class="link-row" data-do="calendar-stop">${icon('ui-close')}<span>Stop sharing my own calendar</span></button>
+        <p class="hint">Your iPhone adds the plans in its own calendar. Stopping takes them all out of WW.</p>`
+      : /iPhone|iPad/.test(navigator.userAgent) && html`<p class="hint">Plans in your iPhone's own calendar can show here too. It's off unless you want it: open WW in the Scriptable app to choose.</p>`}
       ${demo.settings()}
       <h3>This phone</h3>
       <button class="link-row" data-do="unpair">${icon('ui-close')}<span>Unpair this phone</span></button>`,

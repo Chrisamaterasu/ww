@@ -56,9 +56,9 @@
   --scene-dim: 1;
   --pair-width: min(9.6rem, 41vw);
 
-  --font-title: "Averia Serif Libre", Georgia, serif;
-  --font-body: "Nunito", system-ui, sans-serif;
-  --font-note: "Patrick Hand", "Segoe Print", cursive;
+  --font-title: "Averia Serif Libre", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", Georgia, serif;
+  --font-body: "Nunito", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-note: "Patrick Hand", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", "Segoe Print", cursive;
   --weight-title: 700;
   --weight-strong: 750;
   --leading: 1.35;

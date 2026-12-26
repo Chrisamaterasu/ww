@@ -182,6 +182,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   battery: (v, el) => act({ action: 'battery', word: el.getAttribute('aria-pressed') === 'true' ? null : v as never }),
   'battery-mode': v => act({ action: 'prefs', prefs: { battery: v as never } }),
   keen: v => act({ action: 'keen', keen: !!v }),
+  'calendar-stop': () => act({ action: 'calendar-stop' }, 'Taken out of WW'),
   brief: v => act({ action: 'prefs', prefs: { briefAppointments: !!v } }),
   level: v => { const [date, l] = v.split('|'); return act({ action: 'level', date: date!, level: (l || null) as Level | null }); },
   owner: v => { const [entryId, owner] = v.split('|'); return act({ action: 'owner', entryId: entryId!, owner: owner as Owner }, 'Saved'); },

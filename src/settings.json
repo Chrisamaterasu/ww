@@ -86,9 +86,16 @@
   "fun": { "lines": ["Made it!", "Long one today", "A good one", "Tell you later"], "linesLimit": 8, "phraseLimit": 60, "gifMaxMB": 3, "photoMaxPixels": 1280, "keepDays": 7 },
   "scenes": { "most": 40, "width": 1200, "height": 768, "poses": { "dawn": "05:00", "day": "09:00", "dusk": "17:00", "night": "22:00" } },
   "guessType": {
-    "exercise": ["pilates", "gym", "yoga"],
-    "driving": ["mum", "drop-off", "drop off", "pick-up", "pick up"],
-    "kids": ["violin", "swimming"],
-    "appointment": ["doctor", "dentist", "appointment"]
+    "exercise": ["pilates", "gym", "yoga", "健身", "瑜伽"],
+    "driving": ["mum", "drop-off", "drop off", "pick-up", "pick up", "接机", "送机"],
+    "kids": ["violin", "swimming", "琴课", "游泳课"],
+    "appointment": ["doctor", "dentist", "dental", "physio", "appointment", "看牙", "牙医", "医生", "看病"],
+    "social": ["dinner", "lunch", "brunch", "reservation", "party", "吃饭", "晚饭", "晚餐", "午饭", "午餐", "聚会", "聚餐"]
+  },
+  "ownCalendar": {
+    "back": 7,
+    "ahead": 35,
+    "most": 120,
+    "toDo": ["buy", "call", "contact", "email", "text", "pay", "order", "remember", "remind", "买", "联系", "打电话", "付", "提醒", "记得", "给"]
   }
 }

@@ -25,7 +25,7 @@ Each theme is one folder in `themes/`. [THEMES.md](THEMES.md) explains how to ma
 In the Apps Script project, choose the "new key" function for that person and press **Run**. The old phone and its widget stop working at once, and the other person's phone is not affected. The new pairing code appears in a private Google document, which deletes itself after about three days. An iPhone widget asks for the new code the next time its script is run in Scriptable.
 
 ## Keeping it safe
-- Turn on two-step sign-in for the GitHub account: profile picture, **Settings**, **Password and authentication**, **Enable two-factor authentication**. Whoever controls this repository controls what the app does on both phones.
+- Turn on two-step sign-in for the GitHub account: profile picture, **Settings**, **Password and authentication**, **Enable two-factor authentication**. Whoever controls this repository controls what the app and the widget do on both phones, and the widget may have been allowed to read an iPhone's calendar.
 - Do the same for the Google account that runs the back end.
 - Never put a pairing code, a key, the back-end address, a name or a workplace in this repository, an issue or a commit message. Anyone can read them, and history keeps them.
 

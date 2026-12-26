@@ -63,6 +63,9 @@ export interface Prefs { battery: BatteryMode; briefAppointments: boolean }
 
 export interface PersonInfo { name: string; workKinds?: EntryType[]; order?: EntryType[] }
 
+/** A plan read from someone's own calendar by their own phone. No title unless they chose to share titles. */
+export interface OwnPlan { id: string; type: EntryType; title?: string; allDay: boolean; startDate: string; endDate: string; start?: string; end?: string }
+
 export interface Snapshot {
   v: 3;
   me: PersonId;
@@ -83,6 +86,8 @@ export interface Snapshot {
   lines: string[];
   words: OwnWords;
   planner: boolean;
+  /** Whether this person's own phone is adding its calendar. Only ever about the person asking. */
+  sharing: boolean;
 }
 
 export interface Suggestion {
@@ -118,7 +123,9 @@ export type Request =
   | { action: 'suggestions' }
   | { action: 'approve'; items: { id: string; title?: string; note?: string }[] }
   | { action: 'dismiss'; ids: string[] }
-  | { action: 'widget' };
+  | { action: 'calendar-stop' }
+  /** calendar: plans from this phone's own calendar, or null to take them all away. start: the person has just switched it on. */
+  | { action: 'widget'; calendar?: OwnPlan[] | null; start?: boolean };
 
 export type Failure = 'key' | 'refused' | 'invalid' | 'gone' | 'busy' | 'offline' | 'too-big' | 'not-image' | 'full';
 export interface Reply {
@@ -131,4 +138,6 @@ export interface Reply {
   notRecognised?: number;
   needsChecking?: number;
   widget?: WidgetData;
+  /** Sharing was stopped from the app, so the phone's widget should stop sending. */
+  stopped?: boolean;
 }

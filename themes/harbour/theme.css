@@ -51,9 +51,9 @@
   --scene-dim: 1;
   --pair-width: min(9.6rem, 41vw);
 
-  --font-title: "Trebuchet MS", "Avenir Next", system-ui, sans-serif;
+  --font-title: "Trebuchet MS", "Avenir Next", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-body: system-ui, "Segoe UI", Roboto, sans-serif;
-  --font-note: "Segoe Print", "Bradley Hand", cursive;
+  --font-note: "Segoe Print", "Bradley Hand", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", cursive;
   --weight-title: 700;
   --weight-strong: 700;
   --leading: 1.35;

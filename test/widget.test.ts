@@ -6,12 +6,15 @@ import vm from 'node:vm';
 
 const here = new URL('../', import.meta.url), text = (f: string) => readFileSync(new URL(f, here), 'utf8');
 const HOME = 'https://example.test/ww/', loader = text('widget/ww-loader.js').replace('HOME_ADDRESS', HOME), theme = JSON.parse(text('themes/storybook/theme.json')).widget;
-const good = text('widget/ww-widget.js').replace('/*THEME*/ null', JSON.stringify(theme)), CODE = 'WW1.' + Buffer.from('https://script.google.com/macros/s/abc/exec|' + 'k'.repeat(64)).toString('base64url');
+const settings = JSON.parse(text('src/settings.json')), RULES = { guessType: settings.guessType, ...settings.ownCalendar };
+const good = text('widget/ww-widget.js').replace('/*THEME*/ null', JSON.stringify(theme)).replace('/*RULES*/ null', JSON.stringify(RULES)), CODE = 'WW1.' + Buffer.from('https://script.google.com/macros/s/abc/exec|' + 'k'.repeat(64)).toString('base64url');
 const NEWS = { v: 1, name: 'Kit', today: '2026-06-17', level: 'Busy', kind: 'busy', line: 'Out and about', feeling: 'Tough day, need space', sticker: 'drizzle' };
 
 class Phone {
   files = new Map<string, unknown>(); keys = new Map<string, string>([['ww.pairing', CODE]]); site: string | null = good; status = 200; reply: unknown = { ok: true, widget: NEWS }; now = Date.parse('2026-06-17T17:42:00+10:00');
   asked: { url: string; body?: string }[] = []; typed: string | null = null;
+  /** Buttons pressed, in order, on the calendar questions; then what those questions said. */
+  taps: number[] = []; said: string[] = []; diary: unknown[] | null = [];
   async run(where: 'widget' | 'app' = 'widget'): Promise<string> {
     const phone = this, words: string[] = []; let shown: any = null;
     class Box { setPadding() {} centerAlignContent() {} addSpacer() {} addStack() { return new Box(); } addText(t: string) { words.push(t); return {}; } addImage() { words.push('[picture]'); return {}; } presentSmall() { shown = this; } }
@@ -22,8 +25,8 @@ class Phone {
       async loadImage() { this.go(); if (phone.site === null) throw new Error('offline'); return 'image'; } }
     const f = { libraryDirectory: () => '/lib', joinPath: (a: string, b: string) => `${a}/${b}`, fileExists: (p: string) => phone.files.has(p), createDirectory: (p: string) => phone.files.set(p, 1), readString: (p: string) => phone.files.get(p), writeString: (p: string, s: string) => phone.files.set(p, s), writeImage: (p: string, i: unknown) => phone.files.set(p, i), readImage: (p: string) => phone.files.get(p), remove: (p: string) => phone.files.delete(p) };
     class D extends Date { constructor(...a: any[]) { super(...(a.length ? a : [phone.now]) as [number]); } static override now() { return phone.now; } }
-    class Alert { addTextField() {} addAction() {} addCancelAction() {} async presentAlert() { return phone.typed ? 0 : -1; } textFieldValue() { return phone.typed; } }
-    const world = vm.createContext({ FileManager: { local: () => f }, Request: Req, ListWidget: Box, LinearGradient: class {}, Size: class {}, Color: Object.assign(class {}, { dynamic: () => ({}) }), Font: new Proxy({}, { get: () => () => ({}) }), Date: D, Alert,
+    class Alert { title = ''; message = ''; field = false; addTextField() { this.field = true; } addAction() {} addCancelAction() {} async presentAlert() { if (this.field) return phone.typed ? 0 : -1; phone.said.push(`${this.title}\n${this.message}`); return phone.taps.shift() ?? -1; } textFieldValue() { return phone.typed; } }
+    const world = vm.createContext({ FileManager: { local: () => f }, Request: Req, ListWidget: Box, LinearGradient: class {}, Size: class {}, Color: Object.assign(class {}, { dynamic: () => ({}) }), Font: new Proxy({}, { get: () => () => ({}) }), Date: D, Alert, Calendar: { forEvents: async () => [] }, CalendarEvent: { between: async () => { if (!phone.diary) throw new Error('not allowed'); return phone.diary; } },
       Keychain: { contains: (k: string) => phone.keys.has(k), get: (k: string) => phone.keys.get(k), set: (k: string, v: string) => phone.keys.set(k, v), remove: (k: string) => phone.keys.delete(k) },
       Data: { fromBase64String: (s: string) => ({ toRawString: () => Buffer.from(s, 'base64').toString() }) }, config: { runsInWidget: where === 'widget', runsInApp: where === 'app', widgetFamily: where === 'widget' ? 'small' : null }, Script: { setWidget: (w: unknown) => { shown = w; }, complete() {} } });
     await vm.runInContext(`(async () => {${loader}\n})()`, world); // Scriptable allows await at the top level
@@ -53,4 +56,39 @@ test('pairing happens once inside Scriptable, and a replaced key forgets everyth
   const p = new Phone(); p.keys.clear(); assert.match(await p.run(), /run WW once to pair/); p.typed = 'nonsense'; assert.match(await p.run('app'), /to pair/); assert.equal(p.keys.size, 0);
   p.typed = ` ${CODE}\n`; assert.match(await p.run('app'), /Kit/); assert.equal(p.keys.get('ww.pairing'), CODE);
   p.reply = { ok: false, error: 'key' }; const out = await p.run(); assert.match(out, /to pair/); assert.doesNotMatch(out, /Kit/); assert.equal(p.keys.size, 0); assert.ok(!p.files.has('/lib/ww/last.json'));
+});
+
+// ---- the phone's own calendar
+
+const { plansFrom, typedTime } = (() => { const m: any = { exports: {} }; new Function('module', good)(m); return m.exports; })();
+const own = { isSubscribed: false, allowsContentModifications: true };
+const event = (title: string, from: string, to = from, extra = {}) => { const isAllDay = from.length === 10; return { identifier: `id-${title}`, title, isAllDay, startDate: new Date(isAllDay ? `${from}T00:00:00` : `${from}:00+10:00`), endDate: new Date(isAllDay ? `${to}T23:59:59` : `${to}:00+10:00`), calendar: own, get location() { throw new Error('places are never read'); }, get notes() { throw new Error('notes are never read'); }, ...extra }; };
+
+test('times typed in a title are read in both languages, and unclear ones are not guessed', () => {
+  for (const [title, at, end] of [['6:30pm Jo and Sam', '18:30'], ['11am', '11:00'], ['Haircut 12.15 p.m.', '12:15'], ['12am', '00:00'], ['3-4pm piano', '15:00', '16:00'], ['11-1pm market', '11:00', '13:00'], ['9am to 10:30am', '09:00', '10:30'], ['2点半看医生', '14:30'], ['下午3点琴课', '15:00'], ['晚上8点15分', '20:15'], ['早上9点', '09:00'], ['中午12点吃饭', '12:00'], ['两点', '14:00'], ['上午十一点', '11:00'], ['13:15 train', '13:15'], ['19点', '19:00']] as const) {
+    const t = typedTime(title); assert.deepEqual([t?.at, t?.end], [at, end], title);
+  }
+  for (const title of ['8点 online class', '买一点水果', '点心', 'Room 12', '7:30 something', '晚上12点', 'Flat 3a', '25点', 'Team 4 party', '13pm']) assert.equal(typedTime(title), null, title);
+});
+test('only plans leave the phone: no to-dos, holidays, places or notes', () => {
+  const diary = [event('Dentist', '2026-06-18T10:30', '2026-06-18T11:00'), event('4点琴课', '2026-06-19'), event('买牛奶', '2026-06-18'), event('Call the plumber', '2026-06-18T09:00'), event('Buy socks 3pm', '2026-06-18'), event('Something vague', '2026-06-18'), event('Holiday', '2026-06-18', '2026-06-18', { calendar: { isSubscribed: true, allowsContentModifications: false } }), event('Birthday', '2026-06-18', '2026-06-18', { calendar: { isSubscribed: false, allowsContentModifications: false } }), event('Camp', '2026-06-20', '2026-06-22'), event('Night train', '2026-06-20T22:00', '2026-06-21T06:00')];
+  const quiet = plansFrom(diary, false), full = plansFrom(diary, true);
+  assert.equal(quiet.left, 4); assert.doesNotMatch(JSON.stringify(quiet.plans), /title|Dentist|琴|Camp|train/i, 'without titles, no words from the calendar at all');
+  assert.deepEqual(quiet.plans.map(({ id, ...p }: any) => p), [
+    { type: 'appointment', allDay: false, startDate: '2026-06-18', endDate: '2026-06-18', start: '10:30', end: '11:00' }, { type: 'kids', allDay: false, startDate: '2026-06-19', endDate: '2026-06-19', start: '16:00' },
+    { type: 'other', allDay: true, startDate: '2026-06-20', endDate: '2026-06-22' }, { type: 'other', allDay: false, startDate: '2026-06-20', endDate: '2026-06-21', start: '22:00', end: '06:00' }]);
+  assert.deepEqual(full.plans.map((p: any) => p.title), ['Dentist', '琴课', 'Camp', 'Night train']);
+  assert.ok(full.plans.every((p: any) => /^[a-z0-9]{1,16}@\d{4}-\d\d-\d\d$/.test(p.id))); assert.deepEqual(plansFrom([event('Gym', '2026-06-18T09:00', '2026-06-18T10:00'), event('Gym', '2026-06-25T09:00', '2026-06-25T10:00')], false).plans.map((p: any) => p.id.split('@')[0]).filter((x: string, i: number, all: string[]) => all.indexOf(x) === i).length, 1, 'repeats share a name');
+});
+test('the calendar is not touched until its owner says so, sees what would be sent, and can stop', async () => {
+  const p = new Phone(), last = () => JSON.parse(p.asked.filter(a => a.body).at(-1)!.body!); p.diary = null; await p.run(); assert.ok(!('calendar' in last())); assert.equal(p.said.length, 0, 'the widget itself never asks');
+  p.taps = [-1]; await p.run('app'); assert.match(p.said[0]!, /Nothing is shared unless you choose/); assert.ok(!('calendar' in last()));
+  p.taps = [0]; await p.run('app'); assert.match(p.said.at(-1)!, /can't see your calendar/); assert.ok(!('calendar' in last()));
+  p.diary = [event('Dentist', '2026-06-18T10:30', '2026-06-18T11:00'), event('Buy milk', '2026-06-18')];
+  p.taps = [0, -1]; await p.run('app'); assert.match(p.said.at(-1)!, /Kit would see\nThu 18\/6, 10:30 am: Appointment\n\n1 to-do or plan without a clear time stay/); assert.ok(!('calendar' in last()), 'looking is not agreeing');
+  p.taps = [0, 0]; await p.run('app'); assert.equal(last().start, true); assert.equal(last().calendar.length, 1); assert.doesNotMatch(JSON.stringify(last()), /Dentist/);
+  await p.run(); assert.equal(last().start, undefined); assert.equal(last().calendar[0].start, '10:30', 'then it keeps itself up to date');
+  p.taps = [1, 0]; await p.run('app'); assert.match(p.said.at(-1)!, /10:30 am: Dentist/); assert.equal(last().calendar[0].title, 'Dentist');
+  p.reply = null; p.taps = [2]; await p.run('app'); assert.equal(last().calendar, null); await p.run(); assert.equal(last().calendar, null, 'a stop without a connection is sent again'); p.reply = { ok: true, widget: NEWS }; await p.run(); await p.run(); assert.ok(!('calendar' in last()));
+  p.taps = [0, 0]; await p.run('app'); p.reply = { ok: true, widget: NEWS, stopped: true }; await p.run(); p.reply = { ok: true, widget: NEWS }; await p.run(); assert.ok(!('calendar' in last()), 'stopped from the app');
 });

@@ -77,9 +77,10 @@ export function nextCountdown(entries: Entry[], today: string): Entry | null {
 }
 
 /** Types from the words in a title, for entries that arrive from someone's own calendar. */
+/** English words must stand alone; Chinese is written without spaces, so there it is enough to appear. */
 export function guessType(title: string): EntryType {
   const words = ` ${title.toLowerCase().replace(/[^a-z0-9'-]+/g, ' ')} `;
   for (const [type, list] of Object.entries(settings.guessType))
-    if (list.some(w => words.includes(` ${w} `) || words.includes(` ${w}s `))) return type as EntryType;
+    if (list.some(w => (/^[a-z]/.test(w) ? words.includes(` ${w} `) || words.includes(` ${w}s `) : title.includes(w)))) return type as EntryType;
   return 'other';
 }

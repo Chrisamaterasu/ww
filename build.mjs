@@ -61,7 +61,8 @@ export async function build({ out = path.join(here, 'dist'), plugins = [] } = {}
   }));
   const widget = path.join(here, 'widget/ww-widget.js');
   if (existsSync(widget))
-    await writeFile(path.join(out, 'widget/ww-widget.js'), (await readFile(widget, 'utf8')).replace('/*THEME*/ null', JSON.stringify(t.widget)));
+    await writeFile(path.join(out, 'widget/ww-widget.js'), (await readFile(widget, 'utf8')).replace('/*THEME*/ null', JSON.stringify(t.widget))
+      .replace('/*RULES*/ null', JSON.stringify(await readFile(path.join(here, 'src/settings.json'), 'utf8').then(s => { const { guessType, ownCalendar } = JSON.parse(s); return { guessType, ...ownCalendar }; }))));
 
   for (const f of ['ww-loader.js', 'setup.js', 'index.html']) await writeFile(path.join(out, 'widget', f), (await readFile(path.join(here, 'widget', f), 'utf8')).replaceAll('{{theme}}', DEFAULT_THEME));
 

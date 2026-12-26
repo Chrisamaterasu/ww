@@ -47,6 +47,7 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 .count-words { display: grid; font-size: var(--text-m); line-height: 1.2; }
 .count-words b { font-size: var(--text-xl); font-weight: var(--weight-title); line-height: 1.1; }
 .count-words small { font-family: var(--font-body); font-size: var(--text-s); margin-top: var(--space-1); }
+.count-words { text-wrap: balance; }
 .countdown.quiet .count-words { font-size: var(--text-l); max-width: 15em; }
 
 /* Two people */
