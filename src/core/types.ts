@@ -138,7 +138,7 @@ export type Request =
   | { action: 'dismiss'; ids: string[] }
   | { action: 'calendar-stop' }
   /** A better translation of a plan's title, remembered for next time; empty goes back to the automatic one. */
-  | { action: 'fix-words'; entryId: string; says: string }
+  | { action: 'fix-words'; entryId: string; says?: string; note?: string }
   /** calendar: plans from this phone's own calendar, or null to take them all away. start: a new name each time the person switches it on. */
   | { action: 'widget'; calendar?: OwnPlan[] | null; start?: string };
 

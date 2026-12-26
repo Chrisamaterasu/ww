@@ -17,18 +17,31 @@ export function labelsFor(e: Entry, theme: Labels = {}, date = e.startDate): { t
   const plain = over?.under ?? base.under;
   // An entry in someone's own words keeps them; the plain meaning goes underneath.
   const title = e.translated?.title || e.title || (e.brief ? plain : over?.title ?? base.title);
-  const under = [e.brief ? '' : plain, e.site].filter(Boolean).join(', ');
+  const under = [e.brief ? '' : plain, e.site].filter(Boolean).join(/\p{Script=Han}/u.test(plain) ? '，' : ', ');
   return { title, under };
 }
 
 /** Only ever states times that are known. */
-export function timeText(e: Entry, date = e.startDate): string {
+export function timeText(e: Entry, date = e.startDate, zh = false): string {
+  if (zh) return timeZh(e, date);
   if (e.allDay || !e.start) return e.type === 'other' || e.type === 'social' ? 'All day' : '';
   const overnight = e.endDate > e.startDate;
   if (overnight && date > e.startDate) return e.end && date === e.endDate ? `until ${sayTime(e.end)}` : 'continues';
   if (!e.end) return `from ${sayTime(e.start)}`;
   return `${sayTime(e.start)} to ${sayTime(e.end)}${overnight ? ' next day' : ''}`;
 }
+
+function clockZh(t: string): string {
+  const [h, m] = t.split(':').map(Number) as [number, number], part = h < 6 ? '凌晨' : h < 12 ? '上午' : h === 12 ? '中午' : h < 18 ? '下午' : '晚上';
+  return `${part}${h > 12 ? h - 12 : h}${m ? `:${String(m).padStart(2, '0')}` : '点'}`;
+}
+function timeZh(e: Entry, date: string): string {
+  if (e.allDay || !e.start) return e.type === 'other' || e.type === 'social' ? '全天' : '';
+  const overnight = e.endDate > e.startDate;
+  if (overnight && date > e.startDate) return e.end && date === e.endDate ? `到${clockZh(e.end)}` : '继续';
+  return e.end ? `${clockZh(e.start)}到${overnight ? '第二天' : ''}${clockZh(e.end)}` : `${clockZh(e.start)}开始`;
+}
+export const nthDay = (n: number, of: number, zh = false) => (zh ? `第${n}天，共${of}天` : `Day ${n} of ${of}`);
 
 const list = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 

@@ -134,7 +134,7 @@ function plansFrom(events, titles) {
     const from = e.isAllDay ? { date: local(e.startDate) } : when(e.startDate), to = e.isAllDay ? { date: local(e.endDate) } : when(e.endDate);
     // To-dos, and single days with no clear time, stay here: they are mostly shopping and reminders.
     if (isToDo(title) || (e.isAllDay && !typed && from.date === to.date)) { left++; continue; }
-    const plan = { id: `${nick(e.identifier || title)}@${from.date}`, type: kindOf(title), allDay: e.isAllDay && !typed, startDate: from.date, endDate: typed ? from.date : to.date };
+    const plan = { id: `${nick(e.identifier || title)}@${from.date}`, type: titles ? kindOf(title) : 'other', allDay: e.isAllDay && !typed, startDate: from.date, endDate: typed ? from.date : to.date };
     if (typed) { plan.start = typed.at; if (typed.end > typed.at) plan.end = typed.end; }
     else if (!e.isAllDay) { plan.start = from.time; if (to.date !== from.date || to.time !== from.time) plan.end = to.time; }
     if (titles) { const t = (typed ? typed.rest : title).replace(/\s+/g, ' ').replace(/^[\s,:，：-]+|[\s,:，：-]+$/g, ''); if (t) plan.title = [...t].slice(0, 60).join(''); }
@@ -164,7 +164,7 @@ async function ask(title, message, actions, cancel) {
 /** Shown when WW is opened inside Scriptable. Returns what to do about the calendar: a mode to start, 'stop', or nothing. */
 async function calendarMenu(mode, other) {
   if (mode === 'stop') mode = '';
-  const now = { times: 'Your times are shared, without titles.', titles: 'Your times and titles are shared.' }[mode];
+  const now = { times: 'Only your times are shared.', titles: 'Your times and titles are shared.' }[mode];
   const picked = await ask('Your calendar', now || 'WW can show the plans in this iPhone\'s own calendar, so you don\'t have to type them twice. Nothing is shared unless you choose it here.',
     ['Share times only', 'Share times and titles', ...(mode ? ['Stop sharing'] : [])], mode ? 'Leave it as it is' : 'Not now');
   if (picked === 2) return 'stop';
@@ -223,10 +223,13 @@ async function sticker(files, folder, home, id) {
 }
 
 async function askForCode() {
-  const a = new Alert();
-  a.title = 'Pair the widget'; a.message = 'Paste your pairing code. It stays in this phone\'s Keychain.';
-  a.addTextField('WW1...'); a.addAction('Pair'); a.addCancelAction('Not now');
-  if (await a.presentAlert() === 0 && openCode(a.textFieldValue(0))) Keychain.set(KEY, a.textFieldValue(0).trim());
+  for (let message = 'Paste your pairing code. It stays in this phone\'s Keychain.'; ; message = 'That doesn\'t look like a whole pairing code. It starts with WW1. Copy it again from the message it came in, then paste it here.') {
+    const a = new Alert();
+    a.title = 'Pair the widget'; a.message = message;
+    a.addTextField('WW1...'); a.addAction('Pair'); a.addCancelAction('Not now');
+    if (await a.presentAlert() !== 0) return;
+    if (openCode(a.textFieldValue(0))) return Keychain.set(KEY, a.textFieldValue(0).trim());
+  }
 }
 
 module.exports = { run, layout, viewOf, plansFrom, typedTime, sayPlan };

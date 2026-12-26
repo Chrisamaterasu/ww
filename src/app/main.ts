@@ -83,7 +83,7 @@ function drawSheet(s: Snapshot): void {
 
 function ago(): void {
   const e = document.querySelector('#ago');
-  if (e && app.last) e.textContent = pending() ? 'Saving...' : app.offline ? `Offline. Saved ${agoText(app.last.at, Date.now())}` : `Updated ${agoText(app.last.at, Date.now())}`;
+  if (e && app.last) e.textContent = pending() ? 'Saving...' : app.offline ? `Offline. Updated ${agoText(app.last.at, Date.now())}` : `Updated ${agoText(app.last.at, Date.now())}`;
 }
 
 function weekName(): void {
@@ -198,8 +198,12 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   'battery-mode': v => act({ action: 'prefs', prefs: { battery: v as never } }),
   keen: v => act({ action: 'keen', keen: !!v }),
   'calendar-stop': () => act({ action: 'calendar-stop' }, 'Taken out of WW'),
-  'fix-words': v => { app.forms.fixing = v; delete app.forms.fixed; draw(); document.querySelector<HTMLInputElement>('[name=fixed]')?.focus(); },
-  'fix-save': v => { const says = (app.forms.fixed ?? document.querySelector<HTMLInputElement>('[name=fixed]')?.value ?? '').trim(); delete app.forms.fixing; delete app.forms.fixed; return act({ action: 'fix-words', entryId: v, says }, 'Remembered'); },
+  'fix-words': v => { app.forms.fixing = v; delete app.forms.fixed; delete app.forms['fixed-note']; draw(); document.querySelector<HTMLInputElement>('[name=fixed], [name=fixed-note]')?.focus(); },
+  'fix-save': v => {
+    const typed = (name: string) => document.querySelector<HTMLInputElement>(`[name=${name}]`)?.value.trim(), says = typed('fixed'), note = typed('fixed-note');
+    for (const k of ['fixing', 'fixed', 'fixed-note']) delete app.forms[k];
+    return act({ action: 'fix-words', entryId: v, ...(says !== undefined && { says }), ...(note !== undefined && { note }) }, 'Got it. It will say that from now on.');
+  },
   reads: v => act({ action: 'prefs', prefs: { reads: v as never } }),
   brief: v => act({ action: 'prefs', prefs: { briefAppointments: !!v } }),
   level: v => { const [date, l] = v.split('|'); return act({ action: 'level', date: date!, level: (l || null) as Level | null }); },
@@ -220,7 +224,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   more: () => { add.draft.more = true; draw(); },
   'save-entry': async (v, el) => {
     const s = current()!; if (!add.ready()) return;
-    (el as HTMLButtonElement).disabled = true;
+    (el as HTMLButtonElement).disabled = true; el.textContent = 'Saving...';
     const entry = add.toEntry(s), id = add.draft.id;
     const r = await act(id ? { action: 'edit', entryId: id, entry, scope: v as 'one' | 'all' } : { action: 'add', entry }, 'Saved');
     if (r.ok) { if (!id) add.countUse(entry.type); closeSheet(); }
@@ -362,7 +366,7 @@ addEventListener('change', e => {
 });
 let settle = 0;
 addEventListener('scroll', e => { if ((e.target as Element).classList?.contains('weeks')) { clearTimeout(settle); settle = window.setTimeout(weekName, 60); } }, true);
-document.addEventListener('visibilitychange', () => { if (document.hidden) peek.ahead = 0; else { if (current() && !place().sheet) draw(); void refresh(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) peek.ahead = 0; else { if (current() && !place().sheet) draw(); void refresh().then(greet); } });
 addEventListener('online', () => void refresh());
 addEventListener('offline', () => { app.offline = true; draw(); });
 setInterval(() => {

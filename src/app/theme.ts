@@ -34,4 +34,5 @@ export const sticker = (id: string, spoken = false): Safe => {
   return s ? html`<img class="sticker" src="${theme.base}stickers/${id}.svg" alt="${spoken ? s.label : ''}" width="120" height="120" draggable="false">` : html``;
 };
 /** What kinds of plan are called, in the language this person reads. */
-export const labels = (): Labels => (current()?.prefs.reads === 'zh' ? labelsZh : theme.labels);
+export const inChinese = () => current()?.prefs.reads === 'zh';
+export const labels = (): Labels => (inChinese() ? labelsZh : theme.labels);

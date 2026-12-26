@@ -106,7 +106,7 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 .slots { display: grid; gap: var(--space-1); min-width: 0; align-self: stretch; align-content: center; } .slots.wide { grid-column: 2 / -1; }
 .slot { display: flex; align-items: center; gap: var(--space-1); min-width: 0; min-height: 2em; padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1); border-radius: var(--round-s); }
 .slot[data-who="a"] { background: var(--person-a-soft); } .slot[data-who="b"] { background: var(--person-b-soft); } .slot[data-who="both"] { background: var(--accent-soft); color: var(--accent-soft-ink); }
-.slot .icon { width: 1.5em; height: 1.5em; flex: none; } .slot-text { min-width: 0; overflow-wrap: break-word; } .slot b { font-weight: var(--weight-strong); }
+.slot .icon { width: 1.5em; height: 1.5em; flex: none; } .slot-text { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } .slot b { font-weight: var(--weight-strong); }
 .slot small { display: inline-block; max-width: 100%; font-size: var(--text-2xs); color: var(--ink-soft); } .slot[data-who="both"] small { color: inherit; }
 .slot.done b { text-decoration: line-through; }
 /* With very large text there is more room for words without the little pictures. */
@@ -158,7 +158,7 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 .entry-main { width: 100%; min-height: calc(var(--touch) + var(--space-2)); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; }
 .type-icon { display: grid; place-items: center; }
 .entry .type-icon, .entry-head .type-icon, .suggestion .type-icon { width: calc(var(--touch) * 0.9); height: calc(var(--touch) * 0.9); border-radius: var(--round-pill); background: var(--accent-soft); color: var(--accent-soft-ink); flex: none; }
-.entry-text { flex: 1; min-width: 0; display: grid; }
+.entry-text { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
 .under, .when { font-size: var(--text-s); color: var(--ink-soft); } .when { color: var(--ink); }
 .entry-side { display: grid; justify-items: end; gap: var(--space-1); }
 .owner { font-size: var(--text-xs); font-weight: var(--weight-strong); padding: var(--space-1) var(--space-2); border-radius: var(--round-pill); background: var(--line); color: var(--ink); white-space: nowrap; }

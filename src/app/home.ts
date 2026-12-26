@@ -5,7 +5,7 @@ import { dayWord, dayWords, feelingSticker, feelingText, labelsFor, timeText } f
 import { battery, levelChip, levelKey, mainThing, other, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
 import { timetablePanel } from './timetable.ts';
-import { icon, labels, sticker, theme } from './theme.ts';
+import { icon, inChinese, labels, sticker, theme } from './theme.ts';
 import { demo } from './no-demo.ts';
 
 export const WEEKS = 5;
@@ -30,7 +30,7 @@ function card(s: Snapshot, who: PersonId): Safe {
     <span class="mood ${text ? 'felt' : ''}">${text
       ? html`${face ? sticker(face) : html`<span class="big-icon">${icon('ui-wave')}</span>`}<span class="feeling">${text}</span>`
       : html`<span class="big-icon" data-level="${levelKey(today)}">${thing ? typeIcon(thing, s.today) : icon(today ? 'level-free' : 'ui-refresh')}</span>
-        <span class="doing"><b>${words ? words.title : today ? 'A free day' : 'Not saved yet'}</b><small>${words ? [words.under, timeText(thing!, s.today)].filter(Boolean).join(', ') : today ? 'Nothing on' : 'Needs a connection'}</small></span>`}</span>
+        <span class="doing"><b>${words ? words.title : today ? 'A free day' : 'Not saved yet'}</b><small>${words ? [words.under, timeText(thing!, s.today, inChinese())].filter(Boolean).join(inChinese() ? '，' : ', ') : today ? 'Nothing on' : 'Needs a connection'}</small></span>`}</span>
     ${f?.recharge && html`<span class="chip recharge">${icon('type-recharge')}${f.recharge}</span>`}
     <span class="person-foot">${levelChip(today)}${power && battery(power)}</span>
   </button>`;

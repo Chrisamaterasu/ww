@@ -1,11 +1,11 @@
 // Small pieces shared by several screens.
 import settings from '../settings.json' with { type: 'json' };
 import type { BatteryView, BatteryWord, DayLevel, Entry, Owner, PersonId, Snapshot } from '../core/types.ts';
-import { batteryText, dayWord, dayWords, labelsFor, timeText } from '../core/words.ts';
+import { batteryText, dayWord, dayWords, labelsFor, nthDay, timeText } from '../core/words.ts';
 import { daysBetween, isWeekend } from '../core/dates.ts';
 import { covers, isFor, pointsFor } from '../core/week.ts';
 import { html, type Safe } from './html.ts';
-import { icon, labels, theme } from './theme.ts';
+import { icon, inChinese, labels, theme } from './theme.ts';
 
 export const other = (p: PersonId): PersonId => (p === 'a' ? 'b' : 'a');
 export const nameOf = (s: Snapshot, o: Owner) => (o === 'both' ? 'Both' : o === s.me ? 'You' : s.people[o].name);
@@ -38,8 +38,8 @@ export const mainThing = (s: Snapshot, date: string, who: PersonId) =>
   onDay(s, date, who).filter(e => !e.hidden).sort((x, y) => pointsFor(y, date) - pointsFor(x, date))[0];
 
 export function entryRow(s: Snapshot, e: Entry, date: string): Safe {
-  const { title, under } = labelsFor(e, labels(), date), when = timeText(e, date);
-  const nth = e.endDate > e.startDate && e.allDay ? `Day ${daysBetween(e.startDate, date) + 1} of ${daysBetween(e.startDate, e.endDate) + 1}` : '';
+  const { title, under } = labelsFor(e, labels(), date), when = timeText(e, date, inChinese());
+  const nth = e.endDate > e.startDate && e.allDay ? nthDay(daysBetween(e.startDate, date) + 1, daysBetween(e.startDate, e.endDate) + 1, inChinese()) : '';
   return html`<li class="entry">
     <button class="entry-main" data-do="entry" data-v="${e.id}|${date}">
       ${typeIcon(e, date)}

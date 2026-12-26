@@ -6,7 +6,7 @@ import { batteryText, feelingText, labelsFor, timeText } from '../core/words.ts'
 import { covers } from '../core/week.ts';
 import { battery, CHARGE, choice, entryRow, levelChip, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
-import { icon, labels, sticker, theme } from './theme.ts';
+import { icon, inChinese, labels, sticker, theme } from './theme.ts';
 import { app, recall } from './state.ts';
 import { demo } from './no-demo.ts';
 
@@ -27,7 +27,7 @@ export function daySheet(s: Snapshot, date: string): Sheet {
       <div class="day-people">${row(you, s.days[you][date])}${row(s.me, mine)}</div>
       ${list.length ? html`<ul class="entries">${list.map(e => entryRow(s, e, date))}</ul>` : html`<p class="nothing">${mine ? html`${icon('level-free')}Nothing on.` : 'This day is not saved on this phone. It will show once you are back online.'}</p>`}
       ${s.open.includes(date) && html`<p class="open-line">${icon('ui-moon')}Evening: open</p>`}
-      ${mine && html`<h3>Your day feels</h3><div class="choices">${choice('level', `${date}|`, 'Automatic', !mine.set)}${(['free', 'light', 'busy', 'flat'] as Level[]).map(l => choice('level', `${date}|${l}`, settings.levelWords[l], !!mine.set && mine.level === l))}</div>`}`,
+      ${mine && html`<h3>How busy your day looks</h3><div class="choices">${choice('level', `${date}|`, 'Work it out for me', !mine.set)}${(['free', 'light', 'busy', 'flat'] as Level[]).map(l => choice('level', `${date}|${l}`, settings.levelWords[l], !!mine.set && mine.level === l))}</div><p class="hint">Changes your own square in the week, on both phones.</p>`}`,
     foot: html`<button class="main-button" data-do="add" data-v="${date}">${icon('ui-plus')}Add to ${date === s.today ? 'today' : dayName(date)}</button>`,
   };
 }
@@ -39,20 +39,21 @@ export function entrySheet(s: Snapshot, id: string, date: string): Sheet {
     if (c?.id === id) return { title: c.title, body: html`<p class="sub">${longDate(c.date)}</p><p class="nothing">This one is further off than the plans kept on this phone.</p>` };
     return { title: 'Plan', body: html`<p class="nothing">That plan isn't there any more.</p>` };
   }
-  const { title, under } = labelsFor(e, labels(), date), when = timeText(e, date), more = e.repeats ? '|ask' : '';
+  const { title, under } = labelsFor(e, labels(), date), when = timeText(e, date, inChinese()), more = e.repeats ? '|ask' : '';
   const span = e.endDate > e.startDate && e.allDay ? `${shortDate(e.startDate)} to ${shortDate(e.endDate)}` : longDate(covers(e, date) ? date : e.startDate);
   return {
     title,
     body: html`<div class="entry-head">${typeIcon(e, date)}<div>${under && html`<p class="under">${under}</p>`}<p>${span}${when && html`<br>${when}`}</p>
         <p class="marks-line">${ownerTag(s, e.owner)}${e.repeats && html`<span class="chip">${icon('ui-repeat')}Repeats</span>`}${e.forward && html`<span class="chip glow">${icon('ui-star')}Looking forward to this</span>`}</p></div></div>
       ${e.note && html`<p class="note">${e.translated?.note ?? e.note}</p>`}
-      ${e.translated && html`<p class="hint">Translated. As written: ${[e.translated.title && e.title, e.translated.note && e.note].filter(Boolean).join(' / ')}</p>
-        ${e.translated.title && (app.forms.fixing === id
-          ? html`<label class="field"><span>Better words for "${e.title}"</span><input name="fixed" maxlength="${settings.add.titleLimit}" value="${app.forms.fixed ?? e.translated.title}"></label><button class="small-button" data-do="fix-save" data-v="${id}">Remember this</button>`
+      ${e.translated && html`<p class="hint">Translated. As written: ${e.translated.title && html`<br>${e.title}`}${e.translated.note && html`<br>${e.note}`}</p>
+        ${(app.forms.fixing === id
+          ? html`${e.translated.title && html`<label class="field"><span>Better words for "${e.title}"</span><input name="fixed" maxlength="${settings.add.titleLimit}" value="${app.forms.fixed ?? e.translated.title}"></label>`}
+            ${e.translated.note && html`<label class="field"><span>${e.translated.title ? 'And for the note' : 'Better words for the note'}</span><textarea name="fixed-note" rows="3" maxlength="${settings.add.noteLimit}">${app.forms['fixed-note'] ?? e.translated.note}</textarea></label>`}<button class="small-button" data-do="fix-save" data-v="${id}">Remember this</button>`
           : html`<button class="small-button quiet" data-do="fix-words" data-v="${id}">Fix the translation</button>`)}`}
       ${e.untagged && html`<h3>Whose is this?</h3><div class="choices">${choice('owner', `${id}|${s.me}`, 'Mine', false)}${choice('owner', `${id}|${other(s.me)}`, s.people[other(s.me)].name, false)}${choice('owner', `${id}|both`, 'Both', false)}</div>`}
       ${e.owner === s.me && toggle('hide', `${id}|${e.hidden ? '' : '1'}`, 'Hide this entry', !!e.hidden, s.host ? `Only you will see it. It won't count towards how busy you look.` : `Only you will see it in WW, and it won't count towards how busy you look. In the shared Google calendar it just says "Something on".`)}
-      ${e.outside && html`<p class="hint">From ${e.owner === s.me ? 'your' : `${s.people[other(s.me)].name}'s`} own calendar, so it can only be changed there.</p>`}
+      ${e.outside && html`<p class="hint">From ${e.owner === s.me ? 'your' : `${s.people[other(s.me)].name}'s`} own calendar, so it can only be changed there.${e.owner === s.me && !e.title && ' Its title stays on your iPhone.'}</p>`}
       ${!e.outside && !isMine(s, e) && html`<p class="hint">Only ${s.people[other(s.me)].name} can change this one.</p>`}`,
     ...(isMine(s, e) && { foot: html`<button class="plain-button" data-do="delete" data-v="${id}${more}">${icon('ui-trash')}Delete</button><button class="main-button" data-do="edit" data-v="${id}">${icon('ui-pencil')}Change</button>` }),
   };
@@ -69,7 +70,7 @@ export function meSheet(s: Snapshot): Sheet {
   const writing = app.forms.rechargeOpen === '1';
   return {
     title: 'How are you going?',
-    body: html`<p class="sub">All optional. Clears at midnight.</p>
+    body: html`<p class="sub">All optional. ${s.people[other(s.me)].name} sees what you choose here, and it clears at midnight.</p>
       <h3>How's today?</h3>
       <div class="faces">${fs.how.map(h => choice('how', h.id, html`${sticker(h.sticker)}<span>${h.label}</span>`, f.how === h.id, 'face'))}</div>
       <h3>What I need</h3>
@@ -81,7 +82,7 @@ export function meSheet(s: Snapshot): Sheet {
       ${mode !== 'hidden' && html`<div class="big-battery" data-word="${b?.word ?? ''}" role="group" aria-label="How charged are you?">${CHARGE.map((w, i) =>
           html`<button type="button" class="${b && i <= CHARGE.indexOf(b.word) ? 'on' : ''} ${b?.guess ? 'guessed' : ''}" data-do="battery" data-v="${w}" aria-label="${batteryText({ word: w, percent: 0, guess: false })}" aria-pressed="${b && !b.guess && b.word === w ? 'true' : 'false'}"></button>`)}</div>
         <p class="battery-words"><small>Very tired</small><b>${b ? batteryText(b) : ''}</b><small>Charged</small></p>
-        <p class="hint">${b?.guess ? 'A guess from your last seven days. Tap the battery to correct it.' : b ? 'Just for today. Tap the same spot to take it back.' : 'Tap the battery if you want to show it.'}</p>`}
+        <p class="hint">${b?.guess ? `A guess from your last seven days. ${s.people[other(s.me)].name} sees it too. Tap the battery to correct it, or choose Hidden.` : b ? 'Just for today. Tap the same spot to take it back.' : 'Tap the battery if you want to show it.'}</p>`}
       <div class="segments" role="group" aria-label="Battery shows">${([['auto', 'Automatic'], ['manual', 'Only if I set it'], ['hidden', 'Hidden']] as [BatteryMode, string][]).map(([m, l]) => choice('battery-mode', m, l, mode === m, 'segment'))}</div>
       <h3>Tonight</h3>
       ${s.keen.match ? html`<p class="both-keen">${icon('ui-star')}You're both keen tonight!</p>`
@@ -159,13 +160,14 @@ export function settingsSheet(s: Snapshot): Sheet {
       ${s.host ? html`<button class="link-row" data-do="opening">${icon('ui-pencil')}<span>${s.opening ? 'Your note for' : 'Write a note for'} ${s.people[other(s.me)].name} to find</span>${icon('ui-right')}</button>`
         : s.opening && html`<button class="link-row" data-do="letter">${icon('ui-star')}<span>The note from ${s.people[other(s.me)].name}</span>${icon('ui-right')}</button>`}
       ${languages(s)}
-      <p class="hint">Translates what ${s.people[other(s.me)].name} types, or anything for both of you, when it's in the other language. Each phrase is looked up once and remembered. Open a plan to see the original or fix the wording. Your own stay as you typed them.</p>
-      <h3>Private bits</h3>
+      <p class="hint">Plans in the other language are translated for you. Open one to see the original or fix the wording. What you type yourself stays as it is.</p>
+      <h3>What stays private</h3>
       ${toggle('brief', s.prefs.briefAppointments ? '' : '1', 'Show my appointments without details', s.prefs.briefAppointments, `${s.people[other(s.me)].name} sees "Appointment" and the time, nothing else.${s.sharing ? ' Plans from your iPhone that might be appointments count too.' : ''}`)}
       <p class="hint">To keep a single plan to yourself, open it and choose "Hide this entry".</p>
       ${s.sharing ? html`<button class="link-row" data-do="calendar-stop">${icon('ui-close')}<span>Stop sharing my own calendar</span></button>
         <p class="hint">Your iPhone adds the plans in its own calendar. Stopping takes them all out of WW.</p>`
-      : /iPhone|iPad/.test(navigator.userAgent) && html`<p class="hint">Plans in your iPhone's own calendar can show here too. It's off unless you want it: open WW in the Scriptable app to choose.</p>`}
+      : /iPhone|iPad/.test(navigator.userAgent) && html`<p class="hint">Plans in your iPhone's own calendar can show here too, through the widget. It's off unless you want it.</p>`}
+      ${/iPhone|iPad/.test(navigator.userAgent) && html`<a class="link-row" href="widget/">${icon('ui-home')}<span>${s.sharing ? 'The iPhone widget' : 'Set up the iPhone widget'}</span>${icon('ui-right')}</a>`}
       ${demo.settings()}
       <h3>This phone</h3>
       <button class="link-row" data-do="unpair">${icon('ui-close')}<span>Unpair this phone</span></button>`,
