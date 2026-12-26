@@ -37,13 +37,16 @@ export const onDay = (s: Snapshot, date: string, who?: PersonId) => s.entries
 export const mainThing = (s: Snapshot, date: string, who: PersonId) =>
   onDay(s, date, who).filter(e => !e.hidden).sort((x, y) => pointsFor(y, date) - pointsFor(x, date))[0];
 
-export function entryRow(s: Snapshot, e: Entry, date: string): Safe {
+/** A usual work day, or a later day of something already listed: worth one line in a long list, not three. */
+export const routine = (s: Snapshot, e: Entry, date: string): boolean => date !== s.today && e.allDay && !e.note && !e.forward && !e.hidden && (!!e.repeats || e.startDate < date);
+
+export function entryRow(s: Snapshot, e: Entry, date: string, slim = false): Safe {
   const { title, under } = labelsFor(e, labels(), date), when = timeText(e, date, inChinese());
   const nth = e.endDate > e.startDate && e.allDay ? nthDay(daysBetween(e.startDate, date) + 1, daysBetween(e.startDate, e.endDate) + 1, inChinese()) : '';
-  return html`<li class="entry">
+  return html`<li class="entry${slim && ' slim'}">
     <button class="entry-main" data-do="entry" data-v="${e.id}|${date}">
       ${typeIcon(e, date)}
-      <span class="entry-text"><b>${title}</b>${under && html`<span class="under">${under}</span>`}
+      <span class="entry-text"><b>${title}</b>${under && !(slim && nth) && html`<span class="under">${under}</span>`}
         ${(when || nth) && html`<span class="when">${when || nth}</span>`}</span>
       <span class="entry-side">${ownerTag(s, e.owner)}
         <span class="marks">${e.forward && icon('ui-star')}${e.repeats && icon('ui-repeat')}${e.hidden && icon('ui-hidden')}</span></span>

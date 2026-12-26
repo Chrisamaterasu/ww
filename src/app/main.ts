@@ -9,7 +9,7 @@ import { icon, loadTheme, theme } from './theme.ts';
 import { closeSheet, goTo, onMove, openSheet, place, startAtHome } from './nav.ts';
 import { home, plans, WEEKS } from './home.ts';
 import { peek, timetableMark } from './timetable.ts';
-import { entryRow, onDay } from './bits.ts';
+import { entryRow, onDay, routine } from './bits.ts';
 import * as sheets from './sheets.ts';
 import * as add from './add.ts';
 import { prepare, still } from './image.ts';
@@ -40,7 +40,7 @@ function draw(): void {
   const s = current(), at = place();
   if (!app.link) { paint(root, pairing()); if (dialog.open) dialog.close(); document.body.append(toastBox); return; }
   if (!s) { paint(root, html`<main class="waiting scene"><p>${app.offline ? "Can't reach it just now. Try again in a moment." : 'Opening...'}</p>${app.offline && html`<button class="small-button" data-do="refresh">Try again</button>`}</main>`); return; }
-  paint(root, html`${at.view === 'home' ? home(s) : plans(s, entryRow, onDay)}
+  paint(root, html`${at.view === 'home' ? home(s) : plans(s, (e, d) => entryRow(s, e, d, routine(s, e, d)), onDay)}
     <nav class="bar" aria-label="Main"><button data-do="go" data-v="home" aria-current="${at.view === 'home' ? 'page' : 'false'}">${icon('ui-home')}<span>Home</span></button>
       <button class="add" data-do="add" data-v="${s.today}" aria-label="Add a plan">${icon('ui-plus')}</button>
       <button data-do="go" data-v="plans" aria-current="${at.view === 'plans' ? 'page' : 'false'}">${icon('ui-list')}<span>Plans</span></button></nav>`);

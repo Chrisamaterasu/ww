@@ -161,6 +161,9 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 .entry-text { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
 .under, .when { font-size: var(--text-s); color: var(--ink-soft); } .when { color: var(--ink); }
 .entry-side { display: grid; justify-items: end; gap: var(--space-1); }
+/* One line for the usual things in a long list. Still a full-sized button. */
+.slim .entry-main { min-height: var(--touch); padding: 0; } .slim .entry-text { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); } .slim .entry-text b { font-size: inherit; }
+.entry.slim .type-icon { height: calc(var(--touch) * 0.6); background: none; } .slim .entry-side { grid-auto-flow: column; align-items: center; gap: var(--space-2); } .slim .marks { order: -1; }
 .owner { font-size: var(--text-xs); font-weight: var(--weight-strong); padding: var(--space-1) var(--space-2); border-radius: var(--round-pill); background: var(--line); color: var(--ink); white-space: nowrap; }
 .owner[data-who="a"] { background: var(--person-a-soft); color: var(--person-a); } .owner[data-who="b"] { background: var(--person-b-soft); color: var(--person-b); }
 .marks { display: flex; color: var(--ink-soft); } .marks .icon { width: 1.2em; height: 1.2em; }

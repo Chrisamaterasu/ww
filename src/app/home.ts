@@ -84,7 +84,7 @@ export function home(s: Snapshot): Safe {
     </main>`;
 }
 
-export function plans(s: Snapshot, entryRow: (s: Snapshot, e: Snapshot['entries'][number], d: string) => Safe, onDay: (s: Snapshot, d: string) => Snapshot['entries']): Safe {
+export function plans(s: Snapshot, row: (e: Snapshot['entries'][number], d: string) => Safe, onDay: (s: Snapshot, d: string) => Snapshot['entries']): Safe {
   const first = mondayOf(s.today), soon = s.open.filter(d => daysBetween(s.today, d) < 14);
   return html`<header class="plain-top"><h1>Plans</h1><button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></header>
     <main>
@@ -93,7 +93,7 @@ export function plans(s: Snapshot, entryRow: (s: Snapshot, e: Snapshot['entries'
         const monday = addDays(first, i * 7);
         const days = range(monday, 7).filter(d => d >= s.today).map(d => [d, onDay(s, d)] as const).filter(([, l]) => l.length);
         return days.length > 0 && html`<section class="plan-week"><h2>${weekTitle(i, monday)}</h2>
-          ${days.map(([d, list]) => html`<div class="plan-day"><h3><button data-do="day" data-v="${d}">${d === s.today ? 'Today' : longDate(d)}${s.open.includes(d) && html`<span class="open-mark">${icon('ui-moon')}open</span>`}</button></h3><ul>${list.map(e => entryRow(s, e, d))}</ul></div>`)}</section>`;
+          ${days.map(([d, list]) => html`<div class="plan-day"><h3><button data-do="day" data-v="${d}">${d === s.today ? 'Today' : longDate(d)}${s.open.includes(d) && html`<span class="open-mark">${icon('ui-moon')}open</span>`}</button></h3><ul>${list.map(e => row(e, d))}</ul></div>`)}</section>`;
       })}
     </main>`;
 }
