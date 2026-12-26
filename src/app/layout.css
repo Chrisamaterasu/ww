@@ -97,7 +97,7 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 .slots { display: grid; gap: var(--space-1); min-width: 0; align-self: stretch; align-content: center; } .slots.wide { grid-column: 2 / -1; }
 .slot { display: flex; align-items: center; gap: var(--space-1); min-width: 0; min-height: 2em; padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1); border-radius: var(--round-s); }
 .slot[data-who="a"] { background: var(--person-a-soft); } .slot[data-who="b"] { background: var(--person-b-soft); } .slot[data-who="both"] { background: var(--accent-soft); color: var(--accent-soft-ink); }
-.slot .icon { width: 1.5em; height: 1.5em; flex: none; } .slot-text { min-width: 0; overflow-wrap: break-word; hyphens: auto; } .slot b { font-weight: var(--weight-strong); }
+.slot .icon { width: 1.5em; height: 1.5em; flex: none; } .slot-text { min-width: 0; overflow-wrap: break-word; } .slot b { font-weight: var(--weight-strong); }
 .slot small { display: inline-block; max-width: 100%; font-size: var(--text-2xs); color: var(--ink-soft); } .slot[data-who="both"] small { color: inherit; }
 .slot.done b { text-decoration: line-through; }
 /* With very large text there is more room for words without the little pictures. */
