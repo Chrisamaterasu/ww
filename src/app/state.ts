@@ -2,6 +2,7 @@
 import type { Reply, Request, Snapshot } from '../core/types.ts';
 import { melbourne } from '../core/dates.ts';
 import { ask, type Link } from './api.ts';
+import { guess, slot } from './guess.ts';
 
 const load = <T>(key: string): T | null => { try { return JSON.parse(localStorage.getItem(`ww.${key}`) ?? 'null'); } catch { return null; } };
 export const save = (key: string, value: unknown) => {
@@ -27,8 +28,14 @@ export function current(): Snapshot | null {
   return { ...s, today: melbourne(Date.now()).date, feelings: none, battery: none, fun: none, keen: { mine: false, match: false } };
 }
 
-let asked = 0, shown = 0;
-export async function send(request: Request): Promise<Reply> {
+const READS = ['state', 'picture', 'suggestions', 'widget'];
+interface Waiting { request: Request; slot: string | null; answer: Promise<Reply>; done: (r: Reply) => void }
+let asked = 0, shown = 0, sure = app.last, saving = false;
+const queue: Waiting[] = [];
+/** True while something tapped has not been saved yet. */
+export const pending = () => saving || queue.length > 0;
+
+async function talk(request: Request): Promise<Reply> {
   const link = app.link;
   if (!link) return { ok: false, error: 'key' };
   const turn = ++asked;
@@ -36,11 +43,42 @@ export async function send(request: Request): Promise<Reply> {
   if (app.link !== link) return { ok: false, error: 'key' };
   app.offline = reply.error === 'offline';
   // A slow answer to an earlier question must not replace a newer one.
-  if (reply.state && turn > shown) { shown = turn; app.last = { state: reply.state, at: Date.now() }; save('last', app.last); }
+  if (reply.state && turn > shown) { shown = turn; sure = { state: reply.state, at: Date.now() }; save('last', sure); }
   return reply;
 }
 
+/** Changes go one at a time, in the order they were tapped. */
+async function work(): Promise<void> {
+  if (saving) return;
+  saving = true;
+  for (let next = queue.shift(); next; next = queue.shift()) {
+    const reply = await talk(next.request);
+    // While more taps are waiting, the screen keeps showing them rather than jumping back.
+    if (!queue.length) { saving = false; app.last = sure; }
+    next.done(reply);
+  }
+  saving = false;
+}
+
+export async function send(request: Request): Promise<Reply> {
+  if (READS.includes(request.action)) {
+    const reply = await talk(request);
+    if (!pending()) app.last = sure;
+    return reply;
+  }
+  const s = current(), now = s && guess(s, request);
+  if (now) { app.last = { state: now, at: app.last!.at }; app.repaint(); }
+  const same = slot(request), waiting = same && queue.find(w => w.slot === same);
+  if (waiting) { waiting.request = request; return waiting.answer; }
+  let done!: (r: Reply) => void;
+  const answer = new Promise<Reply>(f => { done = f; });
+  queue.push({ request, slot: same, answer, done });
+  void work();
+  return answer;
+}
+
 export function pair(link: Link | null): void {
-  app.link = link; app.last = null; app.offline = false;
+  app.link = link; app.last = sure = null; app.offline = false;
+  for (const w of queue.splice(0)) w.done({ ok: false, error: 'key' });
   save('link', link); save('last', null);
 }

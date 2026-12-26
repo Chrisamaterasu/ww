@@ -3,7 +3,7 @@ import type { Failure, Feeling, How, Level, Need, Owner, Reply, Request, Snapsho
 import { agoText, isDate, isTime } from '../core/dates.ts';
 import settings from '../settings.json' with { type: 'json' };
 import { readPairingCode, type Link } from './api.ts';
-import { app, current, pair, save, send } from './state.ts';
+import { app, current, pair, pending, save, send } from './state.ts';
 import { html, paint, type Safe } from './html.ts';
 import { icon, loadTheme } from './theme.ts';
 import { closeSheet, goTo, onMove, openSheet, place, startAtHome } from './nav.ts';
@@ -70,7 +70,7 @@ function drawSheet(s: Snapshot): void {
 
 function ago(): void {
   const e = document.querySelector('#ago');
-  if (e && app.last) e.textContent = app.offline ? `Offline. Saved ${agoText(app.last.at, Date.now())}` : `Updated ${agoText(app.last.at, Date.now())}`;
+  if (e && app.last) e.textContent = pending() ? 'Saving...' : app.offline ? `Offline. Saved ${agoText(app.last.at, Date.now())}` : `Updated ${agoText(app.last.at, Date.now())}`;
 }
 
 function weekName(): void {
@@ -140,6 +140,7 @@ async function connect(link: Link): Promise<void> {
   pair(link); draw();
   const r = await send({ action: 'state' });
   if (!r.ok) { pair(null); paint(root, pairing(r.error === 'key' ? "That code wasn't accepted. Check you copied all of it." : "Couldn't reach it. Check the connection and try again.")); return; }
+  void navigator.storage?.persist?.().catch(() => {}); // asks the phone not to clear the pairing when space is short
   startAtHome(); draw();
   if (sheets.needsWelcome()) openSheet('welcome');
 }
@@ -233,7 +234,11 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   approve: async v => {
     const all = sheets.planner.items ?? [];
     const items = all.filter(x => v === '*' || x.id === v).map(x => ({ id: x.id, title: app.forms[`title-${x.id}`], note: app.forms[`note-${x.id}`] }));
-    listed(await act({ action: 'approve', items }, items.length > 1 ? 'All added' : 'Added'));
+    // A few at a time, since each one is a separate visit to the calendar.
+    for (let i = 0; i < items.length; i += 5) {
+      const last = i + 5 >= items.length, r = await act({ action: 'approve', items: items.slice(i, i + 5) }, last ? items.length > 1 ? 'All added' : 'Added' : '');
+      listed(r); if (!r.ok) return;
+    }
   },
   dismiss: async v => listed(await act({ action: 'dismiss', ids: [v] }, 'Skipped')),
 };
@@ -247,7 +252,12 @@ function listed(r: Reply): void {
 
 addEventListener('click', e => {
   const el = (e.target as Element).closest<HTMLElement>('[data-do]');
-  if (el) { const f = doing[el.dataset.do!] ?? demo.actions[el.dataset.do!]; void f?.(el.dataset.v ?? '', el as never); return; }
+  if (el) {
+    if (el.getAttribute('aria-busy') === 'true') return; // already on its way
+    const f = doing[el.dataset.do!] ?? demo.actions[el.dataset.do!], going = f?.(el.dataset.v ?? '', el as never);
+    if (going instanceof Promise && el.matches('.main-button, .plain-button, .small-button')) { el.setAttribute('aria-busy', 'true'); void going.finally(() => el.removeAttribute('aria-busy')); }
+    return;
+  }
   if (e.target === dialog) closeSheet();
 });
 dialog.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });

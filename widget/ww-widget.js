@@ -78,8 +78,8 @@ function openCode(text) {
 async function run({ home, folder }) {
   const files = FileManager.local(), store = files.joinPath(folder, 'last.json');
   if (config.runsInApp && !Keychain.contains(KEY)) await askForCode();
-  const link = Keychain.contains(KEY) ? openCode(Keychain.get(KEY)) : null;
-  if (!link) return layout({ name: 'WW', line: 'Open Scriptable and run WW once to pair', when: ' ' }, config.widgetFamily || 'small');
+  const link = Keychain.contains(KEY) ? openCode(Keychain.get(KEY)) : null, unpaired = () => layout({ name: 'WW', line: 'Open Scriptable and run WW once to pair', when: ' ' }, config.widgetFamily || 'small');
+  if (!link) return unpaired();
 
   let saved = files.fileExists(store) ? JSON.parse(files.readString(store)) : null;
   try {
@@ -87,6 +87,8 @@ async function run({ home, folder }) {
     r.method = 'POST'; r.headers = { 'Content-Type': 'text/plain;charset=utf-8' }; r.timeoutInterval = 12;
     r.body = JSON.stringify({ key: link.key, action: 'widget' });
     const reply = await r.loadJSON();
+    // The key was replaced, so this phone forgets everything it had.
+    if (reply.error === 'key') { Keychain.remove(KEY); if (files.fileExists(store)) files.remove(store); return unpaired(); }
     if (reply.ok && reply.widget) { saved = { data: reply.widget, at: Date.now() }; files.writeString(store, JSON.stringify(saved)); }
   } catch (e) { /* the last good copy is used instead */ }
 
@@ -113,3 +115,4 @@ async function askForCode() {
 }
 
 module.exports = { run, layout, viewOf };
+// end ww-widget

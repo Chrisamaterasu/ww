@@ -1,6 +1,7 @@
 // Calendar-day arithmetic plus the one place that knows about Melbourne time.
 // A phone or Google account set to another time zone makes no difference.
-export const TZ = 'Australia/Melbourne';
+import { melbourne } from './wall.ts';
+export { melbourne };
 const DAY = 86_400_000;
 
 const utc = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
@@ -21,17 +22,6 @@ export const range = (from: string, count: number) => Array.from({ length: count
 export const minutes = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
 export const clock = (mins: number) =>
   `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
-
-const parts = new Intl.DateTimeFormat('en-CA', {
-  timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-});
-
-/** What the clock on a Melbourne wall says at this instant. */
-export function melbourne(ms: number): { date: string; time: string } {
-  const p: Record<string, string> = {};
-  for (const x of parts.formatToParts(ms)) p[x.type] = x.value;
-  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
-}
 
 /** The instant a Melbourne wall clock shows this date and time. In the skipped spring hour, moves forward. */
 export function instant(date: string, time: string): number {

@@ -1,0 +1,35 @@
+// Shows a tap's result straight away, while the back end is still saving it. The real answer replaces this.
+import type { Request, Snapshot } from '../core/types.ts';
+
+export function guess(s: Snapshot, r: Request): Snapshot | null {
+  const t = structuredClone(s), me = s.me;
+  switch (r.action) {
+    case 'feeling': t.feelings[me] = r.feeling && Object.values(r.feeling).some(v => (Array.isArray(v) ? v.length : v)) ? r.feeling : null; return t;
+    case 'battery': {
+      const b = t.battery[me];
+      if (r.word) t.battery[me] = { word: r.word, percent: 0, guess: false }; else if (b) b.guess = true;
+      return t;
+    }
+    case 'prefs': Object.assign(t.prefs, r.prefs); if (r.prefs.battery === 'hidden') t.battery[me] = null; return t;
+    case 'keen': if (!t.keen.match) t.keen.mine = r.keen; return t;
+    case 'level': {
+      const d = t.days[me][r.date]; if (!d) return null;
+      if (r.level) Object.assign(d, { level: r.level, set: true }); else delete d.set;
+      return t;
+    }
+    case 'hide': for (const e of t.entries) if (e.id.split('@')[0] === r.entryId.split('@')[0]) { if (r.hidden) e.hidden = true; else delete e.hidden; } return t;
+    case 'keep': for (const p of t.pictures) if (p.id === r.pictureId) p.keep = r.keep; return t;
+    default: return null;
+  }
+}
+
+/** Two waiting taps on the same thing only need the later one sent. */
+export function slot(r: Request): string | null {
+  switch (r.action) {
+    case 'feeling': case 'battery': case 'keen': return r.action;
+    case 'level': return `level ${r.date}`;
+    case 'hide': return `hide ${r.entryId}`;
+    case 'keep': return `keep ${r.pictureId}`;
+    default: return null;
+  }
+}

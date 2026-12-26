@@ -24,7 +24,7 @@ export function timeText(e: Entry, date = e.startDate): string {
   return `${sayTime(e.start)} to ${sayTime(e.end)}${overnight ? ' next day' : ''}`;
 }
 
-const list = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
+const list = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 
 export function feelingText(f: Feeling | null, own: OwnWords = {}): string {
   if (!f) return '';

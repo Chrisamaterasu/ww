@@ -6,12 +6,13 @@ export interface Link { url: string; key: string }
 const randomId = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 /** Plain text keeps this a "simple" request, so the browser does not send a preflight check first. */
-async function post(link: Link, body: string): Promise<Reply> {
+async function post(link: Link, body: string, last = false): Promise<Reply> {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25_000);
   try {
     const r = await fetch(link.url, {
       method: 'POST', body, headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: stop.signal,
+      keepalive: !last && body.length < 20_000, // a tap just before the app is closed still gets there
     });
     return r.ok ? await r.json() as Reply : { ok: false, error: 'offline' };
   } catch {
@@ -25,7 +26,7 @@ export async function ask(link: Link, request: Request): Promise<Reply> {
   const first = await post(link, body);
   if (first.ok || (first.error !== 'offline' && first.error !== 'busy') || !navigator.onLine) return first;
   await new Promise(done => setTimeout(done, 700));
-  return post(link, body);
+  return post(link, body, true);
 }
 
 /** A pairing code is "WW1." followed by the address and key, packed so it pastes as one word. */
