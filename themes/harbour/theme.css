@@ -22,7 +22,8 @@
 
   --free: #c4e8d2;    --free-ink: #143f29;
   --light: #f3ecb0;   --light-ink: #454010;
-  --busy: #f8bf7a;    --busy-ink: #4a2900;
+  --steady: #f8d68a;  --steady-ink: #48340a;
+  --busy: #f2a456;    --busy-ink: #4a2900;
   --flat: #b8450f;    --flat-ink: #ffffff;
   --leave: #d6d4f4;   --leave-ink: #312c66;
   --away: #bfe3ee;    --away-ink: #0f4354;
@@ -116,7 +117,8 @@
 
     --free: #2f6147;    --free-ink: #eef8e2;
     --light: #6b6527;   --light-ink: #fff8d8;
-    --busy: #a16318;    --busy-ink: #ffffff;
+    --steady: #85661f;  --steady-ink: #ffffff;
+    --busy: #a5581a;    --busy-ink: #ffffff;
     --flat: #f08a54;    --flat-ink: #35130a;
     --leave: #484a8c;   --leave-ink: #eef1ff;
     --away: #22596b;    --away-ink: #e5f8fa;
