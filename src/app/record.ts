@@ -7,6 +7,7 @@ import { html, type Safe } from './html.ts';
 import { funContent } from './home.ts';
 import { fills } from './say.ts';
 import { icon, sticker } from './theme.ts';
+import settings from '../settings.json' with { type: 'json' };
 import { onPair } from './state.ts';
 
 const EMPTY = { now: null as NonNullable<Reply['record']> | null, problem: false, sure: '' };
@@ -31,6 +32,18 @@ function part(s: Snapshot, who: PersonId, date: string, n: DayNote): Safe {
     ${who === s.me && (back.sure === date ? html`<button class="small-button" data-do="forget" data-v="${date}">Remove for good?</button>` : html`<button class="small-button quiet" data-do="forget-ask" data-v="${date}">Remove</button>`)}</div>`;
 }
 
+/** The month in a few numbers: how the days felt, and what filled them most. Counted here, from what is already on the page. */
+function glance(s: Snapshot, days: NonNullable<Reply['record']>['days'], now: boolean): Safe | false {
+  const row = (who: PersonId) => {
+    const notes = days.flatMap(d => d[who] ?? []), why = new Map<string, number>(); for (const n of notes) for (const w of new Set(n.why ?? [])) why.set(w, (why.get(w) ?? 0) + 1);
+    const felt = settings.feelings.how.map(h => ({ ...h, n: notes.filter(d => d.feeling?.how === h.id).length })).filter(h => h.n), top = [...why].sort((x, y) => y[1] - x[1]).slice(0, 3);
+    return (felt.length > 0 || top.length > 0) && html`<div class="glance-row"><h4 data-who="${who}">${who === s.me ? 'You' : s.people[who].name}</h4>${felt.length > 0 && html`<p class="tallies">${felt.map(h => html`<span class="tally">${sticker(h.sticker)}<span><b>${h.n}</b> ${h.label.toLowerCase()}</span></span>`)}</p>`}
+      ${top.length > 0 && html`<p>${top.map(([w, n], i) => html`${i ? ', ' : ''}${w}${n > 1 && html` <b>×${n}</b>`}`)}</p>`}</div>`;
+  };
+  const rows = [row(other(s.me)), row(s.me)]; if (days.length < 3 || !rows.some(Boolean)) return false;
+  return html`<section class="glance"><h3>${now ? 'The month so far' : 'The month in short'}</h3>${rows}</section>`;
+}
+
 export function recordSheet(s: Snapshot): { title: string; body: Safe } {
   const { now, problem } = back, { newer, older } = beside(), you = other(s.me);
   const page = (v: string | undefined, name: string, sign: string) => html`<button class="round" data-do="record-month" data-v="${v ?? ''}" aria-label="${name}" ${v ? '' : 'disabled'}>${icon(sign)}</button>`;
@@ -38,6 +51,7 @@ export function recordSheet(s: Snapshot): { title: string; body: Safe } {
     title: 'Looking back',
     body: problem ? html`<p class="nothing">Couldn't fetch it. Try again when you're online.</p>` : !now ? html`<p class="nothing going">${icon('ui-refresh')}<span>Finding it...</span></p>` : html`
       <div class="pager months">${page(older, 'The month before', 'ui-left')}<h3 aria-live="polite">${monthName(now.month)}</h3>${page(newer, 'The month after', 'ui-right')}</div>
+      ${glance(s, now.days, s.today.startsWith(now.month))}
       ${now.days.length ? now.days.map(d => html`<section class="past"><h4>${d.date === s.today ? 'Today' : longDate(d.date)}</h4><div class="fun-tiles">${([you, s.me] as const).map(who => d[who] && part(s, who, d.date, d[who]))}</div></section>`)
         : html`<p class="nothing">Nothing here yet. Whatever either of you puts up from now on stays here.</p>`}
       <p class="hint">You both see this. Taps on "Keen for something tonight" are never kept. Anything over two years old goes by itself.</p>`,

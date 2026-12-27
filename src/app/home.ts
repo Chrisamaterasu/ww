@@ -41,6 +41,10 @@ function countdown(s: Snapshot): Safe {
     <span class="count-words">${n > 1 ? 'days until' : n === 1 ? 'Tomorrow' : 'Today'}<b>${c.title}</b><small>${inChinese() ? dateZh(c.date) : shortDate(c.date)}</small></span></button>`;
 }
 
+/** One tap to say how today is. It goes once that's said, so the page stays short; the rest is behind your own card. */
+const askMood = (s: Snapshot): Safe | false => !s.feelings[s.me]?.how && !s.feelings[s.me]?.vibe && html`<section class="ask-mood" aria-labelledby="ask-mood"><h2 id="ask-mood">How's today going?</h2>
+  <div class="ask-faces">${settings.feelings.how.map(h => html`<button data-do="how-now" data-v="${h.id}">${sticker(h.sticker)}<span>${h.label}</span></button>`)}</div></section>`;
+
 function card(s: Snapshot, who: PersonId): Safe {
   const mine = who === s.me, f = s.feelings[who], text = feelingText(f, s.words), face = feelingSticker(f);
   const today = s.days[who][s.today], thing = mainThing(s, s.today, who), power = s.battery[who];
@@ -102,6 +106,7 @@ export function home(s: Snapshot): Safe {
     <main class="home">
       ${s.keen.match && html`<p class="both-keen">${icon('ui-star')}You're both keen tonight!</p>`}
       <div class="people">${card(s, other(s.me))}${card(s, s.me)}</div>
+      ${on('ask') && askMood(s)}
       ${on('kind') && html`<p class="kind">${kindWords(s.today)}</p>`}
       ${on('today') && timetablePanel(s)}
       ${on('week') && week(s)}

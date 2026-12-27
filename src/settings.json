@@ -11,7 +11,7 @@
   "atLeast": { "clinic": 4 },
   "levels": { "light": 1, "steady": 3, "busy": 4, "flat": 5 },
   "levelWords": { "free": "Free", "light": "Light", "steady": "Steady", "busy": "Busy", "flat": "Flat out", "leave": "Leave", "away": "Away" },
-  "home": { "kind": "A few kind words", "today": "Today's timetable", "week": "The week", "fun": "How was your day?" },
+  "home": { "ask": "One-tap mood buttons", "kind": "A few kind words", "today": "Today's timetable", "week": "The week", "fun": "How was your day?" },
   "today": { "rows": 6, "daysAhead": 6 },
   "overnightCountsAfter": "06:00",
   "evening": {
@@ -70,15 +70,15 @@
       "gaming": ["19:00", "20:00", "21:00"],
       "recharge": ["10:00", "14:00", "19:00", "20:00"]
     },
-    "noteLimit": 200, "titleLimit": 60, "daysAhead": 400
+    "noteLimit": 200, "namesKept": 6, "namesShown": 4, "titleLimit": 60, "daysAhead": 400
   },
   "opening": { "limit": 600 },
   "feelings": {
     "how": [
-      { "id": "great", "label": "Great", "says": "Great day", "sticker": "sunny" },
-      { "id": "good", "label": "Good", "says": "Good day", "sticker": "sunny-spells" },
-      { "id": "okay", "label": "Okay", "says": "Okay day", "sticker": "cloudy" },
-      { "id": "tough", "label": "Tough", "says": "Tough day", "sticker": "drizzle" }
+      { "id": "great", "label": "Great", "says": "Great day", "sticker": "sunny", "after": "Love that. Enjoy it." },
+      { "id": "good", "label": "Good", "says": "Good day", "sticker": "sunny-spells", "after": "Good to hear." },
+      { "id": "okay", "label": "Okay", "says": "Okay day", "sticker": "cloudy", "after": "Okay is plenty." },
+      { "id": "tough", "label": "Tough", "says": "Tough day", "sticker": "drizzle", "after": "Thanks for saying. Go gently." }
     ],
     "needs": [
       { "id": "space", "label": "Space", "says": "space" },

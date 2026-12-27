@@ -1,11 +1,11 @@
 // Everything people put in their own words: moods, what fills a day, whole weeks, and names for how busy a day is.
 import settings from '../settings.json' with { type: 'json' };
-import type { EntryType, How, Need, PersonId, Say, Snapshot } from '../core/types.ts';
-import { addDays, dayNumber, mondayOf, sayTime } from '../core/dates.ts';
+import type { DayLevel, EntryType, How, Need, PersonId, Say, Snapshot } from '../core/types.ts';
+import { addDays, dayNumber, mondayOf, range, sayTime } from '../core/dates.ts';
 import { LEVELS } from '../core/week.ts';
-import { shortLabel } from '../core/words.ts';
+import { dayWord, shortLabel } from '../core/words.ts';
 import { choice, onDay, other } from './bits.ts';
-import { weekTitle, WEEKS } from './home.ts';
+import { eveningOf, weekTitle, WEEKS } from './home.ts';
 import { html, type Safe } from './html.ts';
 import { icon, inChinese, labels } from './theme.ts';
 import { app } from './state.ts';
@@ -56,11 +56,20 @@ export function weekSays(s: Snapshot, who: PersonId, monday: string): Safe | fal
   if (who !== s.me) return !!says && html`<span class="week-says">${says}</span>`;
   return html`<button class="week-says ${says ? '' : 'empty'}" data-do="say-week" data-v="${monday}">${says ?? 'Sum up your week'}${icon('ui-pencil')}</button>`;
 }
+const rank = (l: DayLevel) => (l.kind === 'normal' ? LEVELS.indexOf(l.level) : -1);
+/** The week in numbers, to help with putting it into words: "3 busy, 1 light, 3 free. 5 evenings open." */
+export function weekCount(s: Snapshot, who: PersonId, monday: string): string {
+  const dates = range(monday, 7), days = dates.flatMap(d => s.days[who][d] ?? []), names = new Map<string, number>();
+  for (const l of [...days].sort((x, y) => rank(y) - rank(x))) { const own = s.people[who].levels, w = l.kind === 'normal' && own?.[l.level] || dayWord(l).toLowerCase(); names.set(w, (names.get(w) ?? 0) + 1); }
+  const open = dates.filter(d => { const e = eveningOf(s, who, d); return e && !e.plan; }).length;
+  return names.size ? `${[...names].map(([w, n]) => `${n} ${w}`).join(', ')}.${open ? ` ${open} evening${open === 1 ? '' : 's'} open.` : ''}` : '';
+}
 export function weekSheet(s: Snapshot, monday: string): Sheet {
   const says = s.weeks?.[s.me]?.[monday], i = Array.from({ length: WEEKS }, (_, n) => addDays(mondayOf(s.today), n * 7)).indexOf(monday), own = ownWords(`week ${monday}`, 'Work, drive, repeat', settings.say.weekLimit);
   return {
     title: `${weekTitle(Math.max(0, i), monday)} in a few words`,
     body: html`<p class="sub">It sits beside your name in the week, on both phones.</p>
+      ${weekCount(s, s.me, monday) && html`<p class="count-line">${weekCount(s, s.me, monday)}</p>`}
       <div class="choices">${[...new Set([...(says ? [says] : []), ...lists(s).weeks])].map(w => choice('week-is', `${monday}|${w}`, w, says === w))}${own.button}</div>${own.box}
       <p class="hint">Anything you type is here to pick next time.</p>
       <button class="link-row" data-do="busy-days">${icon('level-busy')}<span>Say what fills each day</span>${icon('ui-right')}</button>`,

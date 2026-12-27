@@ -134,12 +134,12 @@ function seat(): void {
   const to = dialog.open ? dialog.querySelector('.sheet-foot') ?? dialog : document.body;
   if (toastBox.parentElement !== to) to.append(toastBox);
 }
-function toast(text: string, undo?: string): void {
+function toast(text: string, undo?: string, more?: Safe): void {
   clearTimeout(toastTimer);
   seat();
-  toastBox.innerHTML = html`<span>${text}</span>${undo && html`<button data-do="undo" data-v="${undo}">Undo</button>`}`.text;
+  toastBox.innerHTML = html`<span>${text}</span>${undo && html`<button data-do="undo" data-v="${undo}">Undo</button>`}${more}`.text;
   toastBox.classList.add('up');
-  toastTimer = window.setTimeout(() => toastBox.classList.remove('up'), undo ? 9000 : 3200);
+  toastTimer = window.setTimeout(() => toastBox.classList.remove('up'), undo ? 9000 : more ? 6000 : 3200);
 }
 
 // ---- doing
@@ -244,6 +244,9 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   'say-week': v => { delete app.forms.own; openSheet('say-week', { date: v }); },
   'week-is': v => { const at = v.indexOf('|'); return weekIs(v.slice(0, at), v.slice(at + 1)); },
   'day-why': v => { const at = v.indexOf('|'); return dayWhy(v.slice(0, at), v.slice(at + 1)); },
+  'how-now': async v => {
+    if ((await feeling(f => { f.how = v as How; })).ok && !dialog.open) toast(settings.feelings.how.find(h => h.id === v)?.after ?? 'Saved', undefined, html`<button data-do="me">Add more</button>`);
+  },
   need: v => feeling(f => { const n = v as Need; f.needs = f.needs?.includes(n) ? f.needs.filter(x => x !== n) : [...(f.needs ?? []), n]; }),
   'im-okay': () => feeling(f => { f.imOkay = !f.imOkay; }),
   recharge: v => recharge(v, true),
@@ -297,7 +300,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
     days.said = ''; if (ok) { days.want = {}; done(); } else draw();
   },
   owner: v => { const [entryId, owner] = v.split('|'); return act({ action: 'owner', entryId: entryId!, owner: owner as Owner }, 'Saved'); },
-  hide: v => { const [entryId, on] = v.split('|'); return act({ action: 'hide', entryId: entryId!, hidden: !!on }, on ? 'Hidden' : 'Showing again'); },
+  hide: v => { const [entryId, on] = v.split('|'); if (on) add.dropName(find(current()!, entryId!)?.title); return act({ action: 'hide', entryId: entryId!, hidden: !!on }, on ? 'Hidden' : 'Showing again'); },
 
   add: v => { add.startAdd(v); openSheet('add'); },
   'add-forward': () => { add.startAdd(current()!.today, true); openSheet('add'); },
@@ -315,6 +318,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   forward: () => { add.draft.forward = !add.draft.forward; if (add.draft.forward) add.draft.more = true; draw(); },
   repeats: () => { add.draft.repeats = !add.draft.repeats; draw(); },
   more: () => { add.draft.more = true; draw(); },
+  'add-named': v => { add.named(v); draw(); },
   'save-entry': async (_, el) => {
     const s = current()!, d = add.draft, done = closer(); if (!add.ready()) return;
     (el as HTMLButtonElement).disabled = true; el.textContent = 'Saving...';
@@ -330,7 +334,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
       toast(open ? 'That plan was deleted in the meantime. Save again to put it back.' : 'That plan was deleted in the meantime, so the change went with it.'); draw(); return;
     }
     tell(r, far ? "Saved. It's at the end of Plans, under Later." : 'Saved');
-    if (r.ok) { if (!d.id) add.countUse(entry.type); done(); }
+    if (r.ok) { if (!d.id) add.countUse(entry.type); if (!find(s, d.id ?? '')?.hidden) add.keepName(entry.type, entry.title ?? ''); done(); }
   },
   delete: async v => {
     const [entryId, scope] = v.split('|');

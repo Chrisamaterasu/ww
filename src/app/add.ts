@@ -6,7 +6,7 @@ import { randomId } from './api.ts';
 import { choice, toggle } from './bits.ts';
 import { html, type Safe } from './html.ts';
 import { icon } from './theme.ts';
-import { recall, save } from './state.ts';
+import { onPair, recall, save } from './state.ts';
 import type { Sheet } from './sheets.ts';
 import { daysRow } from './days.ts';
 
@@ -68,6 +68,15 @@ export function countUse(type: EntryType): void {
   save('used', { ...used, [type]: (used[type] ?? 0) + 1 });
 }
 
+/** Names used before for each kind of plan, newest first, to tap instead of type. Kept on this phone only, and never a hidden plan's. */
+const usedNames = (): Record<string, string[]> => recall<Record<string, string[]>>('names') ?? {};
+export function keepName(type: EntryType, title: string): void {
+  const t = title.trim(), all = usedNames(); if (t) save('names', { ...all, [type]: [t, ...(all[type] ?? []).filter(x => x !== t)].slice(0, settings.add.namesKept) });
+}
+export function dropName(title: string | undefined): void { if (title) save('names', Object.fromEntries(Object.entries(usedNames()).map(([k, list]) => [k, list.filter(x => x !== title.trim())]))); }
+export const named = (v: string): void => { draft.title = draft.title === v ? '' : v; };
+onPair.push(() => save('names', null));
+
 export function pickType(type: EntryType): void {
   draft.type = type;
   if (draft.id) return; // changing what it is leaves its time alone
@@ -112,6 +121,7 @@ export function addSheet(s: Snapshot): Sheet {
   const today = (x: string) => (x === s.today ? 'Today' : x === addDays(s.today, 1) ? 'Tomorrow' : html`${dayShort(x)} ${dayNumber(x)}`);
   const otherTime = (which: 'start' | 'end', on: boolean): Safe => html`<button type="button" class="choice ${on ? 'on' : ''}" data-do="pick-face" data-v="${which}" aria-expanded="${d.face === which ? 'true' : 'false'}">${on ? (which === 'end' ? finish(d.end!) : sayTime(d.start!)) : 'Other time'}</button>`;
   const lastDay = html`<h3>Last day</h3><div class="choices">${choice('one-day', '', 'Just the one day', !d.until)}<label class="choice picker ${d.until ? 'on' : ''}"><span>${d.until ? `Until ${shortDate(d.until)}` : 'Several days'}</span><input type="date" name="add-until" min="${d.date}" max="${addDays(d.date, 90)}" value="${d.until ?? d.date}" aria-label="Last day"></label></div>`;
+  const before = usedNames()[d.type!]?.slice(0, settings.add.namesShown) ?? [];
   const monday = mondayOf(s.today), weeks: [Scope, string, string][] = [['one', 'This one', 'Save this one'], ['later', 'This and later', 'Save this and later'], ['all', 'All of them', 'Save all of them']];
   return {
     title: label(d.type!),
@@ -126,10 +136,11 @@ export function addSheet(s: Snapshot): Sheet {
       ${d.face === 'start' && face('start', d.allDay ? undefined : d.start)}
       ${d.allDay ? lastDay
         : d.start && html`<h3>Finish</h3><div class="choices">${choice('pick-end', '', 'Not sure', !d.end)}${ends.map(t => choice('pick-end', t, finish(t), d.end === t))}${otherTime('end', customEnd)}</div>${d.face === 'end' && face('end', d.end)}${d.until && d.end && lastDay}`}
+      ${before.length > 0 && html`<h3>Call it</h3><div class="choices">${before.map(t => choice('add-named', t, t, d.title.trim() === t))}</div>`}
       <h3>Who</h3>
       <div class="segments">${choice('who', '', 'Just me', !d.both, 'segment')}${choice('who', 'both', 'Both of us', d.both, 'segment')}</div>
       ${d.both && toggle('forward', '', 'Looking forward to this', d.forward, 'The nearest one gets the countdown.')}
-      ${d.more ? html`<label class="field"><span>Call it something</span><input name="add-title" maxlength="${settings.add.titleLimit}" value="${d.title}" placeholder="${d.both ? 'Fancy dinner' : settings.labels[d.type!].under}" autocomplete="off" enterkeyhint="done"></label>
+      ${d.more ? html`<label class="field"><span>${before.length ? 'Or something else' : 'Call it something'}</span><input name="add-title" maxlength="${settings.add.titleLimit}" value="${d.title}" placeholder="${d.both ? 'Fancy dinner' : settings.labels[d.type!].under}" autocomplete="off" enterkeyhint="done"></label>
         <label class="field"><span>A little note</span><textarea name="add-note" maxlength="${settings.add.noteLimit}" rows="2" placeholder="Leftovers are yours.">${d.note}</textarea></label>
         ${!(d.repeating && d.scope === 'one') && toggle('repeats', '', 'Every week', d.repeats, d.repeats && !d.repeating ? `From ${longDate(d.date)}` : '')}`
         : html`<button class="link-row" data-do="more">${icon('ui-pencil')}<span>Name, note or repeat</span>${icon('ui-right')}</button>`}`,

@@ -155,7 +155,7 @@ export function funSheet(s: Snapshot): Sheet {
 }
 
 /** The bits that make it theirs: own one-tap lines, and own names for what someone needs. */
-const onIPhone = () => /iPhone|iPad/.test(navigator.userAgent);
+export const onIPhone = () => /iPhone|iPad/.test(navigator.userAgent);
 /** The way in to sharing the iPhone's own calendar, on that phone only and only until it is on. */
 export const calendarRow = (s: Snapshot): Safe | false => onIPhone() && !s.sharing && html`<a class="link-row" href="widget/">${icon('ui-list')}<span>Bring in my iPhone's calendar<small>And put a widget on your home screen</small></span>${icon('ui-right')}</a>`;
 function ownCalendar(s: Snapshot): Safe | false {
