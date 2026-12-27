@@ -4,7 +4,7 @@ import type { Light } from '../core/types.ts';
 import { current, recall, save } from './state.ts';
 import { html, type Safe } from './html.ts';
 
-interface Theme { name: string; labels: Labels; scenes: { id: string; name: string }[]; skies: Record<Light, string>; stickers: { id: string; label: string }[]; browserColour: { light: string; dark: string }; extends?: string; own?: string[] }
+interface Theme { name: string; labels: Labels; scenes: { id: string; name: string }[]; skies: Record<Light, string>; stickers: { id: string; label: string; in?: string }[]; browserColour: { light: string; dark: string }; extends?: string; own?: string[] }
 export const theme = { id: '', name: '', labels: {} as Labels, stickers: [] as Theme['stickers'], scenes: [] as Theme['scenes'], skies: {} as Theme['skies'], all: [] as { id: string; name: string; picture: string }[], extends: undefined as string | undefined, own: undefined as string[] | undefined };
 /** Where one of the theme's files is. What it doesn't have itself comes from the theme it builds on. */
 export const at = (file: string, t: Pick<Theme, 'extends' | 'own'> = theme, id = theme.id) => `themes/${t.extends && !t.own?.includes(file) ? t.extends : id}/${file}`;

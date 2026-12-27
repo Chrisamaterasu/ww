@@ -231,6 +231,13 @@ button[aria-busy="true"] { opacity: 0.55; cursor: progress; }
 .back { gap: var(--space-1); color: var(--accent); font-size: var(--text-s); justify-self: start; }
 .faces { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.3rem, 1fr)); gap: var(--space-2); }
 .face, .pick { flex-direction: column; gap: var(--space-1); border-radius: var(--round-m); padding: var(--space-2) var(--space-1); line-height: 1.1; min-width: 0; }
+/* Further sets of stickers, one open at a time. */
+.sections { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--space-2); } .section-open { grid-column: 1 / -1; padding: var(--space-1) 0 var(--space-3); }
+.section { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2); border: var(--edge) solid var(--card-edge); border-radius: var(--round-m); background: var(--card); font-weight: var(--weight-strong); text-align: left; }
+.section:last-of-type { grid-column: 1 / -1; } .section .sticker { width: calc(var(--touch) * 0.8); height: auto; flex: none; } .section > .icon { margin-left: auto; flex: none; color: var(--ink-soft); } .section[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent-soft-ink); border-color: var(--accent); } .section[aria-expanded="true"] > .icon { transform: rotate(180deg); }
+/* Looking back */
+.fun .link-row { margin-top: var(--space-3); } .months { display: flex; align-items: center; justify-content: space-between; } .months h3 { margin: 0; } .past { margin-top: var(--space-4); } .past h4 { font-size: var(--text-m); margin: 0 0 var(--space-2); } .past .tile { justify-content: flex-start; min-height: 0; } .past .tile > .sticker { width: calc(var(--sticker-fun) * 0.75); } .past .tile > .small-button { margin-top: auto; }
+.felt { display: grid; justify-items: center; gap: var(--space-1); font-weight: var(--weight-strong); text-align: center; } .felt .sticker { width: calc(var(--touch) * 1.2); height: auto; }
 .stickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.3rem, 1fr)); gap: var(--space-2); } .pick { font-size: var(--text-2xs); justify-content: flex-start; }
 .pick span, .face span { overflow-wrap: normal; }
 .types { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.6rem), 1fr)); gap: var(--space-2); }

@@ -14,6 +14,7 @@ import { peek, timetableMark } from './timetable.ts';
 import { entryRow, find, onDay, routine } from './bits.ts';
 import * as sheets from './sheets.ts';
 import * as add from './add.ts';
+import { back, recordSheet, took } from './record.ts';
 import { heard, named, planner, plannerSheet, startPlanner, untouched } from './planner.ts';
 import { prepare, still } from './image.ts';
 import { keepOnly, picture } from './pictures.ts';
@@ -61,6 +62,7 @@ function sheetFor(s: Snapshot): sheets.Sheet | null {
     case 'delete': return sheets.deleteSheet(p.id!);
     case 'me': return sheets.meSheet(s);
     case 'fun': return sheets.funSheet(s);
+    case 'record': return recordSheet(s);
     case 'ours': return sheets.oursSheet(s);
     case 'add': return add.addSheet(s);
     case 'settings': return sheets.settingsSheet(s);
@@ -297,10 +299,15 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
 
   fun: () => {
     const s = current()!, f = s.fun[s.me];
-    Object.assign(sheets.funDraft, { sticker: f?.sticker, again: s.pictures.find(p => p.keep && p.id === f?.picture)?.id, upload: undefined, problem: undefined, working: false });
+    Object.assign(sheets.funDraft, { sticker: f?.sticker, again: s.pictures.find(p => p.keep && p.id === f?.picture)?.id, upload: undefined, problem: undefined, working: false, section: sheets.sectionOf(f?.sticker) });
     app.forms.phrase = f?.phrase ?? ''; openSheet('fun');
   },
   'pick-sticker': v => { const d = sheets.funDraft; d.sticker = d.sticker === v && !d.upload && !d.again ? undefined : v; d.upload = d.again = undefined; draw(); },
+  'sticker-section': v => { const d = sheets.funDraft; d.section = d.section === v ? '' : v; draw(); },
+  record: () => { back.sure = ''; back.problem = false; openSheet('record'); return lookBack(); },
+  'record-month': v => lookBack(v),
+  'forget-ask': v => { back.sure = v; draw(); },
+  forget: async v => { const r = await act({ action: 'forget', date: v }, 'Removed'); took(r); draw(); },
   'pick-ours': v => { const d = sheets.funDraft; d.again = d.again === v ? undefined : v; d.upload = d.sticker = undefined; draw(); },
   'pick-line': v => { app.forms.phrase = app.forms.phrase === v ? '' : v; draw(); },
   ours: () => { for (const k of Object.keys(app.forms)) if (k === 'lines' || k.startsWith('word-')) delete app.forms[k]; openSheet('ours'); },
@@ -384,6 +391,9 @@ async function carry(ids: string[], request: Request, going: string, said: strin
   for (const id of ids) planner.steps[id] = r.ok ? { said, added } : { failed: true };
   heard(r); return tell(r);
 }
+let looks = 0;
+/** Only the answer to the latest tap counts. */
+async function lookBack(month?: string): Promise<void> { const n = ++looks, r = await send({ action: 'record', ...(month && { month }) }); if (n === looks) { took(r); draw(); } }
 let readings = 0, lastRead = 0;
 /** An answer from before something was added or skipped is out of date, so it is let go. */
 async function readPlanner(): Promise<void> { const n = ++readings; lastRead = Date.now(); const r = await send({ action: 'suggestions' }); if (n === readings) { heard(r); draw(); } if (!r.ok) lastRead = 0; }

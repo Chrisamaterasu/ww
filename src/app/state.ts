@@ -33,7 +33,7 @@ export function current(): Snapshot | null {
   return { ...s, today: date, open, countdown, feelings: none, battery: none, fun: none, keen: { mine: false, match: false } };
 }
 
-const READS = ['state', 'picture', 'suggestions', 'widget'];
+const READS = ['state', 'picture', 'suggestions', 'record', 'widget'];
 interface Waiting { request: Request; slot: string | null; answer: Promise<Reply>; done: (r: Reply) => void }
 let asked = 0, shown = 0, sure = app.last, saving = false;
 const queue: Waiting[] = [];

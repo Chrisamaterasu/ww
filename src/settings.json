@@ -91,7 +91,9 @@
     "recharge": ["Gaming night", "Puzzle night", "Movie", "Gardening", "Bike ride", "Gym", "Cleaning", "Early night", "Getting things done"],
     "rechargeLimit": 40, "rechargeMost": 6, "wordLimit": 24
   },
-  "fun": { "lines": ["Made it!", "Long one today", "A good one", "Tell you later"], "linesLimit": 8, "phraseLimit": 60, "gifMaxMB": 3, "photoMaxPixels": 1280, "keepDays": 7 },
+  "fun": { "sections": [["", "Most days"], ["good", "Good"], ["busy", "Busy"], ["hard", "Hard"], ["quiet", "Quiet"], ["did", "What I did"]],
+    "lines": ["Made it!", "Long one today", "A good one", "Tell you later", "Proud of today", "Could be worse", "Best part was dinner"], "linesLimit": 8, "phraseLimit": 60, "gifMaxMB": 3, "photoMaxPixels": 1280, "keepDays": 7 },
+  "record": { "months": 24 },
   "couple": { "standing": "Standing", "round": "Round ones", "letters": "Dressed-up W's" },
   "hair": { "tied": "Tied back", "short": "Short" },
   "wears": { "mixed": "Mixed", "green": "Greens" },

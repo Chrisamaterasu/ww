@@ -6,6 +6,7 @@ import { eveningPlan } from '../core/week.ts';
 import { charging, dayWord, dayWords, feelingSticker, feelingText, labelsFor, timeText } from '../core/words.ts';
 import { battery, levelChip, levelKey, mainThing, other, typeIcon, typeId } from './bits.ts';
 import { plannerButton, plannerRow } from './planner.ts';
+import { recordRow } from './record.ts';
 import { html, type Safe } from './html.ts';
 import { timetablePanel } from './timetable.ts';
 import { icon, inChinese, labels, sticker, theme } from './theme.ts';
@@ -75,14 +76,14 @@ export function funContent(f: FunView): Safe {
 
 function fun(s: Snapshot): Safe {
   const you = other(s.me), theirs = s.fun[you], mine = s.fun[s.me];
-  const three = [theme.stickers[0], theme.stickers[9], theme.stickers[11]].filter(Boolean).map(x => sticker(x!.id));
+  const three = ['sunny', 'juggling', 'little-win'].map(id => sticker(id));
   return html`<section class="panel fun"><h2>How was your day?</h2>
     <div class="fun-tiles">
       ${theirs && html`<div class="tile" data-who="${you}"><span class="tile-name">${s.people[you].name}</span>${funContent(theirs)}</div>`}
       <button class="tile ${mine ? '' : 'empty'}" data-who="${s.me}" data-do="fun">${mine
         ? html`<span class="tile-name">You</span>${funContent(mine)}`
         : html`<span class="peek">${three}</span><span class="phrase">A sticker, a word or a picture</span>`}</button>
-    </div></section>`;
+    </div>${recordRow}</section>`;
 }
 
 export function home(s: Snapshot): Safe {

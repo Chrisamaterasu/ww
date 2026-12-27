@@ -8,6 +8,7 @@ import { battery, CHARGE, choice, entryRow, find, levelChip, levelKey, onDay, ot
 import { html, type Safe } from './html.ts';
 import { eveningOf, eveningChip, WEEKS, weekTitle } from './home.ts';
 import { plannerRow } from './planner.ts';
+import { recordRow } from './record.ts';
 import { pairFile } from './backdrop.ts';
 import { icon, inChinese, labels, sticker, theme } from './theme.ts';
 import { app, recall } from './state.ts';
@@ -98,7 +99,7 @@ export function meSheet(s: Snapshot): Sheet {
   const writing = app.forms.rechargeOpen === '1';
   return {
     title: 'How are you going?',
-    body: html`<p class="sub">All optional. ${s.people[other(s.me)].name} sees what you choose here, and it clears at midnight.</p>
+    body: html`<p class="sub">All optional. ${s.people[other(s.me)].name} sees what you choose here. It clears at midnight and stays in Looking back.</p>
       <h3>How's today?</h3>
       <div class="faces">${fs.how.map(h => choice('how', h.id, html`${sticker(h.sticker)}<span>${h.label}</span>`, f.how === h.id, 'face'))}</div>
       <h3>What I need</h3>
@@ -121,21 +122,27 @@ export function meSheet(s: Snapshot): Sheet {
   };
 }
 
-export const funDraft: { sticker?: string; upload?: string; again?: string; problem?: string; working?: boolean } = {};
+/** section: which further set of stickers is open. */
+export const funDraft: { sticker?: string; upload?: string; again?: string; problem?: string; working?: boolean; section?: string } = {};
+export const sectionOf = (id?: string) => theme.stickers.find(x => x.id === id)?.in ?? '';
 export function funSheet(s: Snapshot): Sheet {
   const limit = settings.fun.phraseLimit, text = app.forms.phrase ?? '', ours = s.pictures.filter(p => p.keep), recent = s.pictures.filter(p => !p.keep);
+  const [[, first], ...rest] = settings.fun.sections as [[string, string], ...[string, string][]], set = (id: string) => theme.stickers.filter(x => (x.in ?? '') === id);
+  const grid = (list: typeof theme.stickers) => html`<div class="stickers">${list.map(x => choice('pick-sticker', x.id, html`${sticker(x.id)}<span>${x.label}</span>`, funDraft.sticker === x.id && !funDraft.upload && !funDraft.again, 'pick'))}</div>`;
   return {
     title: 'How was your day?',
     body: html`${ours.length > 0 && html`<h3>Ours</h3><div class="stickers ours">${ours.map(p => html`<button type="button" class="choice pick" data-do="pick-ours" data-v="${p.id}" aria-label="One of our kept pictures, from ${shortDate(p.date)}" aria-pressed="${funDraft.again === p.id ? 'true' : 'false'}"><span class="picture" data-picture="${p.id}"></span></button>`)}</div>`}
-      <div class="stickers">${theme.stickers.map(x => choice('pick-sticker', x.id, html`${sticker(x.id)}<span>${x.label}</span>`, funDraft.sticker === x.id && !funDraft.upload && !funDraft.again, 'pick'))}</div>
+      <h3>${first}</h3>${grid(set(''))}
+      <h3>More kinds of day</h3>
+      <div class="sections">${rest.filter(([id]) => set(id).length).map(([id, name]) => html`<button type="button" class="section" data-do="sticker-section" data-v="${id}" aria-expanded="${funDraft.section === id ? 'true' : 'false'}">${sticker(set(id)[0]!.id)}<span>${name}</span>${icon('ui-down')}</button>${funDraft.section === id && html`<div class="section-open">${grid(set(id))}</div>`}`)}</div>
       <label class="field"><span>A word or a few</span><input name="phrase" maxlength="${limit}" value="${text}" placeholder="In your own words" enterkeyhint="done" autocomplete="off"></label>
       <div class="choices lines">${s.lines.map(l => choice('pick-line', l, l, text === l))}<button type="button" class="choice quiet" data-do="ours">${icon('ui-pencil')}Change these</button></div>
       <label class="file-button">${icon('ui-picture')}<span>${funDraft.upload ? 'Choose a different picture' : 'Add a picture or GIF'}</span><input type="file" accept="image/*" data-file="fun"></label>
       ${funDraft.working && html`<p class="hint">Getting it ready...</p>`}
       ${funDraft.problem && html`<p class="problem" role="alert">${funDraft.problem}</p>`}
       ${funDraft.upload && html`<div class="preview"><img src="${funDraft.upload}" alt="Your picture"></div>`}
-      ${s.pictures.length > 0 && html`<h3>Pictures</h3><p class="hint">These go after ${settings.fun.keepDays} days. Kept ones stay, and you can both use them again like stickers.</p>
-        <div class="gallery" data-scroll="gallery">${[...recent, ...ours].map(p => html`<figure data-who="${p.owner}"><span class="picture" data-picture="${p.id}"></span><figcaption>${p.owner === s.me ? 'You' : s.people[p.owner].name}, ${shortDate(p.date)}</figcaption>${choice('keep', `${p.id}|${p.keep ? '' : '1'}`, p.keep ? 'Kept' : 'Keep', p.keep)}</figure>`)}</div>`}`,
+      ${s.pictures.length > 0 && html`<h3>Pictures</h3><p class="hint">Every picture stays in Looking back. Make one a sticker and you can both use it again.</p>
+        <div class="gallery" data-scroll="gallery">${[...recent, ...ours].map(p => html`<figure data-who="${p.owner}"><span class="picture" data-picture="${p.id}"></span><figcaption>${p.owner === s.me ? 'You' : s.people[p.owner].name}, ${shortDate(p.date)}</figcaption>${choice('keep', `${p.id}|${p.keep ? '' : '1'}`, p.keep ? 'A sticker' : 'Make a sticker', p.keep)}</figure>`)}</div>`}`,
     foot: html`${s.fun[s.me] && html`<button class="plain-button" data-do="fun-clear">Take it down</button>`}<button class="main-button" data-do="fun-save">Put it up</button>`,
   };
 }
@@ -160,6 +167,7 @@ export function settingsSheet(s: Snapshot): Sheet {
     title: 'Settings',
     body: html`
       ${plannerRow(s)}
+      ${recordRow}
       <h3>Look</h3>
       <div class="scene-tiles looks">${theme.all.map(t => html`<button type="button" class="scene-tile" data-do="theme" data-v="${t.id}" aria-pressed="${String(theme.id === t.id)}"><picture><source srcset="${t.picture}night.svg" media="(prefers-color-scheme: dark)"><img class="picture" src="${t.picture}day.svg" alt=""></picture><span><b>${t.name}</b>${theme.id === t.id && html`<small>In use</small>`}</span></button>`)}</div>
       <p class="hint">Just for this phone. Light or dark follows your phone's own setting.</p>

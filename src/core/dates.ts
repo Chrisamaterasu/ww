@@ -37,6 +37,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 export const dayName = (d: string) => DAYS[weekday(d)]!;
 export const dayShort = (d: string) => dayName(d).slice(0, 3);
 export const dayNumber = (d: string) => +d.slice(8, 10);
+export const monthName = (m: string) => `${new Intl.DateTimeFormat('en-AU', { month: 'long', timeZone: 'UTC' }).format(new Date(`${m}-01T00:00:00Z`))} ${m.slice(0, 4)}`;
 export const longDate = (d: string) => `${dayName(d)} ${dayNumber(d)} ${MONTHS[+d.slice(5, 7) - 1]}`;
 export const shortDate = (d: string) => `${dayShort(d)} ${dayNumber(d)} ${MONTHS[+d.slice(5, 7) - 1]!.slice(0, 3)}`;
 /** Beside a plan read in Chinese: "12月29日 周二". */

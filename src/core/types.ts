@@ -59,6 +59,9 @@ export interface BatteryView { word: BatteryWord; percent: number; guess: boolea
 export interface FunView { sticker?: string; phrase?: string; picture?: string }
 /** "again" puts a kept picture back up. */
 export interface FunDraft { sticker?: string; phrase?: string; upload?: string; again?: string }
+/** What one of them showed on a day that is over. Never whether they were keen, and never a guess. */
+export interface DayNote { feeling?: Feeling; battery?: BatteryWord; fun?: FunView }
+export interface PastDay { date: string; a?: DayNote; b?: DayNote }
 export interface PictureInfo { id: string; owner: PersonId; date: string; keep: boolean }
 /** The pictures behind the countdown. Shared: either person can add, switch off or change when one shows. */
 export type Light = 'dawn' | 'day' | 'dusk' | 'night';
@@ -159,6 +162,10 @@ export type Request =
   | { action: 'picture'; pictureId: string }
   /** keep: leave the photo that is already with it. */
   | { action: 'opening'; opening: { note: string; upload?: string; keep?: boolean } | null }
+  /** Looking back: one month, or the latest with something in it. */
+  | { action: 'record'; month?: string }
+  /** Takes this person's own part of a day out of it. */
+  | { action: 'forget'; date: string }
   | { action: 'suggestions' }
   | { action: 'approve'; items: { id: string; title?: string; note?: string }[] }
   | { action: 'dismiss'; ids: string[] }
@@ -177,6 +184,8 @@ export interface Reply {
   picture?: string;
   suggestions?: Suggestion[];
   changes?: Change[];
+  /** Newest first, both the months and the days. */
+  record?: { month: string; months: string[]; days: PastDay[] };
   notRecognised?: number;
   needsChecking?: number;
   widget?: WidgetData;

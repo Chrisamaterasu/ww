@@ -17,7 +17,7 @@ const screens: ((s: Snapshot) => { title: string; body: Safe })[] = [
     <p>Everything in it is optional. It sends no notifications, and nobody is told when you open it.</p>` }),
   s => ({ title: "How you're going", body: html`<div class="faces" aria-hidden="true">${settings.feelings.how.map(h => html`<span class="choice face">${sticker(h.sticker)}<span>${h.label}</span></span>`)}</div>
     <ul class="tips">${tip('ui-pencil', html`On Home, tap the card marked <b>You</b> to say how today is, what you need and how tired you are.`)}
-      ${tip('ui-moon', html`${s.people[other(s.me)].name} sees it too, and it clears at midnight.`)}
+      ${tip('ui-moon', html`${s.people[other(s.me)].name} sees it too. It clears at midnight, and stays in Looking back.`)}
       ${tip('ui-star', html`<b>Keen for something tonight</b> stays private unless you both tap it.`)}</ul>` }),
   () => ({ title: "What's on", body: html`<div aria-hidden="true"><div class="days">${WEEK.map(([d]) => html`<span>${d}</span>`)}</div>
       <div class="heat">${WEEK.map(([, l]) => html`<span class="square" data-level="${l}">${icon(`level-${l}`)}<span>${settings.levelWords[l]}</span></span>`)}</div></div>
