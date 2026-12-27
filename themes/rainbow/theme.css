@@ -1,0 +1,152 @@
+/* Rainbow: pastel skies, soft clouds and round corners.
+   Borrows its stickers, symbols, fonts and the two W's from Storybook. The pictures are drawn by art/scenes-rainbow.mjs.
+   THEMES.md explains each value. */
+@font-face { font-family: "Nunito"; font-weight: 400 800; font-display: swap; src: url("fonts/nunito-400-800.woff2") format("woff2"); }
+@font-face { font-family: "Patrick Hand"; font-weight: 400; font-display: swap; src: url("fonts/patrick-hand-400.woff2") format("woff2"); }
+
+:root {
+  color-scheme: light dark;
+
+  --page: #f7f1fa;
+  --card: #ffffff;
+  --card-edge: #eadff0;
+  --ink: #39304a;
+  --ink-soft: #665a7a;
+  --line: #eee5f3;
+  --accent: #a83a73;
+  --accent-ink: #ffffff;
+  --accent-soft: #fbe2ef;
+  --accent-soft-ink: #82265a;
+  --focus: #1f6fb0;
+
+  --person-a: #2a6496;
+  --person-a-soft: #ddecfb;
+  --person-b: #ae3266;
+  --person-b-soft: #fde0ec;
+
+  --free: #c9ecc4;    --free-ink: #23492c;
+  --light: #fcedb0;   --light-ink: #4e410f;
+  --steady: #fdd3a0;  --steady-ink: #51330d;
+  --busy: #f7a48c;    --busy-ink: #4f1d10;
+  --flat: #b93b62;    --flat-ink: #ffffff;
+  --leave: #dcd6fb;   --leave-ink: #392f73;
+  --away: #c2e6f6;    --away-ink: #174559;
+
+  --battery-charged: #5fae4a;
+  --battery-good: #a9b52f;
+  --battery-average: #e0ae22;
+  --battery-tired: #ea8d32;
+  --battery-very-tired: #a877b8;
+  --battery-empty: #eee4f2;
+
+  --glow: #ffe08a;    --glow-ink: #4a3300;
+  --note: #fff3c9;    --note-ink: #4c3b26;
+  --toast: #39304a;   --toast-ink: #fff7fb;
+  --shade: rgb(57 48 74 / 0.42);
+  --scene-sky: #a4d4f4;
+  --scene-ink-day: #33284d;
+  --scene-ink-night: #fff6e2;
+  --scene-button-day: rgb(255 255 255 / 0.74);
+  --scene-button-night: rgb(16 22 56 / 0.52);
+  --scene-halo-day: rgb(255 255 255 / 0.55);
+  --scene-halo-night: rgb(14 18 48 / 0.6);
+  --scene-halo: var(--scene-halo-day);
+  --scene-ink: var(--scene-ink-day);
+  --scene-button: var(--scene-button-day);
+  --scene-dim: 1;
+  --pair-width: min(9.6rem, 41vw);
+
+  --font-title: "Nunito", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-body: "Nunito", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-note: "Patrick Hand", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", "Segoe Print", cursive;
+  --weight-title: 800;
+  --weight-strong: 800;
+  --leading: 1.35;
+  --text-cell: min(0.7rem, 3.7vw);
+  --text-2xs: 0.7rem;
+  --text-xs: 0.78rem;
+  --text-s: 0.88rem;
+  --text-m: 1rem;
+  --text-l: 1.18rem;
+  --text-xl: 1.5rem;
+  --text-count: 4.6rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.25rem;
+  --gutter: 12px;
+  --touch: 44px;
+
+  --round-s: 10px;
+  --round-m: 18px;
+  --round-l: 26px;
+  --round-pill: 999px;
+  --edge: 2px;
+  --shadow-card: 0 2px 0 #e6d9ee, 0 12px 22px -16px rgb(90 60 110 / 0.45);
+  --shadow-sheet: 0 -10px 40px rgb(34 32 52 / 0.25);
+  --shadow-note: 0 3px 0 #f0dfa4;
+  --note-tilt: -1deg;
+
+  --scene-height: 16.5rem;
+  --sticker-card: 5.4rem;
+  --sticker-fun: 6.4rem;
+  --motion: 260ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Artwork slots */
+.scene { background: var(--scene-sky) url("scenes/rainbow-day.svg") center bottom / cover no-repeat; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #181430;
+    --card: #262044;
+    --card-edge: #3f3566;
+    --ink: #f8f1fb;
+    --ink-soft: #c5b9dc;
+    --line: #3d3462;
+    --accent: #ffb3d3;
+    --accent-ink: #4d1233;
+    --accent-soft: #552f58;
+    --accent-soft-ink: #ffe0ee;
+    --focus: #9fd2ff;
+
+    --person-a: #90cdf0;
+    --person-a-soft: #2b4270;
+    --person-b: #ffadc8;
+    --person-b-soft: #5c2d52;
+
+    --free: #3d6b46;    --free-ink: #f0fae6;
+    --light: #76692a;   --light-ink: #fff9da;
+    --steady: #88651e;  --steady-ink: #ffffff;
+    --busy: #a84f3c;    --busy-ink: #ffffff;
+    --flat: #ff8fae;    --flat-ink: #40101f;
+    --leave: #564c9c;   --leave-ink: #f0f2ff;
+    --away: #28627c;    --away-ink: #e6f8ff;
+
+    --battery-charged: #8ccf6c;
+    --battery-good: #c9d05a;
+    --battery-average: #f0c24c;
+    --battery-tired: #f3a04e;
+    --battery-very-tired: #c89ada;
+    --battery-empty: #463c6e;
+
+    --glow: #ffd95e;    --glow-ink: #4a3300;
+    --note: #544a2a;    --note-ink: #fff1c6;
+    --toast: #f8f1fb;   --toast-ink: #2c2447;
+    --shade: rgb(6 8 22 / 0.6);
+    --scene-sky: #141a48;
+    --scene-halo: var(--scene-halo-night);
+    --scene-ink: var(--scene-ink-night);
+    --scene-button: var(--scene-button-night);
+    --scene-dim: 0.94;
+
+    --shadow-card: 0 2px 0 #100c24, 0 12px 22px -16px rgb(0 0 0 / 0.7);
+    --shadow-sheet: 0 -10px 40px rgb(0 0 0 / 0.5);
+    --shadow-note: 0 3px 0 #3d3519;
+  }
+  .scene { background-image: url("scenes/rainbow-night.svg"); }
+}

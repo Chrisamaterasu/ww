@@ -1,6 +1,6 @@
 // Draws the pictures behind the countdown: a few places, each at dawn, by day, at dusk and at night. "npm run art".
 // To add a place: write a function like the ones below, add it to PLACES, and list it under "scenes" in theme.json.
-// The other looks have their own places and light, drawn with the same tools: see scenes-harbour.mjs, scenes-meadow.mjs and scenes-village.mjs.
+// The other looks have their own places and light, drawn with the same tools: see scenes-harbour.mjs, scenes-meadow.mjs, scenes-village.mjs and scenes-rainbow.mjs.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 

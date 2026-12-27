@@ -2,7 +2,7 @@
 
 A theme is one folder inside `themes/`. Everything you can see comes from it: colours, fonts, spacing, corners, artwork, stickers, the icon and, if you like, the wording of the fun labels. Adding a theme needs no change to the app's code. Drop the folder in, build, and it appears under Settings, Look.
 
-`themes/storybook` is the complete example. `themes/meadow` and `themes/village` have their own colours and places and borrow the rest. `themes/harbour` is the smallest: its own colours, nothing else.
+`themes/storybook` is the complete example. `themes/meadow`, `themes/village` and `themes/rainbow` have their own colours and places and borrow the rest. `themes/harbour` is the smallest: its own colours, nothing else.
 
 ## Start here
 1. Copy `themes/harbour` to `themes/your-theme`, or `themes/meadow` if you want your own places too. Use lower-case letters and dashes.

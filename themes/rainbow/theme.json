@@ -1,0 +1,20 @@
+{
+  "name": "Rainbow",
+  "extends": "storybook",
+  "browserColour": {
+    "light": "#a4d4f4",
+    "dark": "#141a48"
+  },
+  "scenes": [
+    { "id": "rainbow", "name": "Over the clouds" },
+    { "id": "balloons", "name": "Balloons" },
+    { "id": "tulips", "name": "Tulip fields" },
+    { "id": "blossom", "name": "Blossom tree" }
+  ],
+  "skies": {
+    "dawn": "#c3bfe6",
+    "day": "#a4d4f4",
+    "dusk": "#3a2f6b",
+    "night": "#141a48"
+  }
+}
