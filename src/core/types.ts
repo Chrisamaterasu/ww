@@ -79,7 +79,9 @@ export type Hair = 'tied' | 'short';
 export type Wears = 'mixed' | 'green';
 export interface Prefs { battery: BatteryMode; briefAppointments: boolean; reads: Reads; couple: Couple; hair: Hair; wears: Wears }
 
-export interface PersonInfo { name: string; workKinds?: EntryType[]; order?: EntryType[] }
+/** A kind of day that keeps changing, which one person adds by tapping the days. Its name comes from the back end. */
+export interface Quick { type: EntryType; title: string }
+export interface PersonInfo { name: string; workKinds?: EntryType[]; order?: EntryType[]; quick?: Quick }
 
 /** A plan read from someone's own calendar by their own phone. No title unless they chose to share titles. */
 export interface OwnPlan { id: string; type: EntryType; title?: string; allDay: boolean; startDate: string; endDate: string; start?: string; end?: string }
@@ -147,6 +149,8 @@ export type Request =
   | { action: 'level'; date: string; level: Level | null }
   /** Several days in one go. null: worked out from the plans again. */
   | { action: 'levels'; levels: Record<string, Level | null> }
+  /** Whole days of this person's own quick kind, put in and taken out. */
+  | { action: 'days'; add: string[]; remove: string[] }
   | { action: 'feeling'; feeling: Feeling | null }
   | { action: 'battery'; word: BatteryWord | null }
   | { action: 'prefs'; prefs: Partial<Prefs> }

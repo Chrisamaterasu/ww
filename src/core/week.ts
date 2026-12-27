@@ -1,13 +1,16 @@
 // How busy is a day, how charged is a person, and which evenings are open.
 import settings from '../settings.json' with { type: 'json' };
-import type { BatteryWord, DayLevel, Entry, EntryType, Level, PersonId } from './types.ts';
+import type { BatteryWord, DayLevel, Entry, EntryType, Level, PersonId, Quick } from './types.ts';
 import { addDays, isWeekend, minutes } from './dates.ts';
 
-const points = settings.points as Record<EntryType, number>, onWard = settings.onWard as Partial<Record<EntryType, number>>;
+const points = settings.points as Record<EntryType, number>, onWard = settings.onWard as Partial<Record<EntryType, number>>, atLeast = settings.atLeast as Partial<Record<EntryType, number>>;
 /** Quietest first. */
 export const LEVELS: Level[] = ['free', 'light', 'steady', 'busy', 'flat'];
 
 export const isFor = (e: Entry, who: PersonId) => e.owner === who || e.owner === 'both';
+
+/** A day of the kind this person adds by tapping. Any plan with that name is one, however it got there. */
+export const isQuick = (e: Entry, q: Quick, who: PersonId, date: string) => !e.outside && e.type === q.type && (e.title ?? '').trim().toLowerCase() === q.title.toLowerCase() && isFor(e, who) && covers(e, date);
 
 /** Does this entry count on this day? */
 export function covers(e: Entry, date: string): boolean {
@@ -32,9 +35,9 @@ function theirs(entries: Entry[], who: PersonId, date: string): Entry[] {
 export function dayLevel(entries: Entry[], who: PersonId, date: string, own?: Level): DayLevel {
   const day = theirs(entries, who, date);
   const kind = day.some(e => e.type === 'away') ? 'away' : day.some(e => e.type === 'leave') ? 'leave' : 'normal';
-  // A day of other work during a ward week makes the day fuller, but isn't a second whole day.
-  const ward = day.some(e => e.type === 'ward');
-  const level = own ?? levelFor(day.reduce((n, e) => n + ((ward ? onWard[e.type] : undefined) ?? pointsFor(e, date)), 0));
+  // A day of other work during a ward week, or a week of clinics, makes the day fuller, but isn't a second whole day.
+  const allWeek = (e: Entry) => e.type === 'ward' || (e.type === 'clinic' && e.endDate > e.startDate), ward = day.some(allWeek);
+  const level = own ?? levelFor(Math.max(day.reduce((n, e) => n + (allWeek(e) ? points.ward : (ward ? onWard[e.type] : undefined) ?? pointsFor(e, date)), 0), ...day.map(e => atLeast[e.type] ?? 0)));
   return own ? { level, kind, set: true } : { level, kind };
 }
 

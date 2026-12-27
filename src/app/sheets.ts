@@ -128,11 +128,11 @@ export const sectionOf = (id?: string) => theme.stickers.find(x => x.id === id)?
 export function funSheet(s: Snapshot): Sheet {
   const limit = settings.fun.phraseLimit, text = app.forms.phrase ?? '', ours = s.pictures.filter(p => p.keep), recent = s.pictures.filter(p => !p.keep);
   const [[, first], ...rest] = settings.fun.sections as [[string, string], ...[string, string][]], set = (id: string) => theme.stickers.filter(x => (x.in ?? '') === id);
-  const grid = (list: typeof theme.stickers) => html`<div class="stickers">${list.map(x => choice('pick-sticker', x.id, html`${sticker(x.id)}<span>${x.label}</span>`, funDraft.sticker === x.id && !funDraft.upload && !funDraft.again, 'pick'))}</div>`;
+  const grid = (list: typeof theme.stickers, few = '') => html`<div class="stickers ${few}">${list.map(x => choice('pick-sticker', x.id, html`${sticker(x.id)}<span>${x.label}</span>`, funDraft.sticker === x.id && !funDraft.upload && !funDraft.again, 'pick'))}</div>`;
   return {
     title: 'How was your day?',
     body: html`${ours.length > 0 && html`<h3>Ours</h3><div class="stickers ours">${ours.map(p => html`<button type="button" class="choice pick" data-do="pick-ours" data-v="${p.id}" aria-label="One of our kept pictures, from ${shortDate(p.date)}" aria-pressed="${funDraft.again === p.id ? 'true' : 'false'}"><span class="picture" data-picture="${p.id}"></span></button>`)}</div>`}
-      <h3>${first}</h3>${grid(set(''))}
+      <h3>${first}</h3>${grid(set(''), 'few')}
       <h3>More kinds of day</h3>
       <div class="sections">${rest.filter(([id]) => set(id).length).map(([id, name]) => html`<button type="button" class="section" data-do="sticker-section" data-v="${id}" aria-expanded="${funDraft.section === id ? 'true' : 'false'}">${sticker(set(id)[0]!.id)}<span>${name}</span>${icon('ui-down')}</button>${funDraft.section === id && html`<div class="section-open">${grid(set(id))}</div>`}`)}</div>
       <label class="field"><span>A word or a few</span><input name="phrase" maxlength="${limit}" value="${text}" placeholder="In your own words" enterkeyhint="done" autocomplete="off"></label>

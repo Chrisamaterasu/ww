@@ -51,7 +51,7 @@ A theme is one folder inside `themes/`. Everything you can see comes from it: co
 - `browserColour`: the strip around the clock and battery. Match the top of the scene.
 - `labels`: optional. Names are those in `src/settings.json`. Change `title`, `under` or `short`. Keep `under` plain, since it says what the entry really is. `short` is for the small timetable: nine letters at most.
 - `scenes`: the places, in the order shown. The first one stands for the theme under Settings, Look. The app takes turns through them and any photos. `skies` is the colour at the very top of each light, used for the strip around the clock.
-- `stickers`: order is the order shown. `in` puts one in a further section: `good`, `busy`, `hard`, `quiet` or `did`. Without it, it is among the common ones at the top. Keep `sunny`, `sunny-spells`, `cloudy` and `drizzle`, which stand for Great, Good, Okay and Tough.
+- `stickers`: order is the order shown. `in` puts one in a further section: `good`, `busy`, `hard`, `quiet` or `did`. Without it, it is among the common ones at the top, which is best kept to five. Keep `sunny`, `sunny-spells`, `cloudy` and `drizzle`, which stand for Great, Good, Okay and Tough.
 - `widget`: `top` and `bottom` are the background, `ink` and `soft` the text. `levels` gives `[background, text]` for each busy level. Only the default theme's widget colours are used on the iPhone.
 
 ## theme.css values

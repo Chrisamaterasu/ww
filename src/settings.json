@@ -8,6 +8,7 @@
     "recharge": 0, "leave": 0, "away": 0, "day": 0
   },
   "onWard": { "work": 1 },
+  "atLeast": { "clinic": 4 },
   "levels": { "light": 1, "steady": 3, "busy": 4, "flat": 5 },
   "levelWords": { "free": "Free", "light": "Light", "steady": "Steady", "busy": "Busy", "flat": "Flat out", "leave": "Leave", "away": "Away" },
   "today": { "rows": 6, "daysAhead": 6 },
@@ -91,7 +92,7 @@
     "recharge": ["Gaming night", "Puzzle night", "Movie", "Gardening", "Bike ride", "Gym", "Cleaning", "Early night", "Getting things done"],
     "rechargeLimit": 40, "rechargeMost": 6, "wordLimit": 24
   },
-  "fun": { "sections": [["", "Most days"], ["good", "Good"], ["busy", "Busy"], ["hard", "Hard"], ["quiet", "Quiet"], ["did", "What I did"]],
+  "fun": { "sections": [["", "Common"], ["good", "Good"], ["busy", "Busy"], ["hard", "Hard"], ["quiet", "Quiet"], ["did", "What I did"]],
     "lines": ["Made it!", "Long one today", "A good one", "Tell you later", "Proud of today", "Could be worse", "Best part was dinner"], "linesLimit": 8, "phraseLimit": 60, "gifMaxMB": 3, "photoMaxPixels": 1280, "keepDays": 7 },
   "record": { "months": 24 },
   "couple": { "standing": "Standing", "round": "Round ones", "letters": "Dressed-up W's" },

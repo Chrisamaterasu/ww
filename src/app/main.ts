@@ -15,6 +15,7 @@ import { entryRow, find, onDay, routine } from './bits.ts';
 import * as sheets from './sheets.ts';
 import * as add from './add.ts';
 import { back, recordSheet, took } from './record.ts';
+import { days, daysSheet, startDays, tapDay, toSave } from './days.ts';
 import { heard, named, planner, plannerSheet, startPlanner, untouched } from './planner.ts';
 import { prepare, still } from './image.ts';
 import { keepOnly, picture } from './pictures.ts';
@@ -58,6 +59,7 @@ function sheetFor(s: Snapshot): sheets.Sheet | null {
   switch (sheet) {
     case 'day': return sheets.daySheet(s, p.date!);
     case 'busy': return sheets.busySheet(s);
+    case 'days': return daysSheet(s);
     case 'entry': return sheets.entrySheet(s, p.id!, p.date!);
     case 'delete': return sheets.deleteSheet(p.id!);
     case 'me': return sheets.meSheet(s);
@@ -249,6 +251,20 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   'busy-save': async () => {
     const done = closer(), painted = sheets.busy.days;
     if ((await act({ action: 'levels', levels: Object.fromEntries(Object.entries(painted).map(([d, l]) => [d, l || null])) }, 'Saved')).ok) { if (sheets.busy.days === painted) sheets.busy.days = {}; done(); }
+  },
+  days: v => { startDays(v); openSheet('days'); },
+  'tap-day': v => { if (!days.said) tapDay(current()!, v); draw(); },
+  'more-days': () => { days.weeks = Math.min(53, days.weeks + 4); draw(); },
+  // A few at a time, so that a long list can't outlast the wait for an answer.
+  'days-save': async () => {
+    const { add: put, remove } = toSave(current()!), todo = [...put, ...remove].sort(), done = closer(), few = 8; if (!todo.length || days.said) return;
+    let ok = true;
+    for (let i = 0; ok && i < todo.length; i += few) {
+      days.said = todo.length > few ? `Saving ${Math.min(i + few, todo.length)} of ${todo.length}...` : 'Saving...'; draw();
+      const now = todo.slice(i, i + few);
+      ok = (await act({ action: 'days', add: now.filter(d => put.includes(d)), remove: now.filter(d => remove.includes(d)) }, i + few >= todo.length ? 'Saved' : '')).ok;
+    }
+    days.said = ''; if (ok) { days.want = {}; done(); } else draw();
   },
   owner: v => { const [entryId, owner] = v.split('|'); return act({ action: 'owner', entryId: entryId!, owner: owner as Owner }, 'Saved'); },
   hide: v => { const [entryId, on] = v.split('|'); return act({ action: 'hide', entryId: entryId!, hidden: !!on }, on ? 'Hidden' : 'Showing again'); },

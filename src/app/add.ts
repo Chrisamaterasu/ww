@@ -8,6 +8,7 @@ import { html, type Safe } from './html.ts';
 import { icon } from './theme.ts';
 import { recall, save } from './state.ts';
 import type { Sheet } from './sheets.ts';
+import { daysRow } from './days.ts';
 
 export interface Draft {
   id?: string; repeating?: boolean; type?: EntryType; both: boolean; date: string; until?: string;
@@ -101,7 +102,7 @@ const label = (t: EntryType) => settings.add.choices.find(c => c.type === t)?.la
 export function addSheet(s: Snapshot): Sheet {
   if (!draft.type) return {
     title: draft.forward ? 'Something to look forward to' : 'What is it?',
-    body: html`<div class="types">${typeOrder(s).map(t => html`<button class="type-choice" data-do="pick-type" data-v="${t}">${icon(`type-${t}`)}<span>${label(t)}</span></button>`)}</div>`,
+    body: html`${!draft.forward && daysRow(s, draft.date === s.today ? '' : draft.date)}<div class="types">${typeOrder(s).map(t => html`<button class="type-choice" data-do="pick-type" data-v="${t}">${icon(`type-${t}`)}<span>${label(t)}</span></button>`)}</div>`,
   };
   const d = draft, kinds = s.people[s.me].workKinds ?? [], times = settings.add.startTimes as Record<string, string[]>;
   const starts = times[d.type!] ?? times.default!, customStart = !!d.start && !starts.includes(d.start);

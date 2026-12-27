@@ -7,6 +7,8 @@ import { charging, dayWord, dayWords, feelingSticker, feelingText, labelsFor, ti
 import { battery, levelChip, levelKey, mainThing, other, typeIcon, typeId } from './bits.ts';
 import { plannerButton, plannerRow } from './planner.ts';
 import { recordRow } from './record.ts';
+import { daysRow } from './days.ts';
+import { kindWords } from './kind.ts';
 import { html, type Safe } from './html.ts';
 import { timetablePanel } from './timetable.ts';
 import { icon, inChinese, labels, sticker, theme } from './theme.ts';
@@ -29,7 +31,7 @@ export const eveningChip = (v: Evening, long = false): Safe | false => !!v && ht
 
 function countdown(s: Snapshot): Safe {
   const c = s.countdown;
-  if (!c) return html`<button class="countdown quiet" data-do="add-forward"><span class="plus">${icon('ui-plus')}</span><span class="count-words">Something nice to look forward to?<small>Tap to add one</small></span></button>`;
+  if (!c) return html`<button class="pill hope" data-do="add-forward">${icon('ui-plus')}<span>Something nice to look forward to?</span></button>`;
   const n = daysBetween(s.today, c.date);
   return html`<button class="countdown" data-do="entry" data-v="${c.id}|${c.date}">
     ${n > 1 && html`<span class="count">${n}</span>`}
@@ -94,6 +96,7 @@ export function home(s: Snapshot): Safe {
     <main class="home">
       ${s.keen.match && html`<p class="both-keen">${icon('ui-star')}You're both keen tonight!</p>`}
       <div class="people">${card(s, other(s.me))}${card(s, s.me)}</div>
+      <p class="kind">${kindWords(s.today)}</p>
       ${timetablePanel(s)}
       ${week(s)}
       ${fun(s)}
@@ -105,6 +108,7 @@ export function plans(s: Snapshot, row: (e: Snapshot['entries'][number], d: stri
   return html`<header class="plain-top"><h1>Plans</h1><button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></header>
     <main>
       ${plannerRow(s)}
+      ${daysRow(s)}
       <button class="link-row" data-do="busy-days">${icon('level-busy')}<span>How busy are your days?</span>${icon('ui-right')}</button>
       ${soon.length > 0 && html`<section class="open-evenings"><h2>${icon('ui-moon')}Open evenings</h2><p>${soon.map(d => html`<button class="chip open" data-do="day" data-v="${d}">${d === s.today ? 'Tonight' : `${dayShort(d)} ${dayNumber(d)}`}</button>`)}</p></section>`}
       ${Array.from({ length: WEEKS }, (_, i) => {

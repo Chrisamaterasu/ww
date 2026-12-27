@@ -15,7 +15,8 @@ const e = (type: EntryType, x: Partial<Entry> = {}): Entry => {
 const level = (types: EntryType[], date = MON) => dayWords(dayLevel(types.map(t => e(t, { startDate: date })), 'a', date));
 
 test('busy levels from the brief', () => {
-  assert.equal(level(['clinic']), 'Light');
+  assert.equal(level(['clinic']), 'Busy', 'a clinic by itself is a busy day');
+  assert.equal(level(['clinic', 'social']), 'Busy', 'dinner after a clinic is still only busy');
   assert.equal(level(['ward', 'gaming']), 'Busy');
   assert.equal(level(['ward', 'clinic']), 'Flat out');
   assert.equal(level(['ward', 'oncall']), 'Flat out');
@@ -27,7 +28,8 @@ test('busy levels from the brief', () => {
 test('an ordinary ward or work day is steady, and something on top makes it busy', () => {
   assert.equal(level(['ward']), 'Steady'); assert.equal(level(['work']), 'Steady');
   assert.equal(level(['ward', 'work']), 'Busy', 'other work in a ward week fills the day, but is not a second one');
-  assert.equal(level(['ward', 'work', 'clinic']), 'Flat out'); assert.equal(level(['work', 'work']), 'Flat out');
+  const maps = e('clinic', { endDate: '2026-06-19' }), says = (...more: Entry[]) => dayLevel([maps, ...more], 'a', MON).level; assert.deepEqual([says(), says(e('work')), says(e('clinic'))], ['busy', 'busy', 'flat'], 'a whole week of clinics takes other work the way a ward week does');
+  assert.equal(level(['work', 'clinic']), 'Flat out'); assert.equal(level(['ward', 'work', 'clinic']), 'Flat out'); assert.equal(level(['work', 'work']), 'Flat out');
 });
 
 test('whose evening is taken, and by what', () => {
