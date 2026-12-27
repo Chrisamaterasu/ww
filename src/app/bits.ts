@@ -22,8 +22,8 @@ export function battery(b: BatteryView): Safe {
   return html`<span class="battery" data-word="${b.word}"><span class="cell" aria-hidden="true">${CHARGE.map((_, i) => i + 1).map(n => html`<i class="${n <= bars ? 'on' : ''}"></i>`)}</span><span>${batteryText(b)}</span></span>`;
 }
 
-export const typeIcon = (e: Entry, date = e.startDate): Safe =>
-  html`<span class="type-icon">${icon(`type-${e.type === 'oncall' && isWeekend(date) ? 'weekend-oncall' : e.type}`)}</span>`;
+export const typeId = (e: Entry, date = e.startDate) => `type-${e.type === 'oncall' && isWeekend(date) ? 'weekend-oncall' : e.type}`;
+export const typeIcon = (e: Entry, date = e.startDate): Safe => html`<span class="type-icon">${icon(typeId(e, date))}</span>`;
 
 export function ownerTag(s: Snapshot, o: Owner): Safe {
   return html`<span class="owner" data-who="${o}">${nameOf(s, o)}</span>`;

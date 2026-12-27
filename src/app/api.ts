@@ -22,7 +22,7 @@ async function post(link: Link, body: string, last = false): Promise<Reply> {
 
 /** A retry carries the same id, so the back end can tell it is the same save. A new plan or photo brings its own, which lasts until it is saved. */
 export async function ask(link: Link, request: Request): Promise<Reply> {
-  const body = JSON.stringify({ key: link.key, id: randomId(), page: 2, ...request }); // page: which kinds of plan this page knows how to show
+  const body = JSON.stringify({ key: link.key, id: randomId(), page: 3, ...request }); // page: which kinds of plan this page knows how to show
   const first = await post(link, body);
   if (first.ok || (first.error !== 'offline' && first.error !== 'busy') || !navigator.onLine) return first;
   await new Promise(done => setTimeout(done, 700));

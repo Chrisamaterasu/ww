@@ -7,7 +7,7 @@ export type EntryType =
   | 'recharge' | 'leave' | 'away'
   /** A birthday or a public holiday: worth knowing, but nothing to be busy with. */
   | 'day';
-export type Level = 'free' | 'light' | 'busy' | 'flat';
+export type Level = 'free' | 'light' | 'steady' | 'busy' | 'flat';
 export type DayKind = 'normal' | 'leave' | 'away';
 
 /** Dates are Melbourne calendar days ("2026-12-26"); times are Melbourne clock times ("18:30"). */

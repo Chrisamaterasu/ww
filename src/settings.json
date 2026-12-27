@@ -1,13 +1,15 @@
 {
   "points": {
     "weekend-oncall": 4,
-    "ward": 3, "work": 3, "weekend-work": 3,
+    "weekend-work": 4,
+    "ward": 3, "work": 3,
     "oncall": 2, "clinic": 2,
     "appointment": 1, "exercise": 1, "social": 1, "driving": 1, "kids": 1, "gaming": 1, "club": 1, "other": 1,
     "recharge": 0, "leave": 0, "away": 0, "day": 0
   },
-  "levels": { "light": 1, "busy": 3, "flat": 5 },
-  "levelWords": { "free": "Free", "light": "Light", "busy": "Busy", "flat": "Flat out", "leave": "Leave", "away": "Away" },
+  "onWard": { "work": 1 },
+  "levels": { "light": 1, "steady": 3, "busy": 4, "flat": 5 },
+  "levelWords": { "free": "Free", "light": "Light", "steady": "Steady", "busy": "Busy", "flat": "Flat out", "leave": "Leave", "away": "Away" },
   "today": { "rows": 6, "daysAhead": 6 },
   "overnightCountsAfter": "06:00",
   "evening": {
@@ -16,7 +18,7 @@
   },
   "battery": {
     "start": 80, "days": 7,
-    "change": { "free": 30, "light": 10, "busy": -10, "flat": -25 },
+    "change": { "free": 30, "light": 10, "steady": -5, "busy": -10, "flat": -25 },
     "ignore": ["gaming", "recharge"],
     "charged": 80, "good": 60, "average": 40, "tired": 15,
     "words": { "very-tired": "very tired", "tired": "tired", "average": "average", "good": "good", "charged": "charged" }

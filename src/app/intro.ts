@@ -9,7 +9,7 @@ import { languages, needsWelcome, type Sheet } from './sheets.ts';
 
 const tip = (picture: string, words: Safe) => html`<li>${icon(picture)}<span>${words}</span></li>`;
 /** An ordinary week, only to show the colours. */
-const WEEK: [string, Level][] = [['Mon', 'busy'], ['Tue', 'flat'], ['Wed', 'light'], ['Thu', 'free'], ['Fri', 'busy'], ['Sat', 'free'], ['Sun', 'light']];
+const WEEK: [string, Level][] = [['Mon', 'steady'], ['Tue', 'flat'], ['Wed', 'light'], ['Thu', 'free'], ['Fri', 'busy'], ['Sat', 'free'], ['Sun', 'light']];
 
 const screens: ((s: Snapshot) => { title: string; body: Safe })[] = [
   s => ({ title: `Hello, ${s.people[s.me].name}`, body: html`<span class="framed whole"><img class="pair" src="${pairFile(s.prefs, 'day')}" alt=""></span>

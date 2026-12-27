@@ -20,7 +20,7 @@ const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sor
 /** Words on background. All must reach 4.5 to 1. Kept in step with the table in THEMES.md. */
 const TEXT = [['ink', 'page'], ['ink', 'card'], ['ink-soft', 'page'], ['ink-soft', 'card'], ['accent', 'page'], ['accent', 'card'], ['accent-ink', 'accent'], ['accent-soft-ink', 'accent-soft'],
   ['person-a', 'card'], ['person-b', 'card'], ['person-a', 'page'], ['person-b', 'page'], ['person-a', 'person-a-soft'], ['person-b', 'person-b-soft'], ['ink', 'person-a-soft'], ['ink', 'person-b-soft'], ['ink-soft', 'person-a-soft'], ['ink-soft', 'person-b-soft'], ['ink', 'line'],
-  ['free-ink', 'free'], ['light-ink', 'light'], ['busy-ink', 'busy'], ['flat-ink', 'flat'], ['leave-ink', 'leave'], ['away-ink', 'away'],
+  ['free-ink', 'free'], ['light-ink', 'light'], ['steady-ink', 'steady'], ['busy-ink', 'busy'], ['flat-ink', 'flat'], ['leave-ink', 'leave'], ['away-ink', 'away'],
   ['glow-ink', 'glow'], ['note-ink', 'note'], ['toast-ink', 'toast']];
 
 test('every choice of character is one that is drawn, and nothing drawn is left out', () => {
@@ -70,7 +70,7 @@ test('no visual values outside the theme folder', () => {
 
 test('every symbol the app asks for exists', () => {
   const have = new Set([...read('themes/storybook/symbols.svg').matchAll(/id="([\w-]+)"/g)].map(m => m[1]!));
-  const asked = new Set<string>([...Object.keys(settings.labels).map(k => `type-${k}`), ...['free', 'light', 'busy', 'flat', 'leave', 'away'].map(k => `level-${k}`)]);
+  const asked = new Set<string>([...Object.keys(settings.labels).map(k => `type-${k}`), ...['free', 'light', 'steady', 'busy', 'flat', 'leave', 'away'].map(k => `level-${k}`)]);
   for (const f of readdirSync(new URL('src/app/', root))) for (const m of read(`src/app/${f}`).matchAll(/icon\('([\w-]+)'\)/g)) asked.add(m[1]!);
   assert.deepEqual([...asked].filter(k => !have.has(k)), []);
 });

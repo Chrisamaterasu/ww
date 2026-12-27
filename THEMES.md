@@ -61,7 +61,7 @@ All go in `:root`. Put only the ones that change inside `@media (prefers-color-s
 
 **People:** `--person-a`, `--person-a-soft`, `--person-b`, `--person-b-soft`. Name colour and pale background. Keep them clear of the green-to-orange scale.
 
-**Busy levels:** `--free`, `--light`, `--busy`, `--flat`, `--leave`, `--away`, each with an `-ink` for its text. Free is a soft green and flat out a deep orange, so a quiet week looks green at a glance. Leave and away should be calm and different from both.
+**Busy levels:** `--free`, `--light`, `--steady`, `--busy`, `--flat`, `--leave`, `--away`, each with an `-ink` for its text. Free is a soft green and flat out a deep orange, so a quiet week looks green at a glance. Leave and away should be calm and different from both.
 
 **Battery:** `--battery-charged`, `--battery-good`, `--battery-average`, `--battery-tired`, `--battery-very-tired`, `--battery-empty`. Avoid alarm red.
 

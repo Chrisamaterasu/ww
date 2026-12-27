@@ -1,8 +1,11 @@
 // The home screen: countdown, two cards, today's timetable, the week, the fun corner. Nothing else.
-import type { FunView, PersonId, Snapshot } from '../core/types.ts';
-import { addDays, dateZh, dayNumber, dayShort, daysBetween, longDate, mondayOf, range, shortDate } from '../core/dates.ts';
+import settings from '../settings.json' with { type: 'json' };
+import type { Entry, FunView, PersonId, Snapshot } from '../core/types.ts';
+import { addDays, dateZh, dayNumber, dayShort, daysBetween, longDate, melbourne, mondayOf, range, shortDate } from '../core/dates.ts';
+import { eveningPlan } from '../core/week.ts';
 import { charging, dayWord, dayWords, feelingSticker, feelingText, labelsFor, timeText } from '../core/words.ts';
-import { battery, levelChip, levelKey, mainThing, other, typeIcon } from './bits.ts';
+import { battery, levelChip, levelKey, mainThing, other, typeIcon, typeId } from './bits.ts';
+import { plannerButton, plannerRow } from './planner.ts';
 import { html, type Safe } from './html.ts';
 import { timetablePanel } from './timetable.ts';
 import { icon, inChinese, labels, sticker, theme } from './theme.ts';
@@ -12,9 +15,20 @@ export const WEEKS = 5;
 export const weekTitle = (i: number, monday: string) =>
   i === 0 ? 'This week' : i === 1 ? 'Next week' : `Week of ${longDate(monday).replace(/^\w+ /, '')}`;
 
+/** Someone's evening on a day still to come. Time away says it all by itself, so it has none. */
+export function eveningOf(s: Snapshot, who: PersonId, date: string): { date: string; plan?: Entry } | null {
+  const day = s.days[who][date];
+  if (!day || day.kind === 'away' || date < s.today || (date === s.today && melbourne(Date.now()).time >= settings.evening.end)) return null;
+  return { date, plan: eveningPlan(s.entries, who, date) };
+}
+type Evening = ReturnType<typeof eveningOf>;
+const eveningIcon = (v: NonNullable<Evening>) => html`<span class="eve ${v.plan ? 'taken' : ''}">${icon(v.plan ? typeId(v.plan, v.date) : 'ui-moon')}</span>`;
+const eveningName = (v: NonNullable<Evening>) => (v.plan ? `evening: ${labelsFor(v.plan, labels(), v.date).title}` : 'evening free');
+export const eveningChip = (v: Evening, long = false): Safe | false => !!v && html`<span class="evening">${eveningIcon(v)}<span>${!v.plan ? 'Evening free' : long ? labelsFor(v.plan, labels(), v.date).title : 'Evening plans'}</span></span>`;
+
 function countdown(s: Snapshot): Safe {
   const c = s.countdown;
-  if (!c) return html`<button class="countdown quiet" data-do="add-forward"><span class="count-words">Something nice to look forward to?<small>Add one whenever you like</small></span></button>`;
+  if (!c) return html`<button class="countdown quiet" data-do="add-forward"><span class="plus">${icon('ui-plus')}</span><span class="count-words">Something nice to look forward to?<small>Tap to add one</small></span></button>`;
   const n = daysBetween(s.today, c.date);
   return html`<button class="countdown" data-do="entry" data-v="${c.id}|${c.date}">
     ${n > 1 && html`<span class="count">${n}</span>`}
@@ -32,7 +46,7 @@ function card(s: Snapshot, who: PersonId): Safe {
       : html`<span class="big-icon" data-level="${levelKey(today)}">${thing ? typeIcon(thing, s.today) : icon(today ? 'level-free' : 'ui-refresh')}</span>
         <span class="doing"><b>${words ? words.title : today ? 'A free day' : 'Not saved yet'}</b><small>${words ? [words.under, timeText(thing!, s.today, inChinese())].filter(Boolean).join(inChinese() ? '，' : ', ') : today ? 'Nothing on' : 'Needs a connection'}</small></span>`}</span>
     ${charging(f).length > 0 && html`<span class="chip recharge">${icon('type-recharge')}<span>${charging(f).join(', ')}</span></span>`}
-    <span class="person-foot">${levelChip(today)}${power && battery(power)}</span>
+    <span class="person-foot">${levelChip(today)}${eveningChip(eveningOf(s, who, s.today))}${power && battery(power)}</span>
   </button>`;
 }
 
@@ -47,10 +61,11 @@ function week(s: Snapshot): Safe {
         <div class="days" aria-hidden="true">${dates.map(d => html`<span class="${d === s.today ? 'today' : ''}">${dayShort(d)}<b>${dayNumber(d)}</b></span>`)}</div>
         ${order.map(who => html`<h3 class="row-name" data-who="${who}">${who === s.me ? 'You' : s.people[who].name}</h3>
           <div class="heat">${dates.map(d => {
-            const l = s.days[who][d], lit = s.keen.match && d === s.today;
-            return html`<button data-do="day" data-v="${d}" data-level="${levelKey(l)}" class="${lit ? 'lit' : ''}" aria-label="${who === s.me ? 'You' : s.people[who].name}, ${longDate(d)}: ${l ? dayWords(l) : 'not saved on this phone'}">${l ? html`${icon(`level-${levelKey(l)}`)}<span>${dayWord(l)}</span>` : html`<span>?</span>`}</button>`;
+            const l = s.days[who][d], lit = s.keen.match && d === s.today, eve = eveningOf(s, who, d);
+            return html`<button data-do="day" data-v="${d}" data-level="${levelKey(l)}" class="${lit ? 'lit' : ''}" aria-label="${who === s.me ? 'You' : s.people[who].name}, ${longDate(d)}: ${l ? dayWords(l) : 'not saved on this phone'}${eve && `, ${eveningName(eve)}`}">${l ? html`${icon(`level-${levelKey(l)}`)}<span>${dayWord(l)}</span>${eve && eveningIcon(eve)}` : html`<span>?</span>`}</button>`;
           })}</div>`)}</div>`;
     })}</div>
+    <p class="eve-key"><span class="evening"><span class="eve">${icon('ui-moon')}</span>Evening free</span><span class="evening"><span class="eve taken">${icon('type-social')}</span>Evening plans</span></p>
   </section>`;
 }
 
@@ -73,7 +88,7 @@ function fun(s: Snapshot): Safe {
 export function home(s: Snapshot): Safe {
   return html`<header class="scene home-top"><div class="top-line">
       <button class="pill" data-do="refresh">${icon('ui-refresh')}<span id="ago"></span></button>
-      <span class="top-right">${demo.badge()}<button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></span></div>
+      <span class="top-right">${demo.badge()}${plannerButton(s)}<button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></span></div>
       ${countdown(s)}</header>
     <main class="home">
       ${s.keen.match && html`<p class="both-keen">${icon('ui-star')}You're both keen tonight!</p>`}
@@ -88,6 +103,7 @@ export function plans(s: Snapshot, row: (e: Snapshot['entries'][number], d: stri
   const first = mondayOf(s.today), soon = s.open.filter(d => daysBetween(s.today, d) < 14);
   return html`<header class="plain-top"><h1>Plans</h1><button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></header>
     <main>
+      ${plannerRow(s)}
       <button class="link-row" data-do="busy-days">${icon('level-busy')}<span>How busy are your days?</span>${icon('ui-right')}</button>
       ${soon.length > 0 && html`<section class="open-evenings"><h2>${icon('ui-moon')}Open evenings</h2><p>${soon.map(d => html`<button class="chip open" data-do="day" data-v="${d}">${d === s.today ? 'Tonight' : `${dayShort(d)} ${dayNumber(d)}`}</button>`)}</p></section>`}
       ${Array.from({ length: WEEKS }, (_, i) => {

@@ -3,7 +3,9 @@ import settings from '../settings.json' with { type: 'json' };
 import type { BatteryWord, DayLevel, Entry, EntryType, Level, PersonId } from './types.ts';
 import { addDays, isWeekend, minutes } from './dates.ts';
 
-const points = settings.points as Record<EntryType, number>;
+const points = settings.points as Record<EntryType, number>, onWard = settings.onWard as Partial<Record<EntryType, number>>;
+/** Quietest first. */
+export const LEVELS: Level[] = ['free', 'light', 'steady', 'busy', 'flat'];
 
 export const isFor = (e: Entry, who: PersonId) => e.owner === who || e.owner === 'both';
 
@@ -19,8 +21,8 @@ export const pointsFor = (e: Entry, date: string) =>
   points[e.type === 'oncall' && isWeekend(date) ? 'weekend-oncall' : e.type] ?? points.other;
 
 export function levelFor(total: number): Level {
-  const { light, busy, flat } = settings.levels;
-  return total >= flat ? 'flat' : total >= busy ? 'busy' : total >= light ? 'light' : 'free';
+  const { light, steady, busy, flat } = settings.levels;
+  return total >= flat ? 'flat' : total >= busy ? 'busy' : total >= steady ? 'steady' : total >= light ? 'light' : 'free';
 }
 
 function theirs(entries: Entry[], who: PersonId, date: string): Entry[] {
@@ -30,7 +32,9 @@ function theirs(entries: Entry[], who: PersonId, date: string): Entry[] {
 export function dayLevel(entries: Entry[], who: PersonId, date: string, own?: Level): DayLevel {
   const day = theirs(entries, who, date);
   const kind = day.some(e => e.type === 'away') ? 'away' : day.some(e => e.type === 'leave') ? 'leave' : 'normal';
-  const level = own ?? levelFor(day.reduce((n, e) => n + pointsFor(e, date), 0));
+  // A day of other work during a ward week makes the day fuller, but isn't a second whole day.
+  const ward = day.some(e => e.type === 'ward');
+  const level = own ?? levelFor(day.reduce((n, e) => n + ((ward ? onWard[e.type] : undefined) ?? pointsFor(e, date)), 0));
   return own ? { level, kind, set: true } : { level, kind };
 }
 
@@ -65,6 +69,10 @@ function blocksEvening(e: Entry, date: string): boolean {
   if (!e.end) return from >= minutes(ev.unknownFinishBlocksFrom);
   return (date === e.endDate ? minutes(e.end) : 24 * 60) > minutes(ev.start);
 }
+
+/** What this person's evening is taken up with, if anything: the latest thing to start. */
+export const eveningPlan = (entries: Entry[], who: PersonId, date: string): Entry | undefined =>
+  theirs(entries, who, date).filter(e => blocksEvening(e, date)).sort((x, y) => (y.start ?? '').localeCompare(x.start ?? ''))[0];
 
 /** Free for both. Says nothing about whether anyone feels like doing anything with it. */
 export const eveningOpen = (entries: Entry[], date: string) =>

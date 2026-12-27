@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import settings from '../src/settings.json' with { type: 'json' };
 import type { Entry, EntryType, Level } from '../src/core/types.ts';
 import { addDays } from '../src/core/dates.ts';
-import { batteryPercent, batteryWord, dayLevel, eveningOpen, guessBattery, guessType, nextCountdown } from '../src/core/week.ts';
+import { batteryPercent, batteryWord, dayLevel, eveningPlan, eveningOpen, guessBattery, guessType, nextCountdown } from '../src/core/week.ts';
 import { batteryText, dayWords, feelingText, labelsFor, nthDay, timeText } from '../src/core/words.ts';
 
 const MON = '2026-06-15', SAT = '2026-06-20';
@@ -20,7 +20,21 @@ test('busy levels from the brief', () => {
   assert.equal(level(['ward', 'clinic']), 'Flat out');
   assert.equal(level(['ward', 'oncall']), 'Flat out');
   assert.equal(level(['weekend-oncall'], SAT), 'Busy');
+  assert.equal(level(['weekend-work'], SAT), 'Busy');
   assert.equal(level([]), 'Free');
+});
+
+test('an ordinary ward or work day is steady, and something on top makes it busy', () => {
+  assert.equal(level(['ward']), 'Steady'); assert.equal(level(['work']), 'Steady');
+  assert.equal(level(['ward', 'work']), 'Busy', 'other work in a ward week fills the day, but is not a second one');
+  assert.equal(level(['ward', 'work', 'clinic']), 'Flat out'); assert.equal(level(['work', 'work']), 'Flat out');
+});
+
+test('whose evening is taken, and by what', () => {
+  const list = [e('ward', { endDate: '2026-06-19' }), e('clinic', { start: '13:15' }), e('social', { start: '19:00', title: 'Dinner' }), e('gaming', { start: '20:30', owner: 'b' }), e('social', { start: '18:30', startDate: '2026-06-16', hidden: true })];
+  assert.equal(eveningPlan(list, 'a', MON)?.title, 'Dinner'); assert.equal(eveningPlan(list, 'b', MON)?.type, 'gaming');
+  assert.equal(eveningPlan(list, 'a', '2026-06-16'), undefined, 'ward week alone leaves the evening free, and a hidden plan is not given away');
+  assert.equal(eveningPlan([e('ward'), e('clinic', { start: '13:15' })], 'a', MON), undefined, 'flat out, with the evening free');
 });
 
 test('on call entered on a Saturday scores as weekend on call', () => {
@@ -45,7 +59,7 @@ test('an own level wins, and shared entries count for both', () => {
 
 test('a ward week covers Monday to Friday only', () => {
   const ward = [e('ward', { endDate: '2026-06-21' })];
-  assert.equal(dayLevel(ward, 'a', '2026-06-19').level, 'busy');
+  assert.equal(dayLevel(ward, 'a', '2026-06-19').level, 'steady');
   assert.equal(dayLevel(ward, 'a', '2026-06-20').level, 'free');
   assert.equal(dayLevel(ward, 'a', '2026-06-21').level, 'free');
 });
@@ -54,7 +68,7 @@ test('a late finish does not make tomorrow busy, a night shift does', () => {
   const late = e('social', { start: '19:00', end: '01:00', endDate: '2026-06-16' });
   const night = e('work', { start: '21:00', end: '07:30', endDate: '2026-06-16' });
   assert.equal(dayLevel([late], 'a', '2026-06-16').level, 'free');
-  assert.equal(dayLevel([night], 'a', '2026-06-16').level, 'busy');
+  assert.equal(dayLevel([night], 'a', '2026-06-16').level, 'steady');
 });
 
 test('battery examples from the brief', () => {
@@ -69,9 +83,10 @@ test('battery examples from the brief', () => {
 test('battery reads the seven days before today, ignores rest, and treats leave as free', () => {
   const today = '2026-06-22'; // the week before is 15 to 21 June
   const wards = [e('ward', { endDate: '2026-06-19' })];
-  assert.equal(guessBattery(wards, 'a', today), 90); // 80, five busy = 30, two free = 90
+  assert.equal(guessBattery(wards, 'a', today), 100); // 80, five steady = 55, two free = 100 at most
   const games = [0, 1, 2, 3, 4].map(i => e('gaming', { startDate: `2026-06-${15 + i}` }));
-  assert.equal(guessBattery([...wards, ...games], 'a', today), 90);
+  assert.equal(guessBattery([...wards, ...games], 'a', today), 100);
+  const clinics = [0, 1, 2, 3, 4].map(i => e('clinic', { startDate: `2026-06-${15 + i}` })); assert.equal(guessBattery([...wards, ...clinics], 'a', today), 60, 'five flat out empties it, two free days fill it a little');
   const leave = [e('leave', { endDate: '2026-06-21' }), ...wards];
   assert.equal(guessBattery(leave, 'a', today), 100);
   assert.equal(guessBattery([e('ward', { startDate: today })], 'a', today), 100, 'today itself is not counted');

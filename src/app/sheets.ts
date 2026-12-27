@@ -1,12 +1,13 @@
 // Everything that slides up from the bottom.
 import settings from '../settings.json' with { type: 'json' };
-import type { Change, BatteryMode, Couple, DayLevel, Entry, Feeling, Level, Need, PersonId, Snapshot, Suggestion } from '../core/types.ts';
+import type { BatteryMode, Couple, DayLevel, Entry, Feeling, Level, Need, PersonId, Snapshot } from '../core/types.ts';
 import { addDays, dateZh, dayName, dayNumber, dayShort, longDate, mondayOf, range, relativeDate, shortDate } from '../core/dates.ts';
 import { batteryText, charging, dayWord, feelingText, labelsFor, timeText } from '../core/words.ts';
-import { covers } from '../core/week.ts';
+import { covers, LEVELS } from '../core/week.ts';
 import { battery, CHARGE, choice, entryRow, find, levelChip, levelKey, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
-import { WEEKS, weekTitle } from './home.ts';
+import { eveningOf, eveningChip, WEEKS, weekTitle } from './home.ts';
+import { plannerRow } from './planner.ts';
 import { pairFile } from './backdrop.ts';
 import { icon, inChinese, labels, sticker, theme } from './theme.ts';
 import { app, recall } from './state.ts';
@@ -26,7 +27,7 @@ export const isMine = (s: Snapshot, e: Entry) => !e.outside && (e.owner === s.me
 export function daySheet(s: Snapshot, date: string): Sheet {
   const you = other(s.me), list = onDay(s, date), mine = s.days[s.me][date];
   const f = date === s.today ? s.feelings[you] : null, power = date === s.today ? s.battery[you] : null;
-  const row = (who: PersonId, l?: DayLevel) => l && html`<div class="day-person" data-who="${who}"><b>${who === s.me ? 'You' : s.people[who].name}</b>${levelChip(l, true)}${who === you && power && battery(power)}</div>`;
+  const row = (who: PersonId, l?: DayLevel) => l && html`<div class="day-person" data-who="${who}"><b>${who === s.me ? 'You' : s.people[who].name}</b>${levelChip(l, true)}${eveningChip(eveningOf(s, who, date), true)}${who === you && power && battery(power)}</div>`;
   return {
     title: relativeDate(date, s.today),
     body: html`${(date === s.today || relativeDate(date, s.today) === 'Tomorrow') && html`<p class="sub">${longDate(date)}</p>`}
@@ -35,7 +36,7 @@ export function daySheet(s: Snapshot, date: string): Sheet {
       <div class="day-people">${row(you, s.days[you][date])}${row(s.me, mine)}</div>
       ${list.length ? html`<ul class="entries">${list.map(e => entryRow(s, e, date))}</ul>` : html`<p class="nothing">${mine ? html`${icon('level-free')}Nothing on.` : 'This day is not saved on this phone. It will show once you are back online.'}</p>`}
       ${s.open.includes(date) && html`<p class="open-line">${icon('ui-moon')}Evening: open</p>`}
-      ${mine && html`<h3>How busy your day looks</h3><div class="choices">${choice('level', `${date}|`, 'Work it out for me', !mine.set)}${(['free', 'light', 'busy', 'flat'] as Level[]).map(l => choice('level', `${date}|${l}`, settings.levelWords[l], !!mine.set && mine.level === l))}</div><p class="hint">Changes your own square in the week, on both phones.</p>
+      ${mine && html`<h3>How busy your day looks</h3><div class="choices">${choice('level', `${date}|`, 'Work it out for me', !mine.set)}${LEVELS.map(l => choice('level', `${date}|${l}`, settings.levelWords[l], !!mine.set && mine.level === l))}</div><p class="hint">Changes your own square in the week, on both phones.</p>
         <button class="small-button quiet" data-do="busy-days">Do several days at once</button>`}`,
     foot: html`<button class="main-button" data-do="add" data-v="${date}">${icon('ui-plus')}Add to ${date === s.today ? 'today' : dayName(date)}</button>`,
   };
@@ -48,7 +49,7 @@ export function busySheet(s: Snapshot): Sheet {
   return {
     title: 'How busy are your days?',
     body: html`<p class="sub">Pick how a day looks, then tap every day it fits. You can use more than one before you save.</p>
-      <div class="choices">${(['free', 'light', 'busy', 'flat'] as Level[]).map(l => choice('busy-level', l, html`${icon(`level-${l}`)}${settings.levelWords[l]}`, busy.level === l, 'with-icon'))}${choice('busy-level', '', 'Work it out for me', busy.level === '')}</div>
+      <div class="choices">${LEVELS.map(l => choice('busy-level', l, html`${icon(`level-${l}`)}${settings.levelWords[l]}`, busy.level === l, 'with-icon'))}${choice('busy-level', '', 'Work it out for me', busy.level === '')}</div>
       ${Array.from({ length: WEEKS }, (_, i) => {
         const monday = addDays(first, i * 7), dates = range(monday, 7);
         return html`<div class="paint-week"><h3>${weekTitle(i, monday)}</h3>
@@ -154,35 +155,11 @@ export function oursSheet(s: Snapshot): Sheet {
   };
 }
 
-export const planner: { items: Suggestion[] | null; changes: Change[]; notRecognised: number; needsChecking: number; open: string; problem?: boolean } = { items: null, changes: [], notRecognised: 0, needsChecking: 0, open: '' };
-export function plannerSheet(): Sheet {
-  const line = (n: number, one: string, many: string) => n > 0 && html`<span>${n} ${n === 1 ? one : many}</span>`;
-  const at = (x: Pick<Entry, 'startDate' | 'endDate' | 'start' | 'end'>) => { const when = x.start ? timeText({ ...x, id: '', type: 'work', owner: 'a', allDay: false }) : ''; return `${x.endDate > x.startDate ? `${shortDate(x.startDate)} to ${shortDate(x.endDate)}` : shortDate(x.startDate)}${when && `, ${when}`}`; };
-  const changed = planner.changes.map(({ id, was, now }) => { const { title, under } = labelsFor(was, labels()); return html`<li class="suggestion"><div class="suggestion-head">${typeIcon(was)}<span class="entry-text"><b>${title}</b><span class="under">${under}</span><span class="when">${now ? html`Was ${at(was)}<br>Now ${at(now)}` : html`${at(was)}<br>No longer in your planner`}</span></span></div>
-          <div class="suggestion-foot"><button class="small-button quiet" data-do="dismiss" data-v="${id}">Leave it</button><button class="small-button" data-do="approve" data-v="${id}">${now ? 'Update' : 'Remove'}</button></div></li>`; });
-  return {
-    title: 'From your planner',
-    body: planner.problem ? html`<p class="nothing">Couldn't reach the planner. Try again in a bit.</p>` : !planner.items ? html`<p class="nothing">Having a look...</p>` : html`
-      <p class="sub">Nothing goes in the calendar until you say so.</p>
-      ${changed.length > 0 && html`<h3>Changed in your planner</h3><ul class="entries">${changed}</ul>${planner.items.length > 0 && html`<h3>New</h3>`}`}
-      ${planner.items.length ? html`<ul class="entries">${planner.items.map(x => {
-        const e: Entry = { ...x, owner: x.owner ?? 'a', allDay: !x.start }, { title, under } = labelsFor(e, labels());
-        const open = planner.open === x.id;
-        return html`<li class="suggestion"><div class="suggestion-head">${typeIcon(e)}<span class="entry-text"><b>${title}</b><span class="under">${under}</span><span class="when">${at(x)}</span>${x.note && html`<span class="under">${x.note}</span>`}</span></div>
-          ${x.ask === 'who' && !open && html`<label class="field"><span>Who with? (optional)</span><input name="who-${x.id}" maxlength="40" value="${app.forms[`who-${x.id}`] ?? ''}" enterkeyhint="done" autocomplete="off"></label>`}
-          ${open && html`<label class="field"><span>In your own words (optional)</span><input name="title-${x.id}" maxlength="${settings.add.titleLimit}" value="${app.forms[`title-${x.id}`] ?? ''}"></label><label class="field"><span>Note (optional)</span><input name="note-${x.id}" maxlength="${settings.add.noteLimit}" value="${app.forms[`note-${x.id}`] ?? ''}"></label>`}
-          <div class="suggestion-foot"><button class="small-button quiet" data-do="dismiss" data-v="${x.id}">Skip</button>${!open && html`<button class="small-button quiet" data-do="plan-words" data-v="${x.id}">Edit</button>`}<button class="small-button" data-do="approve" data-v="${x.id}">Add it</button></div></li>`;
-      })}</ul>` : !changed.length && html`<p class="nothing">${icon('ui-check')}All caught up.</p>`}
-      <p class="hint counts">${line(planner.notRecognised, 'line left in your planner', 'lines left in your planner')}${line(planner.needsChecking, 'needs checking', 'need checking')}</p>`,
-    ...(planner.items && planner.items.length > 1 && { foot: html`<button class="main-button" data-do="approve" data-v="*">Add all ${planner.items.length}</button>` }),
-  };
-}
-
 export function settingsSheet(s: Snapshot): Sheet {
   return {
     title: 'Settings',
     body: html`
-      ${s.planner && html`<button class="link-row" data-do="planner">${icon('ui-list')}<span>Suggestions from your planner</span>${icon('ui-right')}</button>`}
+      ${plannerRow(s)}
       <h3>Look</h3>
       <div class="scene-tiles looks">${theme.all.map(t => html`<button type="button" class="scene-tile" data-do="theme" data-v="${t.id}" aria-pressed="${String(theme.id === t.id)}"><picture><source srcset="${t.picture}night.svg" media="(prefers-color-scheme: dark)"><img class="picture" src="${t.picture}day.svg" alt=""></picture><span><b>${t.name}</b>${theme.id === t.id && html`<small>In use</small>`}</span></button>`)}</div>
       <p class="hint">Just for this phone. Light or dark follows your phone's own setting.</p>

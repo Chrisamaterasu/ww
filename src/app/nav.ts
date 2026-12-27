@@ -22,4 +22,9 @@ export function goTo(view: View): void {
   if (now.view === view) { scrollTo({ top: 0 }); return; }
   if (view === 'home') back(); else { history.pushState({ view } satisfies Place, ''); moved(); scrollTo({ top: 0 }); }
 }
+/** From a panel straight to a screen. Going back from there leads home, not to the panel. */
+export function leaveFor(view: View): void {
+  if (place().view === view) { closeSheet(); return; }
+  history.replaceState({ view } satisfies Place, ''); moved(); scrollTo({ top: 0 });
+}
 export const startAtHome = () => history.replaceState({ view: 'home' } satisfies Place, '');

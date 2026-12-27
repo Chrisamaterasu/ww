@@ -26,7 +26,7 @@
     "light": { "top": "#fce3b8", "bottom": "#fffcf2", "ink": "#3b2f2a", "soft": "#6a574b" },
     "dark": { "top": "#3a3560", "bottom": "#24213a", "ink": "#f6ecdd", "soft": "#cbbfd0" },
     "levels": {
-      "free": ["#cfe5b8", "#2f4422"], "light": ["#f1e4a0", "#4a3d10"], "busy": ["#f5b868", "#4a2a08"], "flat": ["#bd4b17", "#ffffff"],
+      "free": ["#cfe5b8", "#2f4422"], "light": ["#f1e4a0", "#4a3d10"], "steady": ["#f6cf80", "#4a330a"], "busy": ["#ef9f4c", "#4a2a08"], "flat": ["#bd4b17", "#ffffff"],
       "leave": ["#cdd6f2", "#2c3563"], "away": ["#c0e0e4", "#1d454c"]
     },
     "round": 10

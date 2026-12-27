@@ -8,12 +8,13 @@ import { readPairingCode, type Link } from './api.ts';
 import { app, current, onPair, pair, pending, recall, save, send } from './state.ts';
 import { html, paint, type Safe } from './html.ts';
 import { icon, loadTheme, theme } from './theme.ts';
-import { closer, closeSheet, goTo, onMove, openSheet, place, startAtHome } from './nav.ts';
+import { closer, closeSheet, goTo, leaveFor, onMove, openSheet, place, startAtHome } from './nav.ts';
 import { home, plans, WEEKS } from './home.ts';
 import { peek, timetableMark } from './timetable.ts';
 import { entryRow, find, onDay, routine } from './bits.ts';
 import * as sheets from './sheets.ts';
 import * as add from './add.ts';
+import { heard, named, planner, plannerSheet, startPlanner, untouched } from './planner.ts';
 import { prepare, still } from './image.ts';
 import { keepOnly, picture } from './pictures.ts';
 import { dress, hop } from './backdrop.ts';
@@ -63,7 +64,7 @@ function sheetFor(s: Snapshot): sheets.Sheet | null {
     case 'ours': return sheets.oursSheet(s);
     case 'add': return add.addSheet(s);
     case 'settings': return sheets.settingsSheet(s);
-    case 'planner': return s.planner ? sheets.plannerSheet() : null;
+    case 'planner': return s.planner ? plannerSheet() : null;
     case 'scenes': return pool.poolSheet(s);
     case 'scene': return pool.sceneSheet(s, p.id!);
     case 'photos': return pool.adding.files.length ? pool.addingSheet(s) : pool.poolSheet(s);
@@ -182,7 +183,7 @@ async function connect(link: Link): Promise<void> {
   problem = ''; delete app.forms.code;
   void navigator.storage?.persist?.().catch(() => {}); // asks the phone not to clear the pairing when space is short
   startAtHome(); draw();
-  greet();
+  greet(); glance();
 }
 /** The first time: the other person's note if there is one, then how things work. */
 function greet(): void { const s = current(); if (s && !place().sheet) { if (sheets.needsLetter(s)) openSheet('letter'); else if (sheets.needsWelcome()) openSheet('welcome'); } }
@@ -346,22 +347,23 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
     a.sent = 0; a.files = []; if (stillOn('photos')) openSheet('scenes'); toast('All added');
   },
 
-  planner: async () => { sheets.planner.items = null; sheets.planner.problem = false; openSheet('planner'); listed(await send({ action: 'suggestions' })); },
-  'plan-words': v => { sheets.planner.open = v; draw(); },
+  planner: () => { startPlanner(); openSheet('planner'); return readPlanner(); },
+  'plan-words': v => { planner.open = v; draw(); },
+  'see-plans': () => leaveFor('plans'),
   approve: async v => {
-    const all = sheets.planner.items ?? [], change = sheets.planner.changes.find(c => c.id === v);
-    if (change) return listed(await act({ action: 'approve', items: [{ id: v }] }, change.now ? 'Updated' : 'Removed'));
-    const items = all.filter(x => v === '*' || x.id === v).map(x => {
-      const who = app.forms[`who-${x.id}`]?.trim();
-      return { id: x.id, title: app.forms[`title-${x.id}`] || (who ? `${x.title} with ${who}` : undefined), note: app.forms[`note-${x.id}`] };
-    });
+    const change = planner.changes.find(c => c.id === v);
+    if (change) return carry([v], { action: 'approve', items: [{ id: v }] }, change.now ? 'Updating...' : 'Removing...', change.now ? 'Updated in your plans' : 'Taken out of your plans', true);
+    const items = untouched().filter(x => v === '*' || x.id === v).map(x => ({ id: x.id, title: named(x), note: app.forms[`note-${x.id}`] })), every = v === '*';
+    if (every) { planner.all = { at: 0, of: items.length }; for (const x of items) planner.steps[x.id] = { going: 'Waiting its turn' }; }
     // A few at a time, since each one is a separate visit to the calendar.
     for (let i = 0; i < items.length; i += 5) {
-      const last = i + 5 >= items.length, r = await act({ action: 'approve', items: items.slice(i, i + 5) }, last ? items.length > 1 ? 'All added' : 'Added' : '');
-      listed(r); if (!r.ok) return;
+      const some = items.slice(i, i + 5), r = await carry(some.map(x => x.id), { action: 'approve', items: some }, 'Adding...', 'Added to your plans', true);
+      if (!r.ok) { for (const x of items.slice(i + 5)) delete planner.steps[x.id]; break; }
+      if (every) { planner.all = { at: i + some.length, of: items.length }; draw(); }
     }
+    if (every) { planner.all = null; draw(); }
   },
-  dismiss: async v => listed(await act({ action: 'dismiss', ids: [v] }, sheets.planner.changes.some(c => c.id === v) ? 'Left as it is' : 'Skipped')),
+  dismiss: v => { const change = planner.changes.some(c => c.id === v); return carry([v], { action: 'dismiss', ids: [v] }, change ? 'Leaving it...' : 'Skipping...', change ? 'Left as it is' : 'Skipped'); },
 };
 async function addPhoto(quiet = false): Promise<boolean> {
   const photo = pool.upload(); return !!photo && (await act({ action: 'scene-add', ...photo }, quiet ? '' : 'Added')).ok;
@@ -372,11 +374,21 @@ async function nextPhoto(): Promise<void> {
   if (!stillOn('photos')) { pool.adding.files = []; return; }
   if (++pool.adding.at < pool.adding.files.length) await pool.develop(true); else { pool.adding.files = []; openSheet('scenes'); }
 }
-function listed(r: Reply): void {
-  if (r.suggestions) Object.assign(sheets.planner, { items: r.suggestions, changes: r.changes ?? [], notRecognised: r.notRecognised, needsChecking: r.needsChecking });
-  else if (!sheets.planner.items) sheets.planner.problem = true;
-  draw();
+/** Every line says what is happening to it from the moment it is tapped. */
+async function carry(ids: string[], request: Request, going: string, said: string, added = false): Promise<Reply> {
+  const link = app.link; readings++;
+  for (const id of ids) planner.steps[id] = { going };
+  draw(); if (!sheetRoot.contains(document.activeElement)) document.querySelector<HTMLElement>(`[data-step="${CSS.escape(ids[0]!)}"]`)?.focus({ preventScroll: true });
+  const r = await send(request);
+  if (app.link !== link) return r;
+  for (const id of ids) planner.steps[id] = r.ok ? { said, added } : { failed: true };
+  heard(r); return tell(r);
 }
+let readings = 0, lastRead = 0;
+/** An answer from before something was added or skipped is out of date, so it is let go. */
+async function readPlanner(): Promise<void> { const n = ++readings; lastRead = Date.now(); const r = await send({ action: 'suggestions' }); if (n === readings) { heard(r); draw(); } if (!r.ok) lastRead = 0; }
+/** Now and then, so that the number beside the planner is right without opening it. */
+function glance(): void { if (current()?.planner && !app.offline && !pending() && !place().sheet && Date.now() - lastRead > 60 * 60_000) void readPlanner(); }
 
 // ---- listening
 
@@ -440,7 +452,7 @@ function chosen(i: HTMLInputElement): boolean {
 }
 let settle = 0;
 addEventListener('scroll', e => { if ((e.target as Element).classList?.contains('weeks')) { clearTimeout(settle); settle = window.setTimeout(weekName, 60); } }, true);
-document.addEventListener('visibilitychange', () => { if (document.hidden) peek.ahead = 0; else { if (current() && !place().sheet) draw(); void refresh().then(greet); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) peek.ahead = 0; else { if (current() && !place().sheet) draw(); void refresh().then(greet).then(glance); } });
 addEventListener('online', () => void refresh());
 addEventListener('offline', () => { app.offline = true; draw(); });
 setInterval(() => {
@@ -450,11 +462,11 @@ setInterval(() => {
 }, 20_000);
 setInterval(() => { if (!document.hidden) void refresh(); }, 5 * 60_000);
 
-onPair.push(() => save('note-draft', null));
+onPair.push(() => { save('note-draft', null); lastRead = 0; });
 app.repaint = draw;
 let before: string | undefined; // however "how it works" is closed, it has been seen
 startAtHome(); onMove(() => { const now = place().sheet; if (before === 'welcome' && now !== before) save('welcomed', true); before = now; draw(); });
 await loadTheme();
 draw();
-void refresh().then(greet);
+void refresh().then(greet).then(glance);
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
