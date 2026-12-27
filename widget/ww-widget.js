@@ -188,8 +188,7 @@ async function calendarMenu(mode, other) {
 /** home: the app's address. folder: where the loader keeps its files. */
 async function run({ home, folder }) {
   const files = FileManager.local(), store = files.joinPath(folder, 'last.json');
-  const known = Keychain.contains(KEY); // one question at a time: the calendar waits until the next time it is opened
-  if (config.runsInApp && !known) await askForCode();
+  if (config.runsInApp && !Keychain.contains(KEY)) await askForCode();
   const link = Keychain.contains(KEY) ? openCode(Keychain.get(KEY)) : null, unpaired = () => layout({ name: 'WW', line: 'Open Scriptable and run WW once to pair', when: ' ' }, config.widgetFamily || 'small');
   if (!link) return unpaired();
 
@@ -197,10 +196,10 @@ async function run({ home, folder }) {
   try { if (files.fileExists(store)) saved = JSON.parse(files.readString(store)); if (!(saved && saved.data && saved.at)) saved = null; } catch (e) { saved = null; /* half-written: the next answer replaces it */ }
   const choice = files.joinPath(folder, 'calendar.txt'), extra = {};
   // "new" (with a name for this time it was switched on) and "stop" wait here until the back end has heard them, so neither is lost without a connection.
-  let mode = files.fileExists(choice) ? files.readString(choice) : '';
-  if (config.runsInApp && known) {
+  let mode = files.fileExists(choice) ? files.readString(choice) : '', chosen = false, heard = false;
+  if (config.runsInApp) {
     const wish = await calendarMenu(mode.split(' ')[0], saved && saved.data.name);
-    if (wish) { mode = wish === 'stop' ? wish : `${wish} new ${[0, 0].map(() => Math.random().toString(36).slice(2, 12)).join('').padEnd(8, '0')}`; files.writeString(choice, mode); }
+    if (wish) { mode = wish === 'stop' ? wish : `${wish} new ${[0, 0].map(() => Math.random().toString(36).slice(2, 12)).join('').padEnd(8, '0')}`; files.writeString(choice, mode); chosen = true; }
   }
   if (mode === 'stop') extra.calendar = null;
   else if (mode) try { extra.calendar = (await readCalendar(mode.startsWith('titles'))).plans; extra.start = mode.split(' ')[2]; } catch (e) { /* not allowed any more: what was shared stays until it is stopped */ }
@@ -208,13 +207,19 @@ async function run({ home, folder }) {
     const r = new Request(link.url);
     r.method = 'POST'; r.headers = { 'Content-Type': 'text/plain;charset=utf-8' }; r.timeoutInterval = 12;
     r.body = JSON.stringify({ key: link.key, action: 'widget', ...extra });
-    const reply = await r.loadJSON();
+    const reply = await r.loadJSON(); heard = reply.ok === true;
     // The key was replaced, so this phone forgets everything it had.
     if (reply.error === 'key') { Keychain.remove(KEY); for (const f of [store, choice]) if (files.fileExists(f)) files.remove(f); return unpaired(); }
     if (reply.ok && mode && (reply.stopped || mode === 'stop')) files.remove(choice);
     else if (reply.ok && extra.start) files.writeString(choice, mode.split(' ')[0]);
     if (reply.ok && reply.widget) { saved = { data: reply.widget, at: Date.now() }; files.writeString(store, JSON.stringify(saved)); }
   } catch (e) { /* the last good copy is used instead */ }
+  if (chosen && config.runsInApp) {
+    const n = (extra.calendar || []).length;
+    if (!heard) await ask('Nearly there', 'WW couldn\'t be reached just now. Your choice is saved and goes across the next time the widget refreshes.', [], 'OK');
+    else if (mode === 'stop') await ask('Stopped', 'Your calendar\'s plans have been taken out of WW.', [], 'OK');
+    else await ask('Your calendar is in', `${n} plan${n === 1 ? '' : 's'} went across. Keep the WW widget on your home screen and new ones follow by themselves.`, [], 'OK');
+  }
 
   const view = saved ? viewOf(saved, Date.now()) : { name: 'WW', line: 'Fresh news when your phone next checks', when: ' ' };
   if (view.sticker && /^[a-z0-9-]+$/.test(view.sticker)) view.picture = await picture(files, folder, home, 'stickers', view.sticker);
@@ -233,10 +238,12 @@ async function picture(files, folder, home, kind, id) {
 }
 
 async function askForCode() {
+  // A code that has just been copied is filled in already. Anything else on the clipboard is left alone.
+  let copied = ''; try { const c = Pasteboard.pasteString() || ''; if (openCode(c)) copied = c.trim(); } catch (e) { /* not allowed: it can be pasted by hand */ }
   for (let message = 'Paste your pairing code. It stays in this phone\'s Keychain.'; ; message = 'That doesn\'t look like a whole pairing code. It starts with WW1. Copy it again from the message it came in, then paste it here.') {
     const a = new Alert();
     a.title = 'Pair the widget'; a.message = message;
-    a.addTextField('WW1...'); a.addAction('Pair'); a.addCancelAction('Not now');
+    a.addTextField('WW1...', copied); a.addAction('Pair'); a.addCancelAction('Not now');
     if (await a.presentAlert() !== 0) return;
     if (openCode(a.textFieldValue(0))) return Keychain.set(KEY, a.textFieldValue(0).trim());
   }

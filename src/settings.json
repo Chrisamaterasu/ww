@@ -11,6 +11,7 @@
   "atLeast": { "clinic": 4 },
   "levels": { "light": 1, "steady": 3, "busy": 4, "flat": 5 },
   "levelWords": { "free": "Free", "light": "Light", "steady": "Steady", "busy": "Busy", "flat": "Flat out", "leave": "Leave", "away": "Away" },
+  "home": { "kind": "A few kind words", "today": "Today's timetable", "week": "The week", "fun": "How was your day?" },
   "today": { "rows": 6, "daysAhead": 6 },
   "overnightCountsAfter": "06:00",
   "evening": {

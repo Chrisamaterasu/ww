@@ -6,7 +6,7 @@ import { batteryText, charging, dayWord, feelingText, labelsFor, timeText } from
 import { covers, LEVELS } from '../core/week.ts';
 import { battery, CHARGE, choice, entryRow, find, levelChip, levelKey, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
-import { eveningOf, eveningChip, WEEKS, weekTitle } from './home.ts';
+import { away, eveningOf, eveningChip, WEEKS, weekTitle } from './home.ts';
 import { plannerRow } from './planner.ts';
 import { recordRow } from './record.ts';
 import { fillChoices, fills, fillsOf, vibes } from './say.ts';
@@ -155,6 +155,16 @@ export function funSheet(s: Snapshot): Sheet {
 }
 
 /** The bits that make it theirs: own one-tap lines, and own names for what someone needs. */
+const onIPhone = () => /iPhone|iPad/.test(navigator.userAgent);
+/** The way in to sharing the iPhone's own calendar, on that phone only and only until it is on. */
+export const calendarRow = (s: Snapshot): Safe | false => onIPhone() && !s.sharing && html`<a class="link-row" href="widget/">${icon('ui-list')}<span>Bring in my iPhone's calendar<small>And put a widget on your home screen</small></span>${icon('ui-right')}</a>`;
+function ownCalendar(s: Snapshot): Safe | false {
+  const from = (who: PersonId) => [...s.entries, ...s.later].filter(e => e.outside && e.owner === who).length, n = from(s.me), you = s.people[other(s.me)].name;
+  if (s.sharing) return html`<h3>Your iPhone's calendar</h3><p>${n ? `On. ${n} ${n === 1 ? 'plan' : 'plans'} from it ${n === 1 ? 'is' : 'are'} in WW.` : 'On. Nothing in it for the next few weeks.'}</p><button class="link-row" data-do="calendar-stop">${icon('ui-close')}<span>Stop sharing it<small>Takes its plans out of WW</small></span></button>${onIPhone() && html`<a class="link-row" href="widget/">${icon('ui-home')}<span>The iPhone widget</span>${icon('ui-right')}</a>`}`;
+  if (onIPhone()) return html`<h3>Your iPhone's calendar</h3>${calendarRow(s)}<p class="hint">It's off unless you want it, and you see what would be shared first.</p>`;
+  return s.host && !from(other(s.me)) && html`<h3>${you}'s calendar</h3><p class="hint">Plans from ${you}'s iPhone can show here by themselves. It's switched on from ${you}'s phone: open WW there, then Settings, then "Bring in my iPhone's calendar".</p>`;
+}
+
 export function settingsSheet(s: Snapshot): Sheet {
   return {
     title: 'Settings',
@@ -166,6 +176,9 @@ export function settingsSheet(s: Snapshot): Sheet {
       <p class="hint">Just for this phone. Light or dark follows your phone's own setting.</p>
       <button class="link-row" data-do="scenes">${icon('ui-picture')}<span>Pictures at the top</span>${icon('ui-right')}</button>
       ${couple(s)}
+      <h3>On your home page</h3>
+      ${Object.entries(settings.home).map(([k, name]) => toggle('home-show', k, name, !away().includes(k)))}
+      <p class="hint">Only changes this phone.</p>
       <h3>The two of you</h3>
       <button class="link-row" data-do="ours">${icon('ui-pencil')}<span>Your own lines and words</span>${icon('ui-right')}</button>
       ${s.host ? html`<button class="link-row" data-do="opening">${icon('ui-pencil')}<span>${s.opening ? 'Your note for' : 'Write a note for'} ${s.people[other(s.me)].name} to find</span>${icon('ui-right')}</button>`
@@ -175,10 +188,7 @@ export function settingsSheet(s: Snapshot): Sheet {
       <h3>What stays private</h3>
       ${toggle('brief', s.prefs.briefAppointments ? '' : '1', 'Show my appointments without details', s.prefs.briefAppointments, `${s.people[other(s.me)].name} sees "Appointment" and the time, nothing else.${s.sharing ? ' Plans from your iPhone that might be appointments count too.' : ''}`)}
       <p class="hint">To keep a single plan to yourself, open it and choose "Hide this entry".</p>
-      ${s.sharing ? html`<button class="link-row" data-do="calendar-stop">${icon('ui-close')}<span>Stop sharing my own calendar</span></button>
-        <p class="hint">Your iPhone adds the plans in its own calendar. Stopping takes them all out of WW.</p>`
-      : /iPhone|iPad/.test(navigator.userAgent) && html`<p class="hint">Plans in your iPhone's own calendar can show here too, through the widget. It's off unless you want it.</p>`}
-      ${/iPhone|iPad/.test(navigator.userAgent) && html`<a class="link-row" href="widget/">${icon('ui-home')}<span>${s.sharing ? 'The iPhone widget' : 'Set up the iPhone widget'}</span>${icon('ui-right')}</a>`}
+      ${ownCalendar(s)}
       ${demo.settings()}
       <h3>This phone</h3>
       <button class="link-row" data-do="intro">${icon('ui-star')}<span>See the intro again</span>${icon('ui-right')}</button>

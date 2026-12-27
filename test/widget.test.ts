@@ -14,7 +14,7 @@ class Phone {
   files = new Map<string, unknown>(); keys = new Map<string, string>([['ww.pairing', CODE]]); site: string | null = good; status = 200; reply: unknown = { ok: true, widget: NEWS }; now = Date.parse('2026-06-17T17:42:00+10:00');
   asked: { url: string; body?: string }[] = []; typed: string[] = []; told: string[] = [];
   /** Buttons pressed, in order, on the calendar questions; then what those questions said. */
-  taps: number[] = []; said: string[] = []; diary: unknown[] | null = [];
+  taps: number[] = []; said: string[] = []; clip: string | null = ''; filled: string[] = []; diary: unknown[] | null = [];
   async run(where: 'widget' | 'app' = 'widget'): Promise<string> {
     const phone = this, words: string[] = []; let shown: any = null;
     class Box { setPadding() {} centerAlignContent() {} bottomAlignContent() {} addSpacer() {} addStack() { return new Box(); } addText(t: string) { words.push(t); return {}; } addImage() { words.push('[picture]'); return {}; } presentSmall() { shown = this; } }
@@ -25,8 +25,8 @@ class Phone {
       async loadImage() { this.go(); if (phone.site === null) throw new Error('offline'); return 'image'; } }
     const f = { libraryDirectory: () => '/lib', joinPath: (a: string, b: string) => `${a}/${b}`, fileExists: (p: string) => phone.files.has(p), createDirectory: (p: string) => phone.files.set(p, 1), readString: (p: string) => phone.files.get(p), writeString: (p: string, s: string) => phone.files.set(p, s), writeImage: (p: string, i: unknown) => phone.files.set(p, i), readImage: (p: string) => phone.files.get(p), remove: (p: string) => phone.files.delete(p) };
     class D extends Date { constructor(...a: any[]) { super(...(a.length ? a : [phone.now]) as [number]); } static override now() { return phone.now; } }
-    class Alert { title = ''; message = ''; field = false; addTextField() { this.field = true; } addAction() {} addCancelAction() {} async presentAlert() { if (this.field) { phone.told.push(this.message); return phone.typed.length ? 0 : -1; } phone.said.push(`${this.title}\n${this.message}`); return phone.taps.shift() ?? -1; } textFieldValue() { return this.value ??= phone.typed.shift() ?? ''; } value?: string; }
-    const world = vm.createContext({ FileManager: { local: () => f }, Request: Req, ListWidget: Box, LinearGradient: class {}, Size: class {}, Color: Object.assign(class {}, { dynamic: () => ({}) }), Font: new Proxy({}, { get: () => () => ({}) }), Date: D, Alert, Calendar: { forEvents: async () => [] }, CalendarEvent: { between: async () => { if (!phone.diary) throw new Error('not allowed'); return phone.diary; } },
+    class Alert { title = ''; message = ''; field = false; addTextField(_: string, text = '') { this.field = true; phone.filled.push(text); } addAction() {} addCancelAction() {} async presentAlert() { if (this.field) { phone.told.push(this.message); return phone.typed.length ? 0 : -1; } phone.said.push(`${this.title}\n${this.message}`); return phone.taps.shift() ?? -1; } textFieldValue() { return this.value ??= phone.typed.shift() ?? ''; } value?: string; }
+    const world = vm.createContext({ Pasteboard: { pasteString: () => { if (phone.clip === null) throw new Error('not allowed'); return phone.clip; } }, FileManager: { local: () => f }, Request: Req, ListWidget: Box, LinearGradient: class {}, Size: class {}, Color: Object.assign(class {}, { dynamic: () => ({}) }), Font: new Proxy({}, { get: () => () => ({}) }), Date: D, Alert, Calendar: { forEvents: async () => [] }, CalendarEvent: { between: async () => { if (!phone.diary) throw new Error('not allowed'); return phone.diary; } },
       Keychain: { contains: (k: string) => phone.keys.has(k), get: (k: string) => phone.keys.get(k), set: (k: string, v: string) => phone.keys.set(k, v), remove: (k: string) => phone.keys.delete(k) },
       Data: { fromBase64String: (s: string) => ({ toRawString: () => Buffer.from(s, 'base64').toString() }) }, config: { runsInWidget: where === 'widget', runsInApp: where === 'app', widgetFamily: where === 'widget' ? 'small' : null }, Script: { setWidget: (w: unknown) => { shown = w; }, complete() {} } });
     await vm.runInContext(`(async () => {${loader}\n})()`, world); // Scriptable allows await at the top level
@@ -72,7 +72,9 @@ test('first run with no connection, and a busy back end, still show something ca
 });
 test('pairing happens once inside Scriptable, and a replaced key forgets everything', async () => {
   const p = new Phone(); p.keys.clear(); assert.match(await p.run(), /run WW once to pair/); p.typed = ['nonsense']; assert.match(await p.run('app'), /to pair/); assert.equal(p.keys.size, 0); assert.match(p.told[1]!, /doesn't look like a whole pairing code/, 'it says so, and asks again');
-  p.typed = ['const code = 1', ` ${CODE}\n`]; assert.match(await p.run('app'), /Kit/); assert.equal(p.keys.get('ww.pairing'), CODE); assert.equal(p.said.length, 0, 'pairing asks for the code and nothing else');
+  p.typed = ['const code = 1', ` ${CODE}\n`]; assert.match(await p.run('app'), /Kit/); assert.equal(p.keys.get('ww.pairing'), CODE); assert.equal(p.said.length, 1, 'the calendar is asked about straight after pairing, and only that'); assert.match(p.said[0]!, /^Your calendar\n/);
+  // A code copied in WW is filled in already. Anything else on the clipboard is not.
+  const q = new Phone(); q.keys.clear(); q.clip = `${CODE}\n`; q.typed = [CODE]; await q.run('app'); assert.deepEqual(q.filled, [CODE]); const z = new Phone(); z.keys.clear(); z.clip = 'my shopping list'; await z.run('app'); assert.deepEqual(z.filled, ['']); const n = new Phone(); n.keys.clear(); n.clip = null; await n.run('app'); assert.deepEqual(n.filled, ['']);
   p.reply = { ok: false, error: 'key' }; const out = await p.run(); assert.match(out, /to pair/); assert.doesNotMatch(out, /Kit/); assert.equal(p.keys.size, 0); assert.ok(!p.files.has('/lib/ww/last.json'));
 });
 
@@ -108,11 +110,11 @@ test('the calendar is not touched until its owner says so, sees what would be se
   p.taps = [0]; await p.run('app'); assert.match(p.said.at(-1)!, /can't see your calendar/); assert.ok(!('calendar' in last()));
   p.diary = [event('Dentist', '2026-06-18T10:30', '2026-06-18T11:00'), event('Buy milk', '2026-06-18')];
   p.taps = [0, -1]; await p.run('app'); assert.match(p.said.at(-1)!, /Kit would see\nThu 18\/6, 10:30 am: Something on\n\n1 to-do or plan without a clear time stay/); assert.ok(!('calendar' in last()), 'looking is not agreeing');
-  p.taps = [0, 0]; await p.run('app'); const once = last().start; assert.match(once, /^[a-z0-9]{8,40}$/); assert.equal(last().calendar.length, 1); assert.doesNotMatch(JSON.stringify(last()), /Dentist/);
+  p.taps = [0, 0]; await p.run('app'); assert.match(p.said.at(-1)!, /^Your calendar is in\n1 plan went across/); const once = last().start; assert.match(once, /^[a-z0-9]{8,40}$/); assert.equal(last().calendar.length, 1); assert.doesNotMatch(JSON.stringify(last()), /Dentist/);
   await p.run(); assert.equal(last().start, undefined); assert.equal(last().calendar[0].start, '10:30', 'then it keeps itself up to date');
-  p.taps = [1, 0]; await p.run('app'); assert.match(p.said.at(-1)!, /10:30 am: Dentist/); assert.equal(last().calendar[0].title, 'Dentist'); assert.notEqual(last().start, once, 'a new name each time');
-  p.diary = Array.from({ length: 9 }, (_, i) => event(`Dentist ${i}`, `2026-06-${10 + i}T10:30`, `2026-06-${10 + i}T11:00`)); p.taps = [1, 0]; await p.run('app'); assert.deepEqual(last().calendar.map((x: any) => p.said.at(-1)!.includes(x.title)), Array(last().calendar.length).fill(true), 'every one that is sent was on the list');
-  p.reply = null; p.taps = [2]; await p.run('app'); assert.equal(last().calendar, null); await p.run(); assert.equal(last().calendar, null, 'a stop without a connection is sent again'); p.reply = { ok: true, widget: NEWS }; await p.run(); await p.run(); assert.ok(!('calendar' in last()));
+  p.taps = [1, 0]; await p.run('app'); assert.match(p.said.at(-2)!, /10:30 am: Dentist/); assert.equal(last().calendar[0].title, 'Dentist'); assert.notEqual(last().start, once, 'a new name each time');
+  p.diary = Array.from({ length: 9 }, (_, i) => event(`Dentist ${i}`, `2026-06-${10 + i}T10:30`, `2026-06-${10 + i}T11:00`)); p.taps = [1, 0]; await p.run('app'); assert.deepEqual(last().calendar.map((x: any) => p.said.at(-2)!.includes(x.title)), Array(last().calendar.length).fill(true), 'every one that is sent was on the list');
+  p.reply = null; p.taps = [2]; await p.run('app'); assert.equal(last().calendar, null); assert.match(p.said.at(-1)!, /^Nearly there/); await p.run(); assert.equal(last().calendar, null, 'a stop without a connection is sent again'); p.reply = { ok: true, widget: NEWS }; await p.run(); await p.run(); assert.ok(!('calendar' in last()));
   p.taps = [0, 0]; await p.run('app'); p.reply = { ok: true, widget: NEWS, stopped: true }; await p.run(); p.reply = { ok: true, widget: NEWS }; await p.run(); assert.ok(!('calendar' in last()), 'stopped from the app');
 });
 

@@ -9,7 +9,7 @@ import { app, current, onPair, pair, pending, recall, save, send } from './state
 import { html, paint, type Safe } from './html.ts';
 import { icon, loadTheme, theme } from './theme.ts';
 import { closer, closeSheet, goTo, leaveFor, onMove, openSheet, place, startAtHome } from './nav.ts';
-import { home, plans, WEEKS } from './home.ts';
+import { away, home, plans, WEEKS } from './home.ts';
 import { peek, timetableMark } from './timetable.ts';
 import { entryRow, find, onDay, routine } from './bits.ts';
 import * as sheets from './sheets.ts';
@@ -227,6 +227,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   entry: v => { const [id, date] = v.split('|'); openSheet('entry', { id: id!, date: date! }); },
   week: v => { const b = $('.weeks'); b.scrollBy({ left: +v * b.clientWidth, behavior: calm.matches ? 'instant' : 'smooth' }); },
   peek: v => { peek.ahead = Math.min(settings.today.daysAhead, Math.max(0, peek.ahead + +v)); draw(); },
+  'home-show': v => { const gone = away(); save('away', gone.includes(v) ? gone.filter(x => x !== v) : [...gone, v]); draw(); },
   theme: async v => { await loadTheme(v); draw(); },
 
   how: v => feeling(f => { if (f.how === v) delete f.how; else f.how = v as How; }),

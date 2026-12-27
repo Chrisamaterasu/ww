@@ -14,26 +14,31 @@
 <body>
 <main class="guide">
   <a class="back" href="../">Back to WW</a>
-  <h1>The iPhone widget</h1>
-  <p class="sub">Once only, about five minutes. You need the message with your pairing code.</p>
+  <h1>Your iPhone's calendar and widget</h1>
+  <p class="sub">Once only, about five minutes. WW can show the plans already in your iPhone's calendar, so you don't type them twice, and put a small widget on your home screen.</p>
+  <h2>1. Get it ready</h2>
   <ol>
-    <li>In the App Store, get <b>Scriptable</b>. It is free.</li>
-    <li>Come back here and tap this. <button class="main-button" id="copy" disabled>Copy the widget</button> <span class="hint" id="said" role="status"></span></li>
-    <li>Open Scriptable and tap <b>+</b> at the top right. Tap in the empty space and choose <b>Paste</b>.</li>
-    <li>Tap the name at the top, call it <b>WW</b>, then tap the play button at the bottom right.</li>
-    <li>It asks for your pairing code. Go back to the message with your code and copy it, return to Scriptable, paste it and tap <b>Pair</b>. A preview of the widget appears.</li>
-    <li>Go to your home screen. Press and hold an empty spot, tap <b>Edit</b>, <b>Add Widget</b>, then <b>Scriptable</b>, and add the smallest size.</li>
+    <li>In the App Store, get <b>Scriptable</b>. It's free. <a class="small-button" href="https://apps.apple.com/au/app/scriptable/id1405459188">Find Scriptable</a></li>
+    <li>Tap these two, one after the other. <span class="pair-of"><button class="main-button" id="copy" disabled>Copy the widget</button> <a class="small-button" href="scriptable:///add">Open Scriptable</a></span> <span class="hint" id="said" role="status"></span></li>
+    <li>A blank page opens in Scriptable. Tap in it and choose <b>Paste</b>.</li>
+    <li>Tap the name at the top and call it <b>WW</b>. Then come back here.</li>
+  </ol>
+  <h2>2. Bring in your calendar</h2>
+  <ol start="5">
+    <li><span id="with-code" hidden>Tap these two. If the iPhone asks about pasting, allow it. <span class="pair-of"><button class="main-button" id="copy-code">Copy my code</button> <a class="small-button" href="scriptable:///run/WW">Start WW</a></span> <span class="hint" id="said-code" role="status"></span></span><span id="without-code">Copy your pairing code from the message it came in, then <a href="scriptable:///run/WW">start WW in Scriptable</a>.</span> Tap <b>Pair</b>.</li>
+    <li>It asks about your calendar. <b>Share times only</b> shows each plan as "Something on", with its time. <b>Share times and titles</b> shows what it is too. If you'd rather not, tap <b>Not now</b>.</li>
+    <li>You see everything that would be shared before anything is sent. Happy with it? Tap <b>Share</b>.</li>
+  </ol>
+  <h2>3. Put it on your home screen</h2>
+  <p>This is what keeps your calendar up to date, so leave it there.</p>
+  <ol start="8">
+    <li>Press and hold an empty spot on your home screen. Tap <b>Edit</b>, <b>Add Widget</b>, then <b>Scriptable</b>, and add the smallest size.</li>
     <li>Press and hold the new widget, tap <b>Edit Widget</b>, and next to <b>Script</b> choose <b>WW</b>.</li>
   </ol>
-  <h2>Your iPhone's own calendar (only if you want it)</h2>
-  <p>WW can show the plans already in your iPhone's calendar, so you don't type them twice. It is off until you switch it on, and only you can, on this phone.</p>
-  <ol>
-    <li>Open Scriptable and tap <b>WW</b>. It asks about your calendar.</li>
-    <li>Choose <b>Share times only</b> (each one shows as "Something on", with its time) or <b>Share times and titles</b>.</li>
-    <li>If the iPhone asks, let Scriptable see your calendar. You then see everything that would be shared before anything is sent. Tap <b>Share</b>.</li>
-  </ol>
-  <p class="hint">Birthdays, holidays, places and notes always stay on your phone. To-dos are left out too, going by how they start ("buy", "call", "买"), so have a look at the list first. What you share is kept in WW's own storage, in the Google account it was set up with. To stop, do the same and choose <b>Stop sharing</b>, or use Settings in WW.</p>
-  <p class="hint">Your iPhone decides when it refreshes, usually every half hour or so. The time at the bottom says how fresh it is.</p>
+  <h2>Good to know</h2>
+  <p class="hint">Birthdays, holidays, places and notes always stay on your phone. To-dos are left out too, going by how they start ("buy", "call", "买"), so have a look at the list first. What you share is kept in WW's own storage, in the Google account it was set up with.</p>
+  <p class="hint">To change your mind, <a href="scriptable:///run/WW">start WW in Scriptable</a> again and choose <b>Stop sharing</b>, or use Settings in WW.</p>
+  <p class="hint">Your iPhone decides when it refreshes, usually every half hour or so. The time at the bottom of the widget says how fresh it is.</p>
   <details><summary>If the button doesn't copy</summary><textarea id="code" rows="8" readonly spellcheck="false" aria-label="The widget code"></textarea></details>
 </main>
 </body>

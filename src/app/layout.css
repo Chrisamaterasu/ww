@@ -100,8 +100,8 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 
 /* The widget's set-up page */
 .guide { padding: var(--space-5) var(--gutter); display: grid; gap: var(--space-3); max-width: 34rem; margin: 0 auto; }
-.guide ol { display: grid; gap: var(--space-4); padding-left: var(--space-5); list-style: decimal; } .guide .main-button { margin: var(--space-2) 0; }
-.guide textarea { width: 100%; font-size: var(--text-xs); } .guide summary { min-height: var(--touch); display: flex; align-items: center; text-decoration: underline; cursor: pointer; }
+.guide ol { display: grid; gap: var(--space-4); padding-left: var(--space-5); list-style: decimal; } .guide .main-button { width: auto; }
+.guide h2 { padding-top: var(--space-3); } .pair-of { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) 0; } .guide a.small-button { display: inline-flex; align-items: center; text-decoration: none; } .guide textarea { width: 100%; font-size: var(--text-xs); } .guide summary { min-height: var(--touch); display: flex; align-items: center; text-decoration: underline; cursor: pointer; }
 
 /* Today: a small timetable. Three columns: the time, the other person, you. */
 .day-plan, .week { padding: var(--space-2) var(--space-2) var(--space-3); min-width: 0; }
