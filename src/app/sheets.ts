@@ -9,6 +9,7 @@ import { html, type Safe } from './html.ts';
 import { eveningOf, eveningChip, WEEKS, weekTitle } from './home.ts';
 import { plannerRow } from './planner.ts';
 import { recordRow } from './record.ts';
+import { fillChoices, fills, fillsOf, vibes } from './say.ts';
 import { pairFile } from './backdrop.ts';
 import { icon, inChinese, labels, sticker, theme } from './theme.ts';
 import { app, recall } from './state.ts';
@@ -28,39 +29,44 @@ export const isMine = (s: Snapshot, e: Entry) => !e.outside && (e.owner === s.me
 export function daySheet(s: Snapshot, date: string): Sheet {
   const you = other(s.me), list = onDay(s, date), mine = s.days[s.me][date];
   const f = date === s.today ? s.feelings[you] : null, power = date === s.today ? s.battery[you] : null;
-  const row = (who: PersonId, l?: DayLevel) => l && html`<div class="day-person" data-who="${who}"><b>${who === s.me ? 'You' : s.people[who].name}</b>${levelChip(l, true)}${eveningChip(eveningOf(s, who, date), true)}${who === you && power && battery(power)}</div>`;
+  const row = (who: PersonId, l?: DayLevel) => l && html`<div class="day-person" data-who="${who}"><b>${who === s.me ? 'You' : s.people[who].name}</b>${levelChip(l, true, s.people[who].levels)}${eveningChip(eveningOf(s, who, date), true)}${who === you && power && battery(power)}${fills(s.why?.[who]?.[date] ?? [])}</div>`;
   return {
     title: relativeDate(date, s.today),
     body: html`${(date === s.today || relativeDate(date, s.today) === 'Tomorrow') && html`<p class="sub">${longDate(date)}</p>`}
-      ${f && feelingText(f) && html`<p class="said"><span>${s.people[you].name}</span>${feelingText(f, s.words)}</p>`}
+      ${f && (f.vibe || feelingText(f)) && html`<p class="said"><span>${s.people[you].name}</span>${f.vibe || feelingText(f, s.words)}${f.vibe && feelingText(f) && html`<small>${feelingText(f, s.words)}</small>`}</p>`}
       ${charging(f).length > 0 && html`<p class="chip recharge">${icon('type-recharge')}<span>${charging(f).join(', ')}</span></p>`}
       <div class="day-people">${row(you, s.days[you][date])}${row(s.me, mine)}</div>
       ${list.length ? html`<ul class="entries">${list.map(e => entryRow(s, e, date))}</ul>` : html`<p class="nothing">${mine ? html`${icon('level-free')}Nothing on.` : 'This day is not saved on this phone. It will show once you are back online.'}</p>`}
       ${s.open.includes(date) && html`<p class="open-line">${icon('ui-moon')}Evening: open</p>`}
-      ${mine && html`<h3>How busy your day looks</h3><div class="choices">${choice('level', `${date}|`, 'Work it out for me', !mine.set)}${LEVELS.map(l => choice('level', `${date}|${l}`, settings.levelWords[l], !!mine.set && mine.level === l))}</div><p class="hint">Changes your own square in the week, on both phones.</p>
+      ${mine && html`<h3>How busy your day looks</h3><div class="choices">${choice('level', `${date}|`, 'Work it out for me', !mine.set)}${LEVELS.map(l => choice('level', `${date}|${l}`, s.people[s.me].levels?.[l] ?? settings.levelWords[l], !!mine.set && mine.level === l))}</div>
+        <h3>What fills it</h3><p class="hint">Tap them in order, up to ${settings.say.whyMost}. ${s.people[you].name} sees them on your day.</p>${fillChoices(s, 'day-why', s.why?.[s.me]?.[date] ?? [], date)}
         <button class="small-button quiet" data-do="busy-days">Do several days at once</button>`}`,
     foot: html`<button class="main-button" data-do="add" data-v="${date}">${icon('ui-plus')}Add to ${date === s.today ? 'today' : dayName(date)}</button>`,
   };
 }
 
-/** Several days in one go: a level to paint with, and what has been painted so far. "" is "work it out for me". */
-export const busy: { level: Level | ''; days: Record<string, Level | ''> } = { level: 'busy', days: {} };
+/** Several days in one go: what to paint with, and what has been painted so far. "" is "work it out for me", null leaves how busy it is alone. */
+interface Paint { level: Level | '' | null; why: string[] }
+export const busy: Paint & { days: Record<string, Paint> } = { level: 'busy', why: [], days: {} };
 export function busySheet(s: Snapshot): Sheet {
   const first = mondayOf(s.today), n = Object.keys(busy.days).length;
   return {
     title: 'How busy are your days?',
-    body: html`<p class="sub">Pick how a day looks, then tap every day it fits. You can use more than one before you save.</p>
-      <div class="choices">${LEVELS.map(l => choice('busy-level', l, html`${icon(`level-${l}`)}${settings.levelWords[l]}`, busy.level === l, 'with-icon'))}${choice('busy-level', '', 'Work it out for me', busy.level === '')}</div>
+    body: html`<p class="sub">Pick how a day looks and what fills it, then tap every day it fits. Change your picks for the next ones before you save.</p>
+      <div class="choices">${LEVELS.map(l => choice('busy-level', l, html`${icon(`level-${l}`)}${s.people[s.me].levels?.[l] ?? settings.levelWords[l]}`, busy.level === l, 'with-icon'))}${choice('busy-level', '', 'Work it out for me', busy.level === '')}</div>
+      <h3>What fills it</h3>
+      ${fillChoices(s, 'busy-why', busy.why)}
+      ${busy.why.length > 1 && html`<p class="made">${fills(busy.why)}</p>`}
       ${Array.from({ length: WEEKS }, (_, i) => {
         const monday = addDays(first, i * 7), dates = range(monday, 7);
         return html`<div class="paint-week"><h3>${weekTitle(i, monday)}</h3>
           <div class="days" aria-hidden="true">${dates.map(d => html`<span class="${d === s.today ? 'today' : ''}">${dayShort(d)}<b>${dayNumber(d)}</b></span>`)}</div>
           <div class="heat">${dates.map(d => {
-            const now = s.days[s.me][d], to = busy.days[d], auto = to === '', key = auto ? 'unknown' : to || levelKey(now), word = auto ? 'Auto' : to ? settings.levelWords[to] : now ? dayWord(now) : '?';
-            return html`<button type="button" data-do="busy-day" data-v="${d}" data-level="${key}" aria-pressed="${d in busy.days ? 'true' : 'false'}" aria-label="${longDate(d)}: ${auto ? 'worked out for you' : word}">${icon(auto || !(to || now) ? 'ui-refresh' : `level-${key}`)}<span>${word}</span></button>`;
+            const now = s.days[s.me][d], own = s.people[s.me].levels, paint = busy.days[d], to = paint?.level, auto = to === '', key = auto ? 'unknown' : to || levelKey(now), word = auto ? 'Auto' : to ? own?.[to] ?? settings.levelWords[to] : now ? dayWord(now, own) : '?', made = paint?.why.length ? paint.why : s.why?.[s.me]?.[d];
+            return html`<button type="button" data-do="busy-day" data-v="${d}" data-level="${key}" aria-pressed="${d in busy.days ? 'true' : 'false'}" aria-label="${longDate(d)}: ${auto ? 'worked out for you' : word}${made && `, ${made.join(', then ')}`}" ${made ? 'data-made=""' : ''}>${icon(auto || !(to || now) ? 'ui-refresh' : `level-${key}`)}<span>${word}</span></button>`;
           })}</div></div>`;
       })}
-      <p class="hint">Only changes your own squares, on both phones. Tap a day again to leave it as it was.</p>`,
+      <p class="hint">Only changes your own days, on both phones. A dot means a day says what fills it. Tap a day again to leave it as it was.</p>`,
     foot: html`<button class="main-button" data-do="busy-save" ${n ? '' : 'disabled'}>${n ? `Save ${n} ${n === 1 ? 'day' : 'days'}` : 'Tap the days it fits'}</button>`,
   };
 }
@@ -102,6 +108,7 @@ export function meSheet(s: Snapshot): Sheet {
     body: html`<p class="sub">All optional. ${s.people[other(s.me)].name} sees what you choose here. It clears at midnight and stays in Looking back.</p>
       <h3>How's today?</h3>
       <div class="faces">${fs.how.map(h => choice('how', h.id, html`${sticker(h.sticker)}<span>${h.label}</span>`, f.how === h.id, 'face'))}</div>
+      ${vibes(s)}
       <h3>What I need</h3>
       <div class="choices">${fs.needs.map(n => choice('need', n.id, s.words[n.id as Need] ?? n.label, !!f.needs?.includes(n.id as never)))}${choice('im-okay', '', "I'm okay", !!f.imOkay, 'okay')}</div>
       <h3>Recharging with</h3>
@@ -148,20 +155,6 @@ export function funSheet(s: Snapshot): Sheet {
 }
 
 /** The bits that make it theirs: own one-tap lines, and own names for what someone needs. */
-export function oursSheet(s: Snapshot): Sheet {
-  const lines = app.forms.lines ?? s.lines.join('\n');
-  return {
-    title: 'Make it yours',
-    body: html`<h3>Your one-tap lines</h3>
-      <label class="field"><span>One on each line, up to ${settings.fun.linesLimit}</span><textarea name="lines" rows="${settings.fun.linesLimit}" maxlength="${settings.fun.linesLimit * (settings.fun.phraseLimit + 1)}" autocomplete="off">${lines}</textarea></label>
-      <p class="hint">Only you see this list. ${s.people[other(s.me)].name} has their own.</p>
-      <h3>What the two of you call it</h3>
-      <p class="hint">A pet name for "a hug", say. You share these, so a change here shows on both phones.</p>
-      ${settings.feelings.needs.map(n => html`<label class="field across"><span>${n.label}</span><input name="word-${n.id}" maxlength="${settings.feelings.wordLimit}" value="${app.forms[`word-${n.id}`] ?? s.words[n.id as Need] ?? ''}" placeholder="${n.says}" enterkeyhint="done" autocomplete="off"></label>`)}`,
-    foot: html`<button class="main-button" data-do="ours-save">Save</button>`,
-  };
-}
-
 export function settingsSheet(s: Snapshot): Sheet {
   return {
     title: 'Settings',

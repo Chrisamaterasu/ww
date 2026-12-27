@@ -1,6 +1,6 @@
 // Turning entries and feelings into words. A theme may override the labels.
 import settings from '../settings.json' with { type: 'json' };
-import type { BatteryView, DayLevel, Entry, EntryType, Feeling, OwnWords } from './types.ts';
+import type { BatteryView, DayLevel, Entry, EntryType, Feeling, LevelNames, OwnWords } from './types.ts';
 import { addDays, dayNumber, isWeekend, sayTime, shortDate } from './dates.ts';
 
 export const labelsZh: Labels = settings.labelsZh;
@@ -64,11 +64,12 @@ export function batteryText(b: BatteryView): string {
   return b.guess ? `Probably ${word}` : word[0]!.toUpperCase() + word.slice(1);
 }
 
-export function dayWord(d: DayLevel): string {
-  return d.kind === 'normal' ? settings.levelWords[d.level] : settings.levelWords[d.kind];
+/** own: what this person calls each of them. */
+export function dayWord(d: DayLevel, own: LevelNames = {}): string {
+  return d.kind === 'normal' ? own[d.level] ?? settings.levelWords[d.level] : settings.levelWords[d.kind];
 }
 
 /** "Leave, busy" when there is still something on; plain "Leave" when there is not. */
-export function dayWords(d: DayLevel): string {
-  return d.kind === 'leave' ? `Leave, ${settings.levelWords[d.level].toLowerCase()}` : dayWord(d);
+export function dayWords(d: DayLevel, own: LevelNames = {}): string {
+  return d.kind === 'leave' ? `Leave, ${own[d.level] ?? settings.levelWords[d.level].toLowerCase()}` : dayWord(d, own);
 }

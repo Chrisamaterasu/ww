@@ -5,6 +5,7 @@ import { charging, feelingSticker, feelingText } from '../core/words.ts';
 import { battery, other } from './bits.ts';
 import { html, type Safe } from './html.ts';
 import { funContent } from './home.ts';
+import { fills } from './say.ts';
 import { icon, sticker } from './theme.ts';
 import { onPair } from './state.ts';
 
@@ -23,7 +24,8 @@ function part(s: Snapshot, who: PersonId, date: string, n: DayNote): Safe {
   const how = feelingSticker(n.feeling ?? null), says = feelingText(n.feeling ?? null, s.words), rest = charging(n.feeling);
   return html`<div class="tile" data-who="${who}"><span class="tile-name">${who === s.me ? 'You' : s.people[who].name}</span>
     ${n.fun && funContent(n.fun)}
-    ${says && html`<span class="felt">${how && sticker(how)}<span>${says}</span></span>`}
+    ${(says || n.feeling?.vibe) && html`<span class="felt">${how && sticker(how)}<span>${[n.feeling?.vibe, says].filter(Boolean).join('. ')}</span></span>`}
+    ${fills(n.why ?? [])}
     ${rest.length > 0 && html`<span class="chip">${icon('type-recharge')}${rest.join(', ')}</span>`}
     ${n.battery && battery({ word: n.battery, percent: 0, guess: false })}
     ${who === s.me && (back.sure === date ? html`<button class="small-button" data-do="forget" data-v="${date}">Remove for good?</button>` : html`<button class="small-button quiet" data-do="forget-ask" data-v="${date}">Remove</button>`)}</div>`;

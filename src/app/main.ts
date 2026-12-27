@@ -15,6 +15,7 @@ import { entryRow, find, onDay, routine } from './bits.ts';
 import * as sheets from './sheets.ts';
 import * as add from './add.ts';
 import { back, recordSheet, took } from './record.ts';
+import { faceOf, oursSheet, toggled, typedSay, weekSheet } from './say.ts';
 import { days, daysSheet, startDays, tapDay, toSave } from './days.ts';
 import { heard, named, planner, plannerSheet, startPlanner, untouched } from './planner.ts';
 import { prepare, still } from './image.ts';
@@ -65,7 +66,8 @@ function sheetFor(s: Snapshot): sheets.Sheet | null {
     case 'me': return sheets.meSheet(s);
     case 'fun': return sheets.funSheet(s);
     case 'record': return recordSheet(s);
-    case 'ours': return sheets.oursSheet(s);
+    case 'ours': return oursSheet(s);
+    case 'say-week': return weekSheet(s, p.date!);
     case 'add': return add.addSheet(s);
     case 'settings': return sheets.settingsSheet(s);
     case 'planner': return s.planner ? plannerSheet() : null;
@@ -180,6 +182,14 @@ const feeling = (change: (f: Feeling) => void) => {
   change(f);
   return act({ action: 'feeling', feeling: f });
 };
+/** Picking a line picks its face too, if there isn't one yet. typed: never takes it away again. */
+const vibe = (v: string, typed = false) => feeling(f => { if (f.vibe === v && !typed) delete f.vibe; else { f.vibe = v; const face = faceOf(v); if (face) f.how ??= face; } });
+const enough = () => `${settings.say.whyMost} is the most. Take one off first.`;
+function dayWhy(date: string, v: string): unknown {
+  const s = current()!, next = toggled(s.why?.[s.me]?.[date] ?? [], v); if (!next) { draw(); return toast(enough()); }
+  return act({ action: 'levels', levels: {}, why: { [date]: next } });
+}
+async function weekIs(monday: string, says: string): Promise<void> { const done = closer(); if ((await act({ action: 'week', monday, says: says || null }, says ? 'Saved' : 'Taken away')).ok) done(); }
 async function connect(link: Link): Promise<void> {
   pair(link); draw();
   const r = await send({ action: 'state' });
@@ -212,14 +222,27 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
     if ((await act({ action: 'opening', opening: { note, ...(d.upload ? { upload: d.upload } : d.keep && { keep: true }) } })).ok) { save('note-draft', null); done(); setTimeout(() => toast('Saved. It will be there when WW is opened.'), 60); }
   },
   'opening-clear': async () => { const done = closer(); if (confirm('Delete your note and its photo?') && (await act({ action: 'opening', opening: null })).ok) { save('note-draft', null); done(); setTimeout(() => toast('Deleted'), 60); } },
-  settings: () => openSheet('settings'), me: () => openSheet('me'),
-  day: v => openSheet('day', { date: v }),
+  settings: () => openSheet('settings'), me: () => { delete app.forms.own; delete app.forms['more-vibes']; openSheet('me'); },
+  day: v => { delete app.forms.own; openSheet('day', { date: v }); },
   entry: v => { const [id, date] = v.split('|'); openSheet('entry', { id: id!, date: date! }); },
   week: v => { const b = $('.weeks'); b.scrollBy({ left: +v * b.clientWidth, behavior: calm.matches ? 'instant' : 'smooth' }); },
   peek: v => { peek.ahead = Math.min(settings.today.daysAhead, Math.max(0, peek.ahead + +v)); draw(); },
   theme: async v => { await loadTheme(v); draw(); },
 
   how: v => feeling(f => { if (f.how === v) delete f.how; else f.how = v as How; }),
+  vibe: v => vibe(v),
+  'more-vibes': () => { app.forms['more-vibes'] = '1'; draw(); },
+  own: v => { app.forms.own = app.forms.own === v ? '' : v; app.forms['own-text'] = ''; draw(); document.querySelector<HTMLElement>('#own-words')?.focus(); },
+  // kind: "vibe", "why" for the days being painted, "why 2026-12-28" for one day, or "week 2026-12-28".
+  'own-save': kind => {
+    const text = app.forms['own-text']?.replace(/\s+/g, ' ').trim() ?? '', [what, date] = kind.split(' '); delete app.forms.own; if (!text) return draw();
+    if (what === 'vibe') return vibe(text, true);
+    if (what === 'week') return weekIs(date!, text);
+    return date ? dayWhy(date, text) : doing['busy-why']!(text, document.body);
+  },
+  'say-week': v => { delete app.forms.own; openSheet('say-week', { date: v }); },
+  'week-is': v => { const at = v.indexOf('|'); return weekIs(v.slice(0, at), v.slice(at + 1)); },
+  'day-why': v => { const at = v.indexOf('|'); return dayWhy(v.slice(0, at), v.slice(at + 1)); },
   need: v => feeling(f => { const n = v as Need; f.needs = f.needs?.includes(n) ? f.needs.filter(x => x !== n) : [...(f.needs ?? []), n]; }),
   'im-okay': () => feeling(f => { f.imOkay = !f.imOkay; }),
   recharge: v => recharge(v, true),
@@ -245,12 +268,18 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   wears: v => act({ action: 'prefs', prefs: { wears: v as never } }),
   brief: v => act({ action: 'prefs', prefs: { briefAppointments: !!v } }),
   level: v => { const [date, l] = v.split('|'); return act({ action: 'level', date: date!, level: (l || null) as Level | null }); },
-  'busy-days': () => { sheets.busy.days = {}; openSheet('busy'); },
-  'busy-level': v => { sheets.busy.level = v as Level | ''; draw(); },
-  'busy-day': v => { const b = sheets.busy; if (b.days[v] === b.level) delete b.days[v]; else b.days[v] = b.level; draw(); },
+  'busy-days': () => { delete app.forms.own; Object.assign(sheets.busy, { days: {}, why: [] }); sheets.busy.level ??= 'busy'; openSheet('busy'); },
+  'busy-level': v => { const b = sheets.busy; b.level = b.level === v ? null : v as Level | ''; draw(); },
+  'busy-why': v => { const next = toggled(sheets.busy.why, v); if (next) sheets.busy.why = next; else toast(enough()); draw(); },
+  'busy-day': v => {
+    const { level, why, days: painted } = sheets.busy, was = painted[v];
+    if (level === null && !why.length) { if (was) delete painted[v]; else toast('Pick how it looks or what fills it first.'); return draw(); }
+    if (was && was.level === level && was.why.join('|') === why.join('|')) delete painted[v]; else painted[v] = { level, why };
+    draw();
+  },
   'busy-save': async () => {
     const done = closer(), painted = sheets.busy.days;
-    if ((await act({ action: 'levels', levels: Object.fromEntries(Object.entries(painted).map(([d, l]) => [d, l || null])) }, 'Saved')).ok) { if (sheets.busy.days === painted) sheets.busy.days = {}; done(); }
+    if ((await act({ action: 'levels', levels: Object.fromEntries(Object.entries(painted).flatMap(([d, x]) => (x.level === null ? [] : [[d, x.level || null]]))), why: Object.fromEntries(Object.entries(painted).flatMap(([d, x]) => (x.why.length ? [[d, x.why]] : []))) }, 'Saved')).ok) { if (sheets.busy.days === painted) sheets.busy.days = {}; done(); }
   },
   days: v => { startDays(v); openSheet('days'); },
   'tap-day': v => { if (!days.said) tapDay(current()!, v); draw(); },
@@ -326,11 +355,13 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   forget: async v => { const r = await act({ action: 'forget', date: v }, 'Removed'); took(r); draw(); },
   'pick-ours': v => { const d = sheets.funDraft; d.again = d.again === v ? undefined : v; d.upload = d.sticker = undefined; draw(); },
   'pick-line': v => { app.forms.phrase = app.forms.phrase === v ? '' : v; draw(); },
-  ours: () => { for (const k of Object.keys(app.forms)) if (k === 'lines' || k.startsWith('word-')) delete app.forms[k]; openSheet('ours'); },
+  ours: () => { for (const k of Object.keys(app.forms)) if (/^(lines|part)$|^(word|say|level)-/.test(k)) delete app.forms[k]; openSheet('ours'); },
+  'ours-part': v => { app.forms.part = v; draw(); },
   'ours-save': async () => {
     const s = current()!, typed = app.forms, done = closer(), words = Object.fromEntries(settings.feelings.needs.map(n => [n.id, (typed[`word-${n.id}`] ?? s.words[n.id as Need] ?? '').trim()]));
     if (typed.lines !== undefined && !(await act({ action: 'lines', lines: typed.lines.split('\n') })).ok) return;
     if (Object.keys(typed).some(k => k.startsWith('word-')) && !(await act({ action: 'words', words })).ok) return;
+    const say = typedSay(s); if (say && !(await act({ action: 'say', say })).ok) return;
     done(); setTimeout(() => toast('Saved'), 60);
   },
   'fun-save': async () => {
@@ -439,7 +470,7 @@ addEventListener('input', e => {
 });
 document.addEventListener('keydown', e => {
   const i = e.target as HTMLElement;
-  if (e.key === 'Enter' && i.tagName === 'INPUT') { e.preventDefault(); if ((i as HTMLInputElement).name === 'recharge') doing['recharge-save']!('', i); else i.blur(); }
+  if (e.key === 'Enter' && i.tagName === 'INPUT') { e.preventDefault(); const { name } = i as HTMLInputElement; if (name === 'recharge') doing['recharge-save']!('', i); else if (name === 'own-text') void doing['own-save']!(app.forms.own ?? '', i); else i.blur(); }
 });
 async function picked(i: HTMLInputElement): Promise<void> {
   const files = [...(i.files ?? [])]; if (!files[0]) return;

@@ -50,7 +50,11 @@ export type How = 'great' | 'good' | 'okay' | 'tough';
 export type Need = 'space' | 'quiet' | 'company' | 'chat' | 'hug' | 'sleep' | 'food' | 'air';
 /** The couple's own names for what someone needs. Kept in the back end, never in this code. */
 export type OwnWords = Partial<Record<Need, string>>;
-export interface Feeling { how?: How; needs?: Need[]; imOkay?: boolean; recharge?: string[] }
+/** vibe: a playful line for it, from the list or in their own words. */
+export interface Feeling { how?: How; vibe?: string; needs?: Need[]; imOkay?: boolean; recharge?: string[] }
+/** One person's own lists to pick from: moods, what fills a day, and whole weeks. Only ever sent to that person. */
+export interface Say { vibes: string[]; why: string[]; weeks: string[] }
+export type LevelNames = Partial<Record<Level, string>>;
 
 export type BatteryWord = 'charged' | 'good' | 'average' | 'tired' | 'very-tired';
 export type BatteryMode = 'auto' | 'manual' | 'hidden';
@@ -60,7 +64,7 @@ export interface FunView { sticker?: string; phrase?: string; picture?: string }
 /** "again" puts a kept picture back up. */
 export interface FunDraft { sticker?: string; phrase?: string; upload?: string; again?: string }
 /** What one of them showed on a day that is over. Never whether they were keen, and never a guess. */
-export interface DayNote { feeling?: Feeling; battery?: BatteryWord; fun?: FunView }
+export interface DayNote { feeling?: Feeling; battery?: BatteryWord; fun?: FunView; why?: string[] }
 export interface PastDay { date: string; a?: DayNote; b?: DayNote }
 export interface PictureInfo { id: string; owner: PersonId; date: string; keep: boolean }
 /** The pictures behind the countdown. Shared: either person can add, switch off or change when one shows. */
@@ -80,8 +84,9 @@ export type Wears = 'mixed' | 'green';
 export interface Prefs { battery: BatteryMode; briefAppointments: boolean; reads: Reads; couple: Couple; hair: Hair; wears: Wears }
 
 /** A kind of day that keeps changing, which one person adds by tapping the days. Its name comes from the back end. */
-export interface Quick { type: EntryType; title: string }
-export interface PersonInfo { name: string; workKinds?: EntryType[]; order?: EntryType[]; quick?: Quick }
+/** ahead: the days of it that are too far off for the list of entries. */
+export interface Quick { type: EntryType; title: string; ahead?: string[] }
+export interface PersonInfo { name: string; workKinds?: EntryType[]; order?: EntryType[]; quick?: Quick; levels?: LevelNames }
 
 /** A plan read from someone's own calendar by their own phone. No title unless they chose to share titles. */
 export interface OwnPlan { id: string; type: EntryType; title?: string; allDay: boolean; startDate: string; endDate: string; start?: string; end?: string }
@@ -110,6 +115,12 @@ export interface Snapshot {
   /** This person's own one-tap lines. The other person's are never sent. */
   lines: string[];
   words: OwnWords;
+  /** Missing from a copy that an older version saved, like the two below. */
+  say?: Say;
+  /** What fills someone's day, in the order they tapped it. */
+  why?: Record<PersonId, Record<string, string[]>>;
+  /** Someone's week in a few words, by its Monday. */
+  weeks?: Record<PersonId, Record<string, string>>;
   planner: boolean;
   /** Whether the shared calendar and storage are in this person's own account. */
   host: boolean;
@@ -148,7 +159,9 @@ export type Request =
   | { action: 'hide'; entryId: string; hidden: boolean }
   | { action: 'level'; date: string; level: Level | null }
   /** Several days in one go. null: worked out from the plans again. */
-  | { action: 'levels'; levels: Record<string, Level | null> }
+  | { action: 'levels'; levels: Record<string, Level | null>; why?: Record<string, string[]> }
+  | { action: 'week'; monday: string; says: string | null }
+  | { action: 'say'; say: Partial<Say> & { levels?: LevelNames } }
   /** Whole days of this person's own quick kind, put in and taken out. */
   | { action: 'days'; add: string[]; remove: string[] }
   | { action: 'feeling'; feeling: Feeling | null }

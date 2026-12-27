@@ -1,6 +1,6 @@
 // Small pieces shared by several screens.
 import settings from '../settings.json' with { type: 'json' };
-import type { BatteryView, BatteryWord, DayLevel, Entry, Owner, PersonId, Snapshot } from '../core/types.ts';
+import type { BatteryView, BatteryWord, DayLevel, Entry, LevelNames, Owner, PersonId, Snapshot } from '../core/types.ts';
 import { batteryText, dayWord, dayWords, labelsFor, nthDay, timeText } from '../core/words.ts';
 import { daysBetween, isWeekend } from '../core/dates.ts';
 import { covers, isFor, pointsFor } from '../core/week.ts';
@@ -12,8 +12,8 @@ export const nameOf = (s: Snapshot, o: Owner) => (o === 'both' ? 'Both' : o === 
 
 /** Missing when an old saved copy does not reach this far. */
 export const levelKey = (d?: DayLevel) => (!d ? 'unknown' : d.kind === 'normal' ? d.level : d.kind);
-export const levelChip = (d?: DayLevel, long = false): Safe | false => !!d &&
-  html`<span class="chip level" data-level="${levelKey(d)}">${icon(`level-${levelKey(d)}`)}${long ? dayWords(d) : dayWord(d)}</span>`;
+export const levelChip = (d?: DayLevel, long = false, own?: LevelNames): Safe | false => !!d &&
+  html`<span class="chip level" data-level="${levelKey(d)}">${icon(`level-${levelKey(d)}`)}${long ? dayWords(d, own) : dayWord(d, own)}</span>`;
 
 /** Emptiest first, one segment each. */
 export const CHARGE = Object.keys(settings.battery.words) as BatteryWord[];

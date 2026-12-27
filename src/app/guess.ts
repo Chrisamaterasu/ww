@@ -17,7 +17,9 @@ export function guess(s: Snapshot, r: Request): Snapshot | null {
       if (r.level) Object.assign(d, { level: r.level, set: true }); else delete d.set;
       return t;
     }
-    case 'levels': for (const [date, level] of Object.entries(r.levels)) { const d = t.days[me][date]; if (!d) continue; if (level) Object.assign(d, { level, set: true }); else delete d.set; } return t;
+    case 'levels': for (const [date, level] of Object.entries(r.levels)) { const d = t.days[me][date]; if (!d) continue; if (level) Object.assign(d, { level, set: true }); else delete d.set; }
+      if (r.why) t.why = { ...(t.why ?? { a: {}, b: {} }), [me]: { ...t.why?.[me], ...r.why } }; return t;
+    case 'week': { const mine = { ...t.weeks?.[me] }; if (r.says) mine[r.monday] = r.says; else delete mine[r.monday]; t.weeks = { ...(t.weeks ?? { a: {}, b: {} }), [me]: mine }; return t; }
     case 'hide': for (const e of [...t.entries, ...t.later]) if (e.id.split('@')[0] === r.entryId.split('@')[0]) { if (r.hidden) e.hidden = true; else delete e.hidden; } return t;
     case 'calendar-stop': t.sharing = false; for (const k of ['entries', 'later'] as const) t[k] = t[k].filter(e => !(e.outside && e.owner === me)); return t;
     case 'keep': for (const p of t.pictures) if (p.id === r.pictureId) p.keep = r.keep; return t;
@@ -32,6 +34,9 @@ export function slot(r: Request): string | null {
   switch (r.action) {
     case 'feeling': case 'battery': case 'keen': return r.action;
     case 'level': return `level ${r.date}`;
+    case 'week': return `week ${r.monday}`;
+    // One day's fillers, tapped one after another.
+    case 'levels': { const d = Object.keys(r.why ?? {}); return !Object.keys(r.levels).length && d.length === 1 ? `why ${d[0]}` : null; }
     case 'hide': return `hide ${r.entryId}`;
     case 'keep': return `keep ${r.pictureId}`;
     case 'scene-when': return `when ${r.pictureId}`;

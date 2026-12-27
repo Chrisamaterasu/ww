@@ -14,16 +14,17 @@ export function startDays(date?: string): void { days.want = date ? { [date]: tr
 
 const all = (s: Snapshot) => [...s.entries, ...s.later];
 const on = (s: Snapshot, date: string) => { const q = s.people[s.me].quick; return q ? all(s).filter(e => isQuick(e, q, s.me, date)) : []; };
+const has = (s: Snapshot, date: string) => on(s, date).length > 0 || !!s.people[s.me].quick?.ahead?.includes(date);
 /** What saving would change. */
 export function toSave(s: Snapshot): { add: string[]; remove: string[] } {
-  const changed = Object.keys(days.want).filter(d => days.want[d] !== on(s, d).length > 0).sort();
+  const changed = Object.keys(days.want).filter(d => days.want[d] !== has(s, d)).sort();
   return { add: changed.filter(d => days.want[d]), remove: changed.filter(d => !days.want[d]) };
 }
-export function tapDay(s: Snapshot, date: string): void { days.want[date] = !(days.want[date] ?? on(s, date).length > 0); }
+export function tapDay(s: Snapshot, date: string): void { days.want[date] = !(days.want[date] ?? has(s, date)); }
 
 export const daysRow = (s: Snapshot, date = ''): Safe | false => {
-  const q = s.people[s.me].quick;
-  return !!q && html`<button class="link-row" data-do="days" data-v="${date}">${icon(`type-${q.type}`)}<span>${q.title} days<small>Tap the days and add them together</small></span>${icon('ui-right')}</button>`;
+  const q = s.people[s.me].quick, n = q ? all(s).filter(e => e.endDate >= s.today && isQuick(e, q, s.me, e.startDate)).length + (q.ahead?.length ?? 0) : 0;
+  return !!q && html`<button class="link-row" data-do="days" data-v="${date}">${icon(`type-${q.type}`)}<span>${q.title} days<small>${n ? `${n} coming up` : 'Tap the days and add them together'}</small></span>${icon('ui-right')}</button>`;
 };
 
 export function daysSheet(s: Snapshot): Sheet | null {
@@ -37,7 +38,7 @@ export function daysSheet(s: Snapshot): Sheet | null {
         return html`<div class="paint-week"><h3>${weekTitle(i, monday)}</h3>
           <div class="days" aria-hidden="true">${dates.map(d => html`<span class="${d === s.today ? 'today' : ''}">${dayShort(d)}<b>${dayNumber(d)}</b></span>`)}</div>
           <div class="heat tap">${dates.map(d => {
-            const there = on(s, d), yes = days.want[d] ?? there.length > 0, fixed = there.length > 0 && !there.some(e => e.owner === s.me && e.startDate === e.endDate);
+            const there = on(s, d), yes = days.want[d] ?? has(s, d), fixed = there.length > 0 && !there.some(e => e.owner === s.me && e.startDate === e.endDate);
             const work = all(s).find(e => kinds.includes(e.type) && !there.includes(e) && isFor(e, s.me) && covers(e, d)), under = work && settings.labels[work.type].short;
             return html`<button type="button" data-do="tap-day" data-v="${d}" aria-pressed="${yes ? 'true' : 'false'}" ${fixed ? 'disabled' : ''} aria-label="${longDate(d)}${work ? `, ${under}` : ''}">${icon(yes ? 'ui-check' : work ? `type-${work.type}` : 'ui-plus')}${yes ? html`<span>${q.title}</span>` : work && html`<span>${under}</span>`}</button>`;
           })}</div></div>`;

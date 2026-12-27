@@ -90,11 +90,23 @@
       { "id": "air", "label": "Fresh air", "says": "fresh air" }
     ],
     "recharge": ["Gaming night", "Puzzle night", "Movie", "Gardening", "Bike ride", "Gym", "Cleaning", "Early night", "Getting things done"],
-    "rechargeLimit": 40, "rechargeMost": 6, "wordLimit": 24
+    "rechargeLimit": 40, "rechargeMost": 6, "wordLimit": 24, "vibeLimit": 40,
+    "vibes": {
+      "great": ["On a roll", "Main character energy", "Sunny side up", "Little happy dance", "Ready for an adventure", "Quietly proud", "Glowing a bit", "Zoomies"],
+      "good": ["Floating along nicely", "Powered by snacks", "Cosy mode", "Got the good playlist on", "Calm seas", "Warm and fuzzy", "Pottering about", "Winning in small ways"],
+      "okay": ["Buffering", "Running on autopilot", "One nap away from great", "Bit of everything", "Head in the clouds", "Plodding along", "Half awake, fully trying", "Needs a snack"],
+      "tough": ["Low power mode", "Running on fumes", "Handle with care", "Brain full, try tomorrow", "Under a blanket", "Cloudy, chance of hugs", "Need a soft landing", "Wrung out"]
+    }
+  },
+  "say": {
+    "why": ["Early start", "Lots of meetings", "Lots of driving", "Errands", "House things", "Paperwork", "Work at home", "Late finish"],
+    "weeks": ["Smooth sailing", "One thing at a time", "Juggling everything", "Full steam ahead", "Quiet and cosy", "Big week, big snacks", "Nearly there", "Counting down to the weekend"],
+    "counts": ["ward", "work", "weekend-work", "oncall", "clinic", "driving", "kids", "appointment"],
+    "whyLimit": 40, "whyMost": 4, "weekLimit": 40, "levelLimit": 10, "listLimit": 16
   },
   "fun": { "sections": [["", "Common"], ["good", "Good"], ["busy", "Busy"], ["hard", "Hard"], ["quiet", "Quiet"], ["did", "What I did"]],
     "lines": ["Made it!", "Long one today", "A good one", "Tell you later", "Proud of today", "Could be worse", "Best part was dinner"], "linesLimit": 8, "phraseLimit": 60, "gifMaxMB": 3, "photoMaxPixels": 1280, "keepDays": 7 },
-  "record": { "months": 24 },
+  "record": { "months": 24, "most": 330000 },
   "couple": { "standing": "Standing", "round": "Round ones", "letters": "Dressed-up W's" },
   "hair": { "tied": "Tied back", "short": "Short" },
   "wears": { "mixed": "Mixed", "green": "Greens" },

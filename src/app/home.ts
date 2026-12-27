@@ -9,6 +9,7 @@ import { plannerButton, plannerRow } from './planner.ts';
 import { recordRow } from './record.ts';
 import { daysRow } from './days.ts';
 import { kindWords } from './kind.ts';
+import { fills, fillsOf, weekSays } from './say.ts';
 import { html, type Safe } from './html.ts';
 import { timetablePanel } from './timetable.ts';
 import { icon, inChinese, labels, sticker, theme } from './theme.ts';
@@ -41,15 +42,15 @@ function countdown(s: Snapshot): Safe {
 function card(s: Snapshot, who: PersonId): Safe {
   const mine = who === s.me, f = s.feelings[who], text = feelingText(f, s.words), face = feelingSticker(f);
   const today = s.days[who][s.today], thing = mainThing(s, s.today, who), power = s.battery[who];
-  const words = thing && labelsFor(thing, labels(), s.today);
+  const words = thing && labelsFor(thing, labels(), s.today), made = fills(fillsOf(s, who, s.today)), says = f?.vibe || text;
   return html`<button class="person" data-who="${who}" data-do="${mine ? 'me' : 'day'}" data-v="${mine ? '' : s.today}">
     <span class="person-top"><span class="person-name">${mine ? 'You' : s.people[who].name}</span>${mine && html`<span class="pencil">${icon('ui-pencil')}<span class="sr">Change how you are going</span></span>`}</span>
-    <span class="mood ${text ? 'felt' : ''}">${text
-      ? html`${face ? sticker(face) : html`<span class="big-icon">${icon('ui-wave')}</span>`}<span class="feeling">${text}</span>`
+    <span class="mood ${says ? 'felt' : ''}">${says
+      ? html`${face ? sticker(face) : html`<span class="big-icon">${icon('ui-wave')}</span>`}<span class="feeling">${says}</span>${f?.vibe && text && html`<small>${text}</small>`}${made}`
       : html`<span class="big-icon" data-level="${levelKey(today)}">${thing ? typeIcon(thing, s.today) : icon(today ? 'level-free' : 'ui-refresh')}</span>
-        <span class="doing"><b>${words ? words.title : today ? 'A free day' : 'Not saved yet'}</b><small>${words ? [words.under, timeText(thing!, s.today, inChinese())].filter(Boolean).join(inChinese() ? '，' : ', ') : today ? 'Nothing on' : 'Needs a connection'}</small></span>`}</span>
+        <span class="doing"><b>${words ? words.title : today ? 'A free day' : 'Not saved yet'}</b>${made || html`<small>${words ? [words.under, timeText(thing!, s.today, inChinese())].filter(Boolean).join(inChinese() ? '，' : ', ') : today ? 'Nothing on' : 'Needs a connection'}</small>`}</span>`}</span>
     ${charging(f).length > 0 && html`<span class="chip recharge">${icon('type-recharge')}<span>${charging(f).join(', ')}</span></span>`}
-    <span class="person-foot">${levelChip(today)}${eveningChip(eveningOf(s, who, s.today))}${power && battery(power)}</span>
+    <span class="person-foot">${levelChip(today, false, s.people[who].levels)}${eveningChip(eveningOf(s, who, s.today))}${power && battery(power)}</span>
   </button>`;
 }
 
@@ -62,10 +63,10 @@ function week(s: Snapshot): Safe {
       const monday = addDays(first, i * 7), dates = range(monday, 7);
       return html`<div class="one-week" data-title="${weekTitle(i, monday)}">
         <div class="days" aria-hidden="true">${dates.map(d => html`<span class="${d === s.today ? 'today' : ''}">${dayShort(d)}<b>${dayNumber(d)}</b></span>`)}</div>
-        ${order.map(who => html`<h3 class="row-name" data-who="${who}">${who === s.me ? 'You' : s.people[who].name}</h3>
+        ${order.map(who => html`<div class="row-top"><h3 class="row-name" data-who="${who}">${who === s.me ? 'You' : s.people[who].name}</h3>${weekSays(s, who, monday)}</div>
           <div class="heat">${dates.map(d => {
-            const l = s.days[who][d], lit = s.keen.match && d === s.today, eve = eveningOf(s, who, d);
-            return html`<button data-do="day" data-v="${d}" data-level="${levelKey(l)}" class="${lit ? 'lit' : ''}" aria-label="${who === s.me ? 'You' : s.people[who].name}, ${longDate(d)}: ${l ? dayWords(l) : 'not saved on this phone'}${eve && `, ${eveningName(eve)}`}">${l ? html`${icon(`level-${levelKey(l)}`)}<span>${dayWord(l)}</span>${eve && eveningIcon(eve)}` : html`<span>?</span>`}</button>`;
+            const l = s.days[who][d], own = s.people[who].levels, made = s.why?.[who]?.[d], lit = s.keen.match && d === s.today, eve = eveningOf(s, who, d);
+            return html`<button data-do="day" data-v="${d}" data-level="${levelKey(l)}" class="${lit ? 'lit' : ''}" aria-label="${who === s.me ? 'You' : s.people[who].name}, ${longDate(d)}: ${l ? dayWords(l, own) : 'not saved on this phone'}${made && `, ${made.join(', then ')}`}${eve && `, ${eveningName(eve)}`}" ${made ? 'data-made=""' : ''}>${l ? html`${icon(`level-${levelKey(l)}`)}<span>${dayWord(l, own)}</span>${eve && eveningIcon(eve)}` : html`<span>?</span>`}</button>`;
           })}</div>`)}</div>`;
     })}</div>
     <p class="eve-key"><span class="evening"><span class="eve">${icon('ui-moon')}</span>Evening free</span><span class="evening"><span class="eve taken">${icon('type-social')}</span>Evening plans</span></p>
