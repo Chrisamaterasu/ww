@@ -17,7 +17,7 @@ export function shade(d: Uint8ClampedArray, w: number, h: number, lines: Box[], 
   });
   // Nearly black or nearly white, with a little of the picture's own colour, so a dark roof stays brown and a dark sky stays blue.
   const all = cells.flat(), over = all.length ? blend(ink === 'light' ? DEEP : PALE, mean(all), gold ? 0.1 : 0.22) : DEEP, laid = over.map(v => v * dim) as RGB;
-  let map = cells.map(c => (c.length ? need(c, laid, ok, 0.03, gold ? 0.88 : 0.8) : 0));
+  let map = cells.map(c => (c.length ? need(c, laid, ok, 0.03, gold ? 0.92 : 0.8) : 0));
   const near = (m: number[], reach: number, pick: (v: number[]) => number) => m.map((_, i) => {
     const x = i % nx, y = Math.floor(i / nx), v: number[] = [];
     for (let b = -reach; b <= reach; b++) for (let a = -reach; a <= reach; a++) v.push(m[Math.min(ny - 1, Math.max(0, y + b)) * nx + Math.min(nx - 1, Math.max(0, x + a))]!);
