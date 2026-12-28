@@ -23,6 +23,7 @@ import { prepare, still } from './image.ts';
 import { keepOnly, picture } from './pictures.ts';
 import { dress, hop, onNow } from './backdrop.ts';
 import * as pool from './pool.ts';
+import { justUpdated, look as lookForNew, lookNowAndThen, restart, updates, watch } from './updates.ts';
 import { demo } from './no-demo.ts';
 
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!;
@@ -108,13 +109,33 @@ let ticked = 0;
 function ago(): void {
   const e = document.querySelector('#ago'), b = e?.closest('button'); if (!e || !b || !app.last) return;
   const when = `Updated ${agoText(app.last.at, Date.now())}`;
-  e.textContent = pending() ? 'Saving...' : app.offline ? `Offline. ${when}` : when;
-  b.dataset.now = pending() ? 'busy' : app.offline ? 'offline' : ticked ? 'done' : '';
+  e.textContent = pending() ? 'Saving...' : app.offline ? `Offline. ${when}` : updates.ready ? 'A new version of WW is ready. Tap to update.' : updates.getting ? 'Getting the new version...' : when;
+  b.dataset.now = pending() ? 'busy' : app.offline ? 'offline' : updates.ready ? 'new' : updates.getting ? 'busy' : ticked ? 'done' : '';
 }
 async function again(): Promise<void> {
-  await refresh(); if (!app.last) return;
+  if (updates.ready) return startAgain();
+  const newer = lookForNew(); await refresh(); if (!app.last) return;
+  if (!app.offline && await newer && !place().sheet) return startAgain();
   if (app.offline) { toast(`You're offline. Updated ${agoText(app.last.at, Date.now())}.`); return; }
   clearTimeout(ticked); ticked = window.setTimeout(() => { ticked = 0; ago(); }, 1500); ago();
+}
+
+// ---- new versions of WW itself
+
+/** Has anything been tapped since the app was opened, or come back to? Until then it may start itself again without getting in the way. */
+let touched = false;
+for (const what of ['pointerdown', 'keydown']) addEventListener(what, () => { touched = true; }, true);
+const idle = () => !touched && !place().sheet && !pending();
+function startAgain(): void { if (!place().sheet) { restart(); return; } closeSheet(); setTimeout(restart, 80); }
+function news(): void {
+  if (updates.ready && idle() && restart(true)) return;
+  draw();
+  if (updates.ready && !place().sheet && app.last) toast('There is a new version of WW.', undefined, html`<button data-do="update">Update</button>`);
+}
+async function latest(): Promise<void> {
+  if (updates.ready) return startAgain();
+  toast('Looking...'); const got = await lookForNew();
+  if (got) startAgain(); else toast(got === null ? "Couldn't check just now. Try again when you're online." : 'You have the latest version.');
 }
 
 function weekName(): void {
@@ -222,7 +243,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   unpair: () => { if (confirm('Unpair this phone? You will need your pairing code to come back.')) { closeSheet(); pair(null); setTimeout(draw, 50); } },
   // Used only by the made-up-data demo, which offers its codes as buttons.
   'pair-with': v => { const l = readPairingCode(v); if (l) return connect(l); },
-  refresh: again, close: closeSheet, go: v => goTo(v as 'home' | 'plans'),
+  refresh: again, update: latest, close: closeSheet, go: v => goTo(v as 'home' | 'plans'),
   welcomed: () => { save('welcomed', true); closeSheet(); },
   intro: () => openSheet('welcome'),
   'intro-step': v => openSheet('welcome', { step: v }),
@@ -537,7 +558,7 @@ function chosen(i: HTMLInputElement): boolean {
 }
 let settle = 0;
 addEventListener('scroll', e => { if ((e.target as Element).classList?.contains('weeks')) { clearTimeout(settle); settle = window.setTimeout(weekName, 60); } }, true);
-document.addEventListener('visibilitychange', () => { if (document.hidden) peek.ahead = 0; else { if (current() && !place().sheet) draw(); void refresh().then(greet).then(glance); } });
+document.addEventListener('visibilitychange', () => { touched = false; if (document.hidden) peek.ahead = 0; else if (updates.ready && idle() && restart(true)) return; else { lookNowAndThen(); if (current() && !place().sheet) draw(); void refresh().then(greet).then(glance); } });
 addEventListener('online', () => void refresh());
 addEventListener('offline', () => { app.offline = true; draw(); });
 setInterval(() => {
@@ -545,13 +566,14 @@ setInterval(() => {
   const s = current(); // the "now" line moves on by itself, but never while someone is in the middle of something
   if (s && !document.hidden && !place().sheet) { if (timetableMark(s) !== mark || onNow(s).id !== scene) draw(); else dress(s); }
 }, 20_000);
-setInterval(() => { if (!document.hidden) void refresh(); }, 5 * 60_000);
+setInterval(() => { if (!document.hidden) { void refresh(); lookNowAndThen(); } }, 5 * 60_000);
 
 onPair.push(() => { save('note-draft', null); lastRead = 0; });
 app.repaint = draw;
 let before: string | undefined; // however "how it works" is closed, it has been seen
 startAtHome(); onMove(() => { const now = place().sheet; if (before === 'welcome' && now !== before) save('welcomed', true); before = now; draw(); });
+watch(news);
 await loadTheme();
 draw();
-void refresh().then(greet).then(glance);
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (justUpdated()) toast('WW is now the newest version.');
+void refresh().then(greet).then(glance).then(lookNowAndThen);

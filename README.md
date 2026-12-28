@@ -14,7 +14,7 @@ You need the web address and your own pairing code. A code opens the app as you,
 **iPhone widget:** open the address with `widget/` on the end and follow the steps there. It uses the free Scriptable app and is a once-only job; later changes arrive by themselves. The iPhone decides when it refreshes, usually about every half hour.
 
 ## Updating
-- **The app and widget:** change the files here, then run `npm test` and `npm run build`. The finished site is everything in `dist/`, which goes on the `gh-pages` branch. Phones pick it up the next time the app is opened, or the time after that. Nobody has to pair again.
+- **The app and widget:** change the files here, then run `npm test` and `npm run build`. The finished site is everything in `dist/`, which goes on the `gh-pages` branch. Phones pick it up by themselves when the app is opened or come back to, and the round arrow or Settings fetches it at once. Nobody has to pair again.
 - **The back end:** paste the new file over the old one in Apps Script and save. Then **Deploy**, **Manage deployments**, the pencil, **Version: New version**, **Deploy**. Always edit the existing deployment: a *new* deployment has a new address, and both phones would need new codes.
 - **Scoring, wording and choices** are all in `src/settings.json`. The back end uses the same file, so update both.
 

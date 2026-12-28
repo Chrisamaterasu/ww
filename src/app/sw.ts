@@ -4,10 +4,17 @@ declare const FILES: string[];
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const NAME = `ww-${VERSION}`;
 
-sw.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES)).then(() => sw.skipWaiting())));
+/** In every copy whose pages can update themselves (updates.ts). */
+const KNOWS = 'updates';
+
+// "no-cache" asks the server about each file. Without it a phone may reuse what it fetched up to ten minutes ago, and keep an old file inside the new copy.
+sw.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(async c => { await c.put(KNOWS, new Response('1')); await c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' }))); await sw.skipWaiting(); })));
 sw.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith('ww-') && k !== NAME) await caches.delete(k);
+  let old = false;
+  for (const k of await caches.keys()) if (k.startsWith('ww-') && k !== NAME) { old ||= !await (await caches.open(k)).match(KNOWS); await caches.delete(k); }
   await sw.clients.claim();
+  // A page from before 28 Dec 2026 can't start itself again, so it is done from here, once. Not waited for: the page can't load until this is over.
+  if (old) for (const w of await sw.clients.matchAll({ type: 'window' })) w.navigate(w.url).catch(() => {});
 })()));
 sw.addEventListener('fetch', e => {
   const u = new URL(e.request.url);

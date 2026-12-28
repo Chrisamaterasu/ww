@@ -17,6 +17,7 @@ import { moment, ownNow, TRIPS } from '../core/scene.ts';
 import { icon, inChinese, labels, lookName, mixing, sticker, theme } from './theme.ts';
 import { app, recall } from './state.ts';
 import { demo } from './no-demo.ts';
+import { thisVersion, updates } from './updates.ts';
 
 export interface Sheet { title: string; body: Safe; foot?: Safe }
 export const languages = (s: Snapshot) => html`<h3>Show me plans in</h3>
@@ -190,10 +191,13 @@ function ownCalendar(s: Snapshot): Safe | false {
   return s.host && !from(other(s.me)) && html`<h3>${you}'s calendar</h3><p class="hint">Plans from ${you}'s iPhone can show here by themselves. It's switched on from ${you}'s phone: open WW there, then Settings, then "Bring in my iPhone's calendar".</p>`;
 }
 
+/** At the top once there is one, otherwise with the rest about this phone. */
+const latest = (top: boolean): Safe | false => updates.ready === top && html`<button class="link-row" data-do="update">${icon('ui-refresh')}<span>${top ? 'Update WW now' : 'Get the latest version'}<small>${top ? 'A new version is ready. It takes a second.' : thisVersion() ? `This one is from ${thisVersion()}` : 'Checks for a newer WW and opens it'}</small></span>${icon('ui-right')}</button>`;
 export function settingsSheet(s: Snapshot): Sheet {
   return {
     title: 'Settings',
     body: html`
+      ${latest(true)}
       ${plannerRow(s)}
       ${recordRow}
       ${themes(s)}
@@ -214,6 +218,7 @@ export function settingsSheet(s: Snapshot): Sheet {
       ${ownCalendar(s)}
       ${demo.settings()}
       <h3>This phone</h3>
+      ${latest(false)}
       <button class="link-row" data-do="intro">${icon('ui-star')}<span>See the intro again</span>${icon('ui-right')}</button>
       <button class="link-row" data-do="unpair">${icon('ui-close')}<span>Unpair this phone</span></button>`,
   };

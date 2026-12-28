@@ -53,7 +53,8 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 .again { position: relative; font-size: var(--text-s); } .again .tick, .again .word { display: none; }
 .loading .again .icon, .again[data-now="busy"] .icon { animation: turn 1s linear infinite; opacity: 0.7; }
 .again[data-now="done"] > .icon { display: none; } .again[data-now="done"] .tick { display: grid; }
-.again[data-now="offline"] { display: flex; align-items: center; gap: var(--space-2); width: auto; padding: 0 var(--space-4) 0 var(--space-3); } .again[data-now="offline"] .word { display: inline; }
+.again:is([data-now="offline"], [data-now="new"]) { display: flex; align-items: center; gap: var(--space-2); width: auto; padding: 0 var(--space-4) 0 var(--space-3); } .again[data-now="offline"] .word:not(.new), .again[data-now="new"] .new { display: inline; }
+.scene .again[data-now="new"] { background: var(--accent); color: var(--accent-ink); font-weight: var(--weight-strong); }
 .countdown { text-shadow: 0 0 var(--space-3) var(--scene-halo); display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); min-height: var(--touch); font-family: var(--font-title); padding: 0 var(--space-1); }
 /* A few gold words, kept to the left so they stay off the faces. A gleam passes over them now and then. */
 .saying { filter: drop-shadow(0 0 var(--space-1) var(--scene-halo)); max-width: min(47%, 15rem); margin: var(--space-2) 0 0 var(--space-1); font: italic var(--weight-title) var(--text-l) / 1.25 var(--font-saying); text-wrap: balance; color: var(--gold); animation: settle 1.4s var(--ease) both; }

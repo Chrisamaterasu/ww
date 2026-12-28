@@ -39,12 +39,13 @@ async function filesIn(dir, base = dir) {
   return out;
 }
 
-export async function build({ out = path.join(here, 'dist'), plugins = [] } = {}) {
+/** built: when this version was published, shown under Settings. Left out of test copies, so the same source always gives the same files. */
+export async function build({ out = path.join(here, 'dist'), plugins = [], built = '' } = {}) {
   await rm(out, { recursive: true, force: true });
   await mkdir(path.join(out, 'widget'), { recursive: true });
   const themes = await assembleThemes(out), t = themes[DEFAULT_THEME];
   const common = { bundle: true, minify: true, format: 'esm', target: ['es2022', 'safari17'], logLevel: 'warning', plugins };
-  await bundle({ ...common, entryPoints: [path.join(here, 'src/app/main.ts')], outfile: path.join(out, 'app.js') });
+  await bundle({ ...common, entryPoints: [path.join(here, 'src/app/main.ts')], outfile: path.join(out, 'app.js'), define: { BUILT: JSON.stringify(built) } });
   await bundle({ ...common, plugins: [], entryPoints: [path.join(here, 'src/app/layout.css')], outfile: path.join(out, 'app.css') });
 
   const page = (await readFile(path.join(here, 'index.html'), 'utf8'))

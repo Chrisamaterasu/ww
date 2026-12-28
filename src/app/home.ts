@@ -100,10 +100,12 @@ function fun(s: Snapshot): Safe {
 
 /** What this phone's owner would rather not have on the home page. Only ever about this phone. */
 export const away = (): string[] => { const x = recall<string[]>('away'); return Array.isArray(x) ? x : []; };
+/** The round arrow. It turns into words only when something needs saying. */
+const again = html`<button class="round again" data-do="refresh">${icon('ui-refresh')}<span class="tick">${icon('ui-check')}</span><span class="sr">Refresh.</span><span class="sr" id="ago"></span><span class="word" aria-hidden="true">Offline</span><span class="word new" aria-hidden="true">Update</span></button>`;
 export function home(s: Snapshot): Safe {
   const gone = away(), on = (part: keyof typeof settings.home) => !gone.includes(part);
   return html`<header class="scene home-top"><div class="top-line">
-      <button class="round again" data-do="refresh">${icon('ui-refresh')}<span class="tick">${icon('ui-check')}</span><span class="sr">Refresh.</span><span class="sr" id="ago"></span><span class="word" aria-hidden="true">Offline</span></button>
+      ${again}
       <span class="top-right">${demo.badge()}${plannerButton(s)}<button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></span></div>
       ${countdown(s)}</header>
     <main class="home">
@@ -119,7 +121,7 @@ export function home(s: Snapshot): Safe {
 
 export function plans(s: Snapshot, row: (e: Snapshot['entries'][number], d: string) => Safe, onDay: (s: Snapshot, d: string) => Snapshot['entries']): Safe {
   const first = mondayOf(s.today), soon = s.open.filter(d => daysBetween(s.today, d) < 14);
-  return html`<header class="scene page-top"><div class="top-line"><h1>Plans</h1><button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></div></header>
+  return html`<header class="scene page-top"><div class="top-line"><h1>Plans</h1><span class="top-right">${again}<button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></span></div></header>
     <main>
       ${plannerRow(s)}
       ${daysRow(s)}
