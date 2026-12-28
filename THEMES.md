@@ -1,6 +1,6 @@
 # Making a theme
 
-A theme is one folder inside `themes/`. Everything you can see comes from it: colours, fonts, spacing, corners, artwork, stickers, the icon and, if you like, the wording of the fun labels. Adding a theme needs no change to the app's code. Drop the folder in, build, and it appears under Settings, Look.
+A theme is one folder inside `themes/`. Everything you can see comes from it: colours, fonts, spacing, corners, artwork, stickers, the icon and, if you like, the wording of the fun labels. Adding a theme needs no change to the app's code. Drop the folder in, build, and it appears under Settings, Theme.
 
 `themes/storybook` is the complete example. `themes/meadow`, `themes/village` and `themes/rainbow` have their own colours and places and borrow the rest. `themes/harbour` is the smallest: its own colours, nothing else.
 
@@ -39,6 +39,7 @@ A theme is one folder inside `themes/`. Everything you can see comes from it: co
 ```json
 {
   "name": "Name shown in Settings",
+  "about": "A few words under the name when it is picked",
   "extends": "storybook",
   "browserColour": { "light": "#rrggbb", "dark": "#rrggbb" },
   "labels": { "leave": { "title": "Shore leave", "under": "Leave" } },
@@ -50,7 +51,7 @@ A theme is one folder inside `themes/`. Everything you can see comes from it: co
 ```
 - `browserColour`: the strip around the clock and battery. Match the top of the scene.
 - `labels`: optional. Names are those in `src/settings.json`. Change `title`, `under` or `short`. Keep `under` plain, since it says what the entry really is. `short` is for the small timetable: nine letters at most.
-- `scenes`: the places, in the order shown. The first one stands for the theme under Settings, Look. The app takes turns through them and any photos. `skies` is the colour at the very top of each light, used for the strip around the clock.
+- `scenes`: the places, in the order shown. The first one stands for the theme under Settings, Theme. The app takes turns through them and any photos. `skies` is the colour at the very top of each light, used for the strip around the clock.
 - `stickers`: order is the order shown. `in` puts one in a further section: `good`, `busy`, `hard`, `quiet` or `did`. Without it, it is among the common ones at the top, which is best kept to five. Keep `sunny`, `sunny-spells`, `cloudy` and `drizzle`, which stand for Great, Good, Okay and Tough.
 - `widget`: `top` and `bottom` are the background, `ink` and `soft` the text. `levels` gives `[background, text]` for each busy level. Only the default theme's widget colours are used on the iPhone.
 
@@ -64,6 +65,8 @@ All go in `:root`. Put only the ones that change inside `@media (prefers-color-s
 **Busy levels:** `--free`, `--light`, `--steady`, `--busy`, `--flat`, `--leave`, `--away`, each with an `-ink` for its text. Free is a soft green and flat out a deep orange, so a quiet week looks green at a glance. Leave and away should be calm and different from both.
 
 **Battery:** `--battery-charged`, `--battery-good`, `--battery-average`, `--battery-tired`, `--battery-very-tired`, `--battery-empty`. Avoid alarm red.
+
+**Gold words:** `--gold-day` and `--gold-night` for the few words on the picture, `--gold-day-gleam` and `--gold-night-gleam` for the light that passes over them, `--gold` and `--gold-gleam` for the one in use, `--font-saying` the letter style. Keep the day gold as dark as `#7a4a00`, or it is hard to read on a pale sky.
 
 **Extras:** `--glow` and `--glow-ink` for "You're both keen tonight", `--note` and `--note-ink` for the handwritten card, `--toast` and `--toast-ink` for short messages, `--scene-sky` the plain colour while a picture loads. `--scene-ink-day`, `--scene-button-day` and `--scene-halo-day` are the words, buttons and soft glow used on bright pictures, and the `-night` versions on dark ones; `--scene-ink`, `--scene-button` and `--scene-halo` are whichever suits the plain start-up screen. `--scene-dim` takes the edge off bright pictures in dark mode; keep it above 0.9. `--pair-width` is the size of the two W's.
 
@@ -83,6 +86,6 @@ Text needs at least 4.5 to 1, the focus ring 3 to 1. `npm test` checks each of t
 Every busy level also carries a word and a symbol, so nothing depends on colour alone. Write colours in these pairs as six-digit hex so they can be checked.
 
 ## Previewing
-- With the made-up-data demo running, open it, then Settings, Look.
+- With the made-up-data demo running, open it, then Settings, Theme.
 - Light and dark follow the device. In Chrome: F12, then the three dots, More tools, Rendering, "Emulate prefers-color-scheme".
 - Look at 360 px wide, with large text, on the home screen, the add screen and the sticker screen.

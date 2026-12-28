@@ -19,7 +19,7 @@ You need the web address and your own pairing code. A code opens the app as you,
 - **Scoring, wording and choices** are all in `src/settings.json`. The back end uses the same file, so update both.
 
 ## Themes
-Each theme is one folder in `themes/`. [THEMES.md](THEMES.md) explains how to make one. Each phone picks its own under Settings, Look.
+Each theme is one folder in `themes/`. [THEMES.md](THEMES.md) explains how to make one. Each phone picks its own under Settings, Theme.
 
 ## Lost phone, or replacing a key
 In the Apps Script project, choose the "new key" function for that person and press **Run**. The old phone and its widget stop working at once, and the other person's phone is not affected. The new pairing code appears in a private Google document, which deletes itself after about three days. An iPhone widget asks for the new code the next time its script is run in Scriptable.
