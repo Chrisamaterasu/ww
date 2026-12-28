@@ -42,9 +42,12 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 /* How many are waiting. */
 .badge { display: grid; place-items: center; min-width: 1.75em; min-height: 1.75em; padding: 0 0.4em; border-radius: var(--round-pill); background: var(--accent); color: var(--accent-ink); font-size: var(--text-xs); font-weight: var(--weight-strong); line-height: 1; }
 .round:has(.badge) { position: relative; } .round .badge { position: absolute; top: calc(var(--space-1) * -1); right: calc(var(--space-1) * -1); border: var(--edge) solid var(--card); }
-.pill, .scene .round { background: var(--scene-button); color: var(--scene-ink); }
-.pill { min-height: var(--touch); padding: 0 var(--space-4) 0 var(--space-3); border-radius: var(--round-pill); display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-s); }
-.loading .pill .icon { animation: turn 1s linear infinite; }
+.scene .round { background: var(--scene-button); color: var(--scene-ink); }
+/* Turns while something is on its way, then a tick. The only word it ever shows is "Offline". */
+.again { position: relative; font-size: var(--text-s); } .again .tick, .again .word { display: none; }
+.loading .again .icon, .again[data-now="busy"] .icon { animation: turn 1s linear infinite; opacity: 0.7; }
+.again[data-now="done"] > .icon { display: none; } .again[data-now="done"] .tick { display: grid; }
+.again[data-now="offline"] { display: flex; align-items: center; gap: var(--space-2); width: auto; padding: 0 var(--space-4) 0 var(--space-3); } .again[data-now="offline"] .word { display: inline; }
 .countdown { text-shadow: 0 0 var(--space-3) var(--scene-halo); display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); min-height: var(--touch); font-family: var(--font-title); padding: 0 var(--space-1); }
 /* Nothing to count down to yet: a button like the ones above it. */
 .hope { margin-top: var(--space-2); text-align: left; line-height: 1.2; }

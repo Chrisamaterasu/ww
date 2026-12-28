@@ -102,9 +102,18 @@ function dayInView(): void {
   if (it.left < box.left || it.right > box.right) row.scrollLeft += it.left - box.left - (box.width - it.width) / 2;
 }
 
+/** The round arrow at the top turns while something is on its way, and shows a tick when a tap on it is done. What it says is for screen readers: only "Offline" is ever on the picture. */
+let ticked = 0;
 function ago(): void {
-  const e = document.querySelector('#ago');
-  if (e && app.last) e.textContent = pending() ? 'Saving...' : app.offline ? `Offline. Updated ${agoText(app.last.at, Date.now())}` : `Updated ${agoText(app.last.at, Date.now())}`;
+  const e = document.querySelector('#ago'), b = e?.closest('button'); if (!e || !b || !app.last) return;
+  const when = `Updated ${agoText(app.last.at, Date.now())}`;
+  e.textContent = pending() ? 'Saving...' : app.offline ? `Offline. ${when}` : when;
+  b.dataset.now = pending() ? 'busy' : app.offline ? 'offline' : ticked ? 'done' : '';
+}
+async function again(): Promise<void> {
+  await refresh(); if (!app.last) return;
+  if (app.offline) { toast(`You're offline. Updated ${agoText(app.last.at, Date.now())}.`); return; }
+  clearTimeout(ticked); ticked = window.setTimeout(() => { ticked = 0; ago(); }, 1500); ago();
 }
 
 function weekName(): void {
@@ -212,7 +221,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   unpair: () => { if (confirm('Unpair this phone? You will need your pairing code to come back.')) { closeSheet(); pair(null); setTimeout(draw, 50); } },
   // Used only by the made-up-data demo, which offers its codes as buttons.
   'pair-with': v => { const l = readPairingCode(v); if (l) return connect(l); },
-  refresh, close: closeSheet, go: v => goTo(v as 'home' | 'plans'),
+  refresh: again, close: closeSheet, go: v => goTo(v as 'home' | 'plans'),
   welcomed: () => { save('welcomed', true); closeSheet(); },
   intro: () => openSheet('welcome'),
   'intro-step': v => openSheet('welcome', { step: v }),

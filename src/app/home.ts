@@ -100,7 +100,7 @@ export const away = (): string[] => { const x = recall<string[]>('away'); return
 export function home(s: Snapshot): Safe {
   const gone = away(), on = (part: keyof typeof settings.home) => !gone.includes(part);
   return html`<header class="scene home-top"><div class="top-line">
-      <button class="pill" data-do="refresh">${icon('ui-refresh')}<span id="ago"></span></button>
+      <button class="round again" data-do="refresh">${icon('ui-refresh')}<span class="tick">${icon('ui-check')}</span><span class="sr">Refresh.</span><span class="sr" id="ago"></span><span class="word" aria-hidden="true">Offline</span></button>
       <span class="top-right">${demo.badge()}${plannerButton(s)}<button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></span></div>
       ${countdown(s)}</header>
     <main class="home">
