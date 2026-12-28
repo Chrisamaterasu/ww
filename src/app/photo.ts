@@ -10,7 +10,7 @@ export type RGB = [number, number, number];
 const DARK: RGB = [38, 31, 60];
 export const PALE: RGB = [255, 250, 238], DEEP: RGB = [12, 13, 22]; // nearly white and nearly black, so what is under them keeps its own colour
 
-const hex = (c: RGB) => '#' + c.map(v => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('');
+export const hex = (c: RGB) => '#' + c.map(v => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('');
 export const blend = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map(i => a[i]! * (1 - t) + b[i]! * t) as RGB;
 const linear = (v: number) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 export const light = (c: RGB) => 0.2126 * linear(c[0]) + 0.7152 * linear(c[1]) + 0.0722 * linear(c[2]);

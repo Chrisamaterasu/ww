@@ -8,6 +8,7 @@ import { readPairingCode, type Link } from './api.ts';
 import { app, current, onPair, pair, pending, recall, save, send } from './state.ts';
 import { html, paint, type Safe } from './html.ts';
 import { icon, loadTheme, theme } from './theme.ts';
+import { pick as pickTone } from './tone.ts';
 import { closer, closeSheet, goTo, leaveFor, onMove, openSheet, place, startAtHome } from './nav.ts';
 import { away, home, plans, WEEKS } from './home.ts';
 import { peek, timetableMark } from './timetable.ts';
@@ -197,7 +198,7 @@ const feeling = (change: (f: Feeling) => void) => {
   return act({ action: 'feeling', feeling: f });
 };
 /** Picking a line picks its face too, if there isn't one yet. typed: never takes it away again. */
-const vibe = (v: string, typed = false) => feeling(f => { if (f.vibe === v && !typed) delete f.vibe; else { f.vibe = v; const face = faceOf(v); if (face) f.how ??= face; } });
+const vibe = (v: string, typed = false) => feeling(f => { if (f.vibe === v && !typed) delete f.vibe; else { f.vibe = v; const face = faceOf(v); if (face && !f.sticker) f.how ??= face; } });
 const enough = () => `${settings.say.whyMost} is the most. Take one off first.`;
 function dayWhy(date: string, v: string): unknown {
   const s = current()!, next = toggled(s.why?.[s.me]?.[date] ?? [], v); if (!next) { draw(); return toast(enough()); }
@@ -236,7 +237,11 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
     if ((await act({ action: 'opening', opening: { note, ...(d.upload ? { upload: d.upload } : d.keep && { keep: true }) } })).ok) { save('note-draft', null); done(); setTimeout(() => toast('Saved. It will be there when WW is opened.'), 60); }
   },
   'opening-clear': async () => { const done = closer(); if (confirm('Delete your note and its photo?') && (await act({ action: 'opening', opening: null })).ok) { save('note-draft', null); done(); setTimeout(() => toast('Deleted'), 60); } },
-  settings: () => openSheet('settings'), me: () => { delete app.forms.own; delete app.forms['more-vibes']; openSheet('me'); },
+  settings: () => openSheet('settings'), me: () => { for (const k of ['own', 'more-vibes', 'moods']) delete app.forms[k]; openSheet('me'); },
+  'mood-more': () => { doing.me!('', document.body); app.forms.moods = ''; draw(); },
+  'mood-open': () => { if (app.forms.moods === undefined) app.forms.moods = ''; else delete app.forms.moods; draw(); },
+  'mood-set': v => { app.forms.moods = v; draw(); },
+  'mood-picture': v => feeling(f => { if (f.sticker === v) delete f.sticker; else { f.sticker = v; delete f.how; } }),
   day: v => { delete app.forms.own; openSheet('day', { date: v }); },
   entry: v => { const [id, date] = v.split('|'); openSheet('entry', { id: id!, date: date! }); },
   week: v => { const b = $('.weeks'); b.scrollBy({ left: +v * b.clientWidth, behavior: calm.matches ? 'instant' : 'smooth' }); },
@@ -244,8 +249,9 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   'home-show': v => { const gone = away(); save('away', gone.includes(v) ? gone.filter(x => x !== v) : [...gone, v]); draw(); },
   theme: async v => { await loadTheme(v); draw(); },
   mix: v => { save('mix', !!v); draw(); },
+  tone: v => { pickTone(v); draw(); },
 
-  how: v => feeling(f => { if (f.how === v) delete f.how; else f.how = v as How; }),
+  how: v => feeling(f => { if (f.how === v && !f.sticker) delete f.how; else f.how = v as How; delete f.sticker; }),
   vibe: v => vibe(v),
   'more-vibes': () => { app.forms['more-vibes'] = '1'; draw(); },
   own: v => { app.forms.own = app.forms.own === v ? '' : v; app.forms['own-text'] = ''; draw(); document.querySelector<HTMLElement>('#own-words')?.focus(); },
@@ -260,7 +266,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   'week-is': v => { const at = v.indexOf('|'); return weekIs(v.slice(0, at), v.slice(at + 1)); },
   'day-why': v => { const at = v.indexOf('|'); return dayWhy(v.slice(0, at), v.slice(at + 1)); },
   'how-now': async v => {
-    if ((await feeling(f => { f.how = v as How; })).ok && !dialog.open) toast(settings.feelings.how.find(h => h.id === v)?.after ?? 'Saved', undefined, html`<button data-do="me">Add more</button>`);
+    if ((await feeling(f => { f.how = v as How; delete f.sticker; })).ok && !dialog.open) toast(settings.feelings.how.find(h => h.id === v)?.after ?? 'Saved', undefined, html`<button data-do="me">Add more</button>`);
   },
   need: v => feeling(f => { const n = v as Need; f.needs = f.needs?.includes(n) ? f.needs.filter(x => x !== n) : [...(f.needs ?? []), n]; }),
   'im-okay': () => feeling(f => { f.imOkay = !f.imOkay; }),
@@ -480,7 +486,7 @@ addEventListener('click', e => {
     return;
   }
   if (e.target === dialog) closeSheet();
-  else if ((e.target as Element).closest('.home-top')) hop(calm.matches);
+  else if ((e.target as Element).closest('.home-top, .page-top')) hop(calm.matches);
 });
 dialog.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
 dialog.addEventListener('close', () => closeSheet()); // some browsers close it themselves the second time Escape or Back is used
@@ -537,7 +543,7 @@ addEventListener('offline', () => { app.offline = true; draw(); });
 setInterval(() => {
   ago();
   const s = current(); // the "now" line moves on by itself, but never while someone is in the middle of something
-  if (s && !document.hidden && place().view === 'home' && !place().sheet) { if (timetableMark(s) !== mark || onNow(s).id !== scene) draw(); else dress(s); }
+  if (s && !document.hidden && !place().sheet) { if (timetableMark(s) !== mark || onNow(s).id !== scene) draw(); else dress(s); }
 }, 20_000);
 setInterval(() => { if (!document.hidden) void refresh(); }, 5 * 60_000);
 

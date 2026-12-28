@@ -32,7 +32,7 @@ export function shade(d: Uint8ClampedArray, w: number, h: number, lines: Box[], 
 
 function wordBoxes(head: Element): DOMRect[] {
   const out: DOMRect[] = [];
-  for (const e of head.querySelectorAll('.count, .count-words, .saying')) {
+  for (const e of head.querySelectorAll('.count, .count-words, .saying, h1')) {
     const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     for (let t = walk.nextNode(); t; t = walk.nextNode()) if (t.textContent!.trim()) { const r = document.createRange(); r.selectNodeContents(t); out.push(...r.getClientRects()); }
   }

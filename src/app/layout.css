@@ -23,10 +23,15 @@ a { color: inherit; }
 .sticker { display: block; width: 100%; height: auto; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-#app { max-width: 34rem; margin: 0 auto; min-height: 100dvh; padding-bottom: calc(var(--touch) + var(--space-6) + var(--safe-bottom)); }
+#app { max-width: 34rem; margin: 0 auto; min-height: 100dvh; padding-bottom: calc(var(--touch) * 2 + var(--space-6) + var(--space-4) + var(--safe-bottom)); /* the bar, and room above it so a message never covers the last button */ }
 main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gutter), env(safe-area-inset-left)); display: grid; gap: var(--space-4); }
 .panel { background: var(--card); border: var(--edge) solid var(--card-edge); border-radius: var(--round-l); box-shadow: var(--shadow-card); padding: var(--space-4); }
 .round { width: var(--touch); height: var(--touch); border-radius: var(--round-pill); display: grid; place-items: center; flex: none; }
+
+/* The picture carries on behind everything, far softer than it is at the top. */
+.wash { position: fixed; inset: 0; z-index: -1; height: 100lvh; overflow: hidden; pointer-events: none; } .wash canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .wash .fresh { animation: appear 0.8s ease both; }
+[data-tone] :is(.panel, .person) { background: color-mix(in srgb, var(--card) 90%, transparent); } [data-tone] .sheet-in { background: linear-gradient(var(--accent-soft), var(--page) 10rem) var(--page); }
+.tones { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2) var(--space-1); } .tone { display: grid; justify-items: center; align-content: start; gap: var(--space-1); min-height: calc(var(--touch) * 1.5); font-size: var(--text-2xs); font-weight: var(--weight-strong); line-height: 1.1; text-align: center; } .dab { width: calc(var(--touch) * 0.9); height: calc(var(--touch) * 0.9); border-radius: var(--round-pill); border: calc(var(--edge) * 2) solid var(--card); box-shadow: 0 0 0 var(--edge) var(--card-edge); } .tone[aria-pressed="true"] .dab { box-shadow: 0 0 0 calc(var(--edge) * 2) var(--accent); }
 
 /* Top scene and countdown */
 /* The picture has its own light, so the words on it follow the picture and not the phone's light or dark setting. */
@@ -34,7 +39,7 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 .scene[data-ink="dark"] { --scene-ink: var(--scene-ink-day); --scene-button: var(--scene-button-day); --scene-halo: var(--scene-halo-day); } .scene[data-ink="light"] { --scene-halo: var(--scene-halo-night); --scene-ink: var(--scene-ink-night); --scene-button: var(--scene-button-night); }
 /* A long title makes the picture taller instead of running into the two of them. */
 .scene.home-top { min-height: calc(max(var(--scene-height), min(100vw, 34rem) * 0.64) + var(--safe-top)); position: relative; isolation: isolate; background: none; padding-bottom: calc(var(--space-6) + var(--pair-width) * 0.56); }
-.backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--scene-sky); mask-image: linear-gradient(black 86%, transparent); pointer-events: none; }
+.backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--scene-sky); mask-image: linear-gradient(black calc(100% - 2.4rem), transparent calc(100% - 1.1rem)); pointer-events: none; }
 .layer { position: absolute; inset: 0; } .layer.fresh { animation: appear 0.8s ease both; } .layer[data-ink="dark"] { filter: brightness(var(--scene-dim)); }
 .view { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; } .shade { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hill { position: absolute; inset: auto 0 0; width: 100%; height: 30%; } .pair { position: absolute; right: var(--gutter); bottom: calc(var(--space-6) + var(--space-1)); width: var(--pair-width); height: auto; }
@@ -173,7 +178,7 @@ button.week-says { min-height: var(--touch); display: inline-flex; align-items: 
 .picture img { display: block; width: 100%; max-height: 18rem; object-fit: cover; }
 
 /* Plans */
-.plain-top { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-top) + var(--space-3)) var(--gutter) var(--space-3) calc(var(--gutter) + var(--space-2)); }
+.scene.page-top { position: relative; isolation: isolate; background: none; min-height: calc(min(100vw, 34rem) * 0.36 + var(--safe-top)); margin-bottom: calc(var(--space-2) * -1); } .page-top h1 { padding-left: var(--space-2); }
 .open-evenings { padding: 0 var(--space-2); display: grid; gap: var(--space-2); color: var(--ink-soft); }
 .open-evenings h2 { font: inherit; font-size: var(--text-s); font-weight: var(--weight-strong); display: flex; align-items: center; gap: var(--space-1); }
 .open-evenings p { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -246,6 +251,16 @@ button[aria-busy="true"] { opacity: 0.55; cursor: progress; }
 .back { gap: var(--space-1); color: var(--accent); font-size: var(--text-s); justify-self: start; }
 .faces { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.3rem, 1fr)); gap: var(--space-2); }
 .face, .pick { flex-direction: column; gap: var(--space-1); border-radius: var(--round-m); padding: var(--space-2) var(--space-1); line-height: 1.1; min-width: 0; }
+/* A choice with its picture in the corner. The words start under the picture, so they never run over it. */
+.signs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.2rem), 1fr)); gap: var(--space-2); } .signs.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); }
+.sign { flex-direction: column; justify-content: flex-end; align-items: stretch; text-align: left; line-height: 1.15; min-height: calc(var(--touch) * 1.35); padding: var(--space-1) var(--space-1) var(--space-2) var(--space-3); border-radius: var(--round-m); overflow-wrap: break-word; } .sign span { min-width: 0; }
+.sign .sticker { align-self: flex-end; width: 2.35rem; margin-bottom: calc(var(--space-1) * -1); } .signs.wide .sign { flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: var(--space-2); min-height: calc(var(--touch) * 1.25); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); } .signs.wide .sticker { align-self: center; flex: none; width: 2.5rem; margin: 0; }
+/* What comes after a list: more of it, or their own words. Never mistaken for one of the choices. */
+.extras { display: flex; flex-wrap: wrap; gap: var(--space-2); } .extra { flex: 1 1 9rem; display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: calc(var(--touch) + var(--space-1)); padding: var(--space-2) var(--space-3); border: var(--edge) dashed var(--accent); border-radius: var(--round-pill); background: var(--accent-soft); color: var(--accent-soft-ink); font-size: var(--text-s); font-weight: var(--weight-strong); }
+/* Any picture for how today is. */
+.faces:has(.more) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); } .face.more { border-style: dashed; border-color: var(--accent); } .face.more.peeking { background: var(--accent-soft); color: var(--accent-soft-ink); } .face.more[aria-pressed="true"] { border-style: solid; background: var(--accent); color: var(--accent-ink); font-size: var(--text-2xs); }
+.four { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .mood-box { display: grid; gap: var(--space-3); padding: var(--space-3); border: var(--edge) solid var(--accent); border-radius: var(--round-m); background: var(--accent-soft); }
+.mood-sets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); } .mood-set { display: grid; justify-items: center; align-content: center; gap: var(--space-1); min-height: calc(var(--touch) * 1.35); padding: var(--space-1) 0; border-radius: var(--round-s); color: var(--accent-soft-ink); font-size: var(--text-2xs); font-weight: var(--weight-strong); line-height: 1.1; text-align: center; } .mood-set .sticker { width: 1.9rem; } .mood-set[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 /* Further sets of stickers, one open at a time. */
 .sections { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--space-2); } .section-open { grid-column: 1 / -1; padding: var(--space-1) 0 var(--space-3); }
 .section { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2); border: var(--edge) solid var(--card-edge); border-radius: var(--round-m); background: var(--card); font-weight: var(--weight-strong); text-align: left; }
@@ -258,7 +273,7 @@ button[aria-busy="true"] { opacity: 0.55; cursor: progress; }
 .pick span, .face span { overflow-wrap: normal; }
 /* The words for the day, between the two of them and what is on. */
 .ask-mood { display: grid; gap: var(--space-2); } .ask-mood h2 { margin: 0; text-align: center; font-size: var(--text-m); }
-.ask-faces { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); } .ask-faces button { display: grid; justify-items: center; align-content: center; gap: var(--space-1); min-height: calc(var(--touch) * 1.6); min-width: 0; padding: var(--space-2) var(--space-1); border: var(--edge) solid var(--card-edge); border-radius: var(--round-m); background: var(--card); font-size: var(--text-s); font-weight: var(--weight-strong); } .ask-faces .sticker { width: var(--touch); height: auto; }
+.ask-faces { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); } .ask-faces .more { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); color: var(--accent-soft-ink); } .ask-faces .four { width: var(--touch); } .ask-faces .four .sticker { width: 100%; } .ask-faces button { display: grid; justify-items: center; align-content: center; gap: var(--space-1); min-height: calc(var(--touch) * 1.6); min-width: 0; padding: var(--space-2) var(--space-1); border: var(--edge) solid var(--card-edge); border-radius: var(--round-m); background: var(--card); font-size: var(--text-s); font-weight: var(--weight-strong); } .ask-faces .sticker { width: var(--touch); height: auto; }
 .count-line { margin: 0 0 var(--space-3); font-weight: var(--weight-strong); }
 .glance { display: grid; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--round-m); background: var(--accent-soft); color: var(--accent-soft-ink); } .glance h3, .glance h4, .glance p { margin: 0; color: inherit; } .glance h4 { font-size: var(--text-s); } .glance-row { display: grid; gap: var(--space-1); } .tallies { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); } .tally { display: inline-flex; align-items: center; gap: var(--space-1); } .tally .sticker { width: calc(var(--touch) * 0.7); height: auto; }
 .kind { margin: 0; padding: 0 var(--space-4); text-align: center; text-wrap: balance; font-family: var(--font-note); font-size: var(--text-l); line-height: 1.2; }

@@ -52,7 +52,7 @@ A theme is one folder inside `themes/`. Everything you can see comes from it: co
 - `browserColour`: the strip around the clock and battery. Match the top of the scene.
 - `labels`: optional. Names are those in `src/settings.json`. Change `title`, `under` or `short`. Keep `under` plain, since it says what the entry really is. `short` is for the small timetable: nine letters at most.
 - `scenes`: the places, in the order shown. The first one stands for the theme under Settings, Theme. The app takes turns through them and any photos. `skies` is the colour at the very top of each light, used for the strip around the clock.
-- `stickers`: order is the order shown. `in` puts one in a further section: `good`, `busy`, `hard`, `quiet` or `did`. Without it, it is among the common ones at the top, which is best kept to five. Keep `sunny`, `sunny-spells`, `cloudy` and `drizzle`, which stand for Great, Good, Okay and Tough.
+- `stickers`: order is the order shown. `in` puts one in a further section: `good`, `busy`, `hard`, `quiet` or `did`. `sign` keeps one out of the lists, for the small pictures on buttons. Without it, it is among the common ones at the top, which is best kept to five. Keep `sunny`, `sunny-spells`, `cloudy` and `drizzle`, which stand for Great, Good, Okay and Tough.
 - `widget`: `top` and `bottom` are the background, `ink` and `soft` the text. `levels` gives `[background, text]` for each busy level. Only the default theme's widget colours are used on the iPhone.
 
 ## theme.css values
@@ -89,3 +89,7 @@ Every busy level also carries a word and a symbol, so nothing depends on colour 
 - With the made-up-data demo running, open it, then Settings, Theme.
 - Light and dark follow the device. In Chrome: F12, then the three dots, More tools, Rendering, "Emulate prefers-color-scheme".
 - Look at 360 px wide, with large text, on the home screen, the add screen and the sticker screen.
+
+## Colours from the picture
+
+Unless someone picks otherwise under Settings, Theme, Colours, the app takes the main colour of the picture at the top and turns the theme's page, cards, lines and buttons towards it (`src/app/tone.ts`). It changes hue and strength only, never how light or dark a colour is, so the pairs above stay readable. The colours on offer are `tones` in `src/settings.json`: a name, a hue from 0 to 360 and a strength. `test/tone.test.ts` checks every hue in light and dark.

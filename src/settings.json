@@ -73,6 +73,10 @@
     "noteLimit": 200, "namesKept": 6, "namesShown": 4, "titleLimit": 60, "daysAhead": 400
   },
   "opening": { "limit": 600 },
+  "tones": {
+    "sea": { "name": "Sea", "hue": 212, "strength": 1.15 }, "sky": { "name": "Sky", "hue": 250, "strength": 1.1 }, "lavender": { "name": "Lavender", "hue": 300, "strength": 1.1 }, "rose": { "name": "Rose", "hue": 4, "strength": 1.1 },
+    "coral": { "name": "Coral", "hue": 38, "strength": 1.1 }, "honey": { "name": "Honey", "hue": 82, "strength": 1.05 }, "meadow": { "name": "Meadow", "hue": 140, "strength": 1.05 }, "mint": { "name": "Mint", "hue": 172, "strength": 1.05 }
+  },
   "feelings": {
     "how": [
       { "id": "great", "label": "Great", "says": "Great day", "sticker": "sunny", "after": "Love that. Enjoy it." },
@@ -80,6 +84,14 @@
       { "id": "okay", "label": "Okay", "says": "Okay day", "sticker": "cloudy", "after": "Okay is plenty." },
       { "id": "tough", "label": "Tough", "says": "Tough day", "sticker": "drizzle", "after": "Thanks for saying. Go gently." }
     ],
+    "pictures": {
+      "good": { "sailing": "Smooth sailing", "rainbow": "Rainbow after rain", "rocket": "Blasting off", "trophy": "Nailed it", "little-win": "A little win", "good-company": "In good company", "giggle": "Belly laughs", "treat": "Treat day", "campfire": "Campfire glow", "egg": "Sunny side up", "daisy": "In bloom", "hug": "Feeling loved", "chat": "Chatty day" },
+      "busy": { "snowed-under": "Snowed under", "whirlwind": "A whirlwind", "juggling": "Juggling", "paperwork": "Buried in paper", "late": "Running late", "on-my-feet": "On my feet", "climb": "Uphill climb", "quicksand": "Stuck in quicksand", "robot": "On autopilot", "laptop": "Screen day" },
+      "hard": { "storm": "Stormy", "foggy": "Foggy brain", "flat-battery": "Flat battery", "prickly": "A bit prickly", "burnt": "Burnt out", "melted": "Melted", "poorly": "Not well", "blue": "Feeling blue" },
+      "quiet": { "sleepy": "Sleepy", "hot-chocolate": "Hot chocolate day", "cosy": "Cosy", "slow": "Slow and steady", "bath": "Long bath day", "couch": "Couch potato", "house": "Home day", "headphones": "In my own world", "planet": "Off in space", "bedtime": "Ready for bed" },
+      "did": { "gym": "Gym day", "puzzled": "Puzzle day", "level-up": "Gaming day", "snap": "Out taking photos", "movie": "Movie day", "garden": "In the garden", "bike": "Out on the bike", "well-fed": "Well fed", "road-trip": "Road trip", "breeze": "Fresh air day", "bubbles": "Cleaning day", "all-done": "Got things done", "basket": "Out on errands" }
+    },
+    "pictureMood": { "good": "great", "busy": "okay", "hard": "tough", "quiet": "good", "did": "good" },
     "needs": [
       { "id": "space", "label": "Space", "says": "space" },
       { "id": "quiet", "label": "Quiet", "says": "quiet" },

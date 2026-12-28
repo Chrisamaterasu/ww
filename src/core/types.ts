@@ -51,7 +51,8 @@ export type Need = 'space' | 'quiet' | 'company' | 'chat' | 'hug' | 'sleep' | 'f
 /** The couple's own names for what someone needs. Kept in the back end, never in this code. */
 export type OwnWords = Partial<Record<Need, string>>;
 /** vibe: a playful line for it, from the list or in their own words. */
-export interface Feeling { how?: How; vibe?: string; needs?: Need[]; imOkay?: boolean; recharge?: string[] }
+/** sticker: any other picture, in place of the four usual ones. */
+export interface Feeling { how?: How; sticker?: string; vibe?: string; needs?: Need[]; imOkay?: boolean; recharge?: string[] }
 /** One person's own lists to pick from: moods, what fills a day, and whole weeks. Only ever sent to that person. */
 export interface Say { vibes: string[]; why: string[]; weeks: string[] }
 export type LevelNames = Partial<Record<Level, string>>;

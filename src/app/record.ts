@@ -1,7 +1,7 @@
 // Looking back: what the two of them put up, a month at a time. Fetched when it is opened and never kept on the phone.
 import type { DayNote, PersonId, Reply, Snapshot } from '../core/types.ts';
 import { longDate, monthName } from '../core/dates.ts';
-import { charging, feelingSticker, feelingText } from '../core/words.ts';
+import { charging, feelingSticker, feelingText, PICTURES } from '../core/words.ts';
 import { battery, other } from './bits.ts';
 import { html, type Safe } from './html.ts';
 import { funContent } from './home.ts';
@@ -36,7 +36,7 @@ function part(s: Snapshot, who: PersonId, date: string, n: DayNote): Safe {
 function glance(s: Snapshot, days: NonNullable<Reply['record']>['days'], now: boolean): Safe | false {
   const row = (who: PersonId) => {
     const notes = days.flatMap(d => d[who] ?? []), why = new Map<string, number>(); for (const n of notes) for (const w of new Set(n.why ?? [])) why.set(w, (why.get(w) ?? 0) + 1);
-    const felt = settings.feelings.how.map(h => ({ ...h, n: notes.filter(d => d.feeling?.how === h.id).length })).filter(h => h.n), top = [...why].sort((x, y) => y[1] - x[1]).slice(0, 3);
+    const felt = [...settings.feelings.how.map(h => ({ ...h, n: notes.filter(d => d.feeling?.how === h.id).length })), ...Object.entries(PICTURES).map(([id, label]) => ({ sticker: id, label, n: notes.filter(d => d.feeling?.sticker === id).length })).sort((x, y) => y.n - x.n).slice(0, 4)].filter(h => h.n), top = [...why].sort((x, y) => y[1] - x[1]).slice(0, 3);
     return (felt.length > 0 || top.length > 0) && html`<div class="glance-row"><h4 data-who="${who}">${who === s.me ? 'You' : s.people[who].name}</h4>${felt.length > 0 && html`<p class="tallies">${felt.map(h => html`<span class="tally">${sticker(h.sticker)}<span><b>${h.n}</b> ${h.label.toLowerCase()}</span></span>`)}</p>`}
       ${top.length > 0 && html`<p>${top.map(([w, n], i) => html`${i ? ', ' : ''}${w}${n > 1 && html` <b>×${n}</b>`}`)}</p>`}</div>`;
   };

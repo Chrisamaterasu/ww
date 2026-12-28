@@ -13,6 +13,7 @@ import { calendarRow } from './sheets.ts';
 import { recall } from './state.ts';
 import { fills, fillsOf, weekSays } from './say.ts';
 import { saying } from './saying.ts';
+import { moreTile } from './signs.ts';
 import { html, type Safe } from './html.ts';
 import { timetablePanel } from './timetable.ts';
 import { icon, inChinese, labels, sticker, theme } from './theme.ts';
@@ -44,8 +45,8 @@ function countdown(s: Snapshot): Safe {
 }
 
 /** One tap to say how today is. It goes once that's said, so the page stays short; the rest is behind your own card. */
-const askMood = (s: Snapshot): Safe | false => !s.feelings[s.me]?.how && !s.feelings[s.me]?.vibe && html`<section class="ask-mood" aria-labelledby="ask-mood"><h2 id="ask-mood">How's today going?</h2>
-  <div class="ask-faces">${settings.feelings.how.map(h => html`<button data-do="how-now" data-v="${h.id}">${sticker(h.sticker)}<span>${h.label}</span></button>`)}</div></section>`;
+const askMood = (s: Snapshot): Safe | false => !s.feelings[s.me]?.how && !s.feelings[s.me]?.sticker && !s.feelings[s.me]?.vibe && html`<section class="ask-mood" aria-labelledby="ask-mood"><h2 id="ask-mood">How's today going?</h2>
+  <div class="ask-faces">${settings.feelings.how.map(h => html`<button data-do="how-now" data-v="${h.id}">${sticker(h.sticker)}<span>${h.label}</span></button>`)}${moreTile('mood-more')}</div></section>`;
 
 function card(s: Snapshot, who: PersonId): Safe {
   const mine = who === s.me, f = s.feelings[who], text = feelingText(f, s.words), face = feelingSticker(f);
@@ -118,7 +119,7 @@ export function home(s: Snapshot): Safe {
 
 export function plans(s: Snapshot, row: (e: Snapshot['entries'][number], d: string) => Safe, onDay: (s: Snapshot, d: string) => Snapshot['entries']): Safe {
   const first = mondayOf(s.today), soon = s.open.filter(d => daysBetween(s.today, d) < 14);
-  return html`<header class="plain-top"><h1>Plans</h1><button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></header>
+  return html`<header class="scene page-top"><div class="top-line"><h1>Plans</h1><button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></div></header>
     <main>
       ${plannerRow(s)}
       ${daysRow(s)}

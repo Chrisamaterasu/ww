@@ -48,16 +48,19 @@ const list = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).
 /** One or several. A phone or back end from before several were possible may still have it as one line of text. */
 export const charging = (f: Feeling | null | undefined): string[] => [(f?.recharge ?? []) as string | string[]].flat();
 
+/** What each of the other pictures says. */
+export const PICTURES: Record<string, string> = Object.assign({}, ...Object.values(settings.feelings.pictures));
+
 export function feelingText(f: Feeling | null, own: OwnWords = {}): string {
   if (!f) return '';
-  const how = settings.feelings.how.find(h => h.id === f.how)?.says;
+  const how = (f.sticker && PICTURES[f.sticker]) || settings.feelings.how.find(h => h.id === f.how)?.says;
   const needs = settings.feelings.needs.filter(n => f.needs?.includes(n.id as never)).map(n => own[n.id as keyof OwnWords] ?? n.says);
   const bits = [how, needs.length ? `need ${list(needs)}` : '', f.imOkay ? "I'm okay" : ''].filter(Boolean) as string[];
   const text = bits.join(', ');
   return text && text[0]!.toUpperCase() + text.slice(1);
 }
 
-export const feelingSticker = (f: Feeling | null) => settings.feelings.how.find(h => h.id === f?.how)?.sticker;
+export const feelingSticker = (f: Feeling | null) => f?.sticker ?? settings.feelings.how.find(h => h.id === f?.how)?.sticker;
 
 export function batteryText(b: BatteryView): string {
   const word = settings.battery.words[b.word];

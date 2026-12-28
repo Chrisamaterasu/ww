@@ -5,6 +5,7 @@ import { choose, moment, outfit } from '../core/scene.ts';
 import { html, type Safe } from './html.ts';
 import { picture } from './pictures.ts';
 import { shadeWords } from './shade.ts';
+import { follow, seenTone } from './tone.ts';
 import { at, justPicked, mixing, theme } from './theme.ts';
 
 /** For photos: a paper hill in the photo's own colour, for the two of them to stand on. */
@@ -28,6 +29,7 @@ async function put(key: string, src: string, { light, pair: them }: Now, photo?:
   ink = layer.dataset.ink = photo ? photo.ink : pale(light) ? 'light' : 'dark'; sky = photo ? photo.sky : theme.skies[light];
   if (old.length) layer.classList.add('fresh');
   shadeWords(box, layer); box.append(layer); tint();
+  if (view?.naturalWidth && !(key.endsWith(' waiting') && seenTone())) follow(view); // a stand-in shown for a moment doesn't change the colours
   setTimeout(() => { for (const o of old) o.remove(); }, 900);
 }
 
@@ -55,7 +57,7 @@ function ahead(p: Prefs): void {
 
 /** Called after every redraw and a few times a minute. Does nothing unless the picture should change. */
 export function dress(s: Snapshot): void {
-  const head = document.querySelector<HTMLElement>('.home-top'); if (!head) return;
+  const head = document.querySelector<HTMLElement>('.home-top, .page-top'); if (!head) return;
   if (box.parentElement !== head) head.prepend(box);
   tint(); ahead(s.prefs);
   const plain = onNow(s), { id, photo } = plain, now = { ...plain, pair: pairFile(s.prefs, outfit(plain.pose, s.countdown?.date, melbourne(Date.now()).date)) }, drawn = theme.scenes.map(x => x.id);

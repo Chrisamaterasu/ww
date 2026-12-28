@@ -10,6 +10,8 @@ import { away, eveningOf, eveningChip, WEEKS, weekTitle } from './home.ts';
 import { plannerRow } from './planner.ts';
 import { recordRow } from './record.ts';
 import { fillChoices, fills, fillsOf, vibes } from './say.ts';
+import { moodPictures, moreTile, needSign, sign } from './signs.ts';
+import { palette, picked, seenTone, type Tone } from './tone.ts';
 import { hill, onNow, pairFile, sceneFile } from './backdrop.ts';
 import { moment, ownNow, TRIPS } from '../core/scene.ts';
 import { icon, inChinese, labels, lookName, mixing, sticker, theme } from './theme.ts';
@@ -26,13 +28,22 @@ const couple = (s: Snapshot) => html`<h3>The characters</h3>
       ${wardrobe(s, 'hair', 'hair')}${wardrobe(s, 'wears', 'clothes')}
       <p class="hint">${/iPhone|iPad/.test(navigator.userAgent) ? 'Only changes what you see, here and in the widget.' : 'Only changes what you see.'}</p>`;
 /** Themes with pictures of their own come first, each shown by the one it would put at the top just now. The rest are the simple drawings. */
+/** Half the strong colour, half the soft one. */
+const dab = (strong: string, pale: string): Safe => html`<svg class="dab" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="${pale}"/><path fill="${strong}" d="M34.100 5.900A20 20 0 0 0 5.900 34.100Z"/></svg>`;
+function tones(): Safe {
+  const on = picked(), of = (t: Tone) => { const p = palette(t, matchMedia('(prefers-color-scheme: dark)').matches); return dab(p.accent!, p['accent-soft']!); };
+  const one = (k: string, name: string, look: Safe) => html`<button type="button" class="tone" data-do="tone" data-v="${k}" aria-pressed="${k === on ? 'true' : 'false'}">${look}<span>${name}</span></button>`;
+  return html`<h4>Colours</h4><div class="tones">${one('picture', 'From the picture', of(seenTone() ?? { hue: 212, strength: 1 }))}${one('theme', "The theme's own", dab(theme.browserColour.dark, theme.browserColour.light))}${Object.entries(settings.tones).map(([k, t]) => one(k, t.name, of(t)))}</div>
+      <p class="hint">${on === 'picture' ? 'The picture at the top colours everything, so it changes through the day.' : on === 'theme' ? 'Plain colours that stay the same all day.' : 'Stays this colour whichever picture is up.'}</p>`;
+}
 function themes(s: Snapshot): Safe {
   const { light, turn } = moment(Date.now()), own = new Map(theme.all.map(t => { const list = ownNow(s.scenes, t.id, light); return [t.id, list[turn % list.length]] as const; }));
   const seen = theme.all.filter(t => t.id !== TRIPS || own.get(t.id)), painted = seen.filter(t => own.get(t.id)), plain = seen.filter(t => !own.get(t.id)), on = onNow(s), now = lookName(theme.id);
   const tiles = (list: typeof seen) => html`<div class="scene-tiles looks">${list.map(t => { const p = own.get(t.id), { name } = lookName(t.id); return html`<button type="button" class="scene-tile" data-do="theme" data-v="${t.id}" aria-pressed="${String(theme.id === t.id)}">${p ? html`<span class="picture" data-picture="${p.id}" data-keep="1"></span>` : html`<img class="picture" src="${t.picture}${light}.svg" alt="">`}<span><b>${name}</b>${theme.id === t.id && html`<small>In use</small>`}</span></button>`; })}</div>`;
   return html`<section class="themes"><h3>Theme</h3>
       <div class="look-now"><div class="framed">${on.photo ? html`<span class="picture" data-picture="${on.photo.id}" data-keep="1"></span>` : html`<img class="picture" src="${sceneFile(on.id, on.light)}" alt="">`}${on.photo && !on.photo.solo && hill(on.photo.ground)}${!on.photo?.solo && html`<img class="pair" src="${pairFile(s.prefs, on.pose)}" alt="">`}</div><p class="look-name" role="status"><b>${now.name}</b>${now.about && html` ${now.about}`}</p></div>
-      <p class="hint">Tap one to put its pictures at the top and its colours all through WW. The pictures change with the time of day. Only this phone changes.</p>
+      ${tones()}
+      <h4>Pictures</h4><p class="hint">Tap one to put its pictures at the top. They change with the time of day. Only this phone changes.</p>
       ${painted.length > 0 && tiles(painted)}${plain.length > 0 && html`${painted.length > 0 && html`<h4>Simple drawings</h4>`}${tiles(plain)}`}
       ${theme.id !== TRIPS && own.get(TRIPS) && toggle('mix', mixing() ? '' : '1', 'Mix in our trips and photos', mixing(), `They take turns with ${now.name}.`)}</section>`;
 }
@@ -114,17 +125,19 @@ export function deleteSheet(id: string): Sheet {
 export function meSheet(s: Snapshot): Sheet {
   const f: Feeling = s.feelings[s.me] ?? {}, b = s.battery[s.me], mode = s.prefs.battery, fs = settings.feelings;
   const chosen = charging(f), own = chosen.filter(r => !fs.recharge.includes(r));
-  const writing = app.forms.rechargeOpen === '1';
+  const writing = app.forms.rechargeOpen === '1', moods = app.forms.moods;
   return {
     title: 'How are you going?',
     body: html`<p class="sub">All optional. ${s.people[other(s.me)].name} sees what you choose here. It clears at midnight and stays in Looking back.</p>
       <h3>How's today?</h3>
-      <div class="faces">${fs.how.map(h => choice('how', h.id, html`${sticker(h.sticker)}<span>${h.label}</span>`, f.how === h.id, 'face'))}</div>
+      <div class="faces">${fs.how.map(h => choice('how', h.id, html`${sticker(h.sticker)}<span>${h.label}</span>`, !f.sticker && f.how === h.id, 'face'))}${moreTile('mood-open', f.sticker, moods !== undefined)}</div>
+      ${moods !== undefined && moodPictures(f.sticker, moods)}
       ${vibes(s)}
       <h3>What I need</h3>
-      <div class="choices">${fs.needs.map(n => choice('need', n.id, s.words[n.id as Need] ?? n.label, !!f.needs?.includes(n.id as never)))}${choice('im-okay', '', "I'm okay", !!f.imOkay, 'okay')}</div>
+      <div class="signs">${fs.needs.map(n => sign('need', n.id, s.words[n.id as Need] ?? n.label, !!f.needs?.includes(n.id as never), needSign(n.id)))}${sign('im-okay', '', "I'm okay", !!f.imOkay, needSign('okay'))}</div>
       <h3>Recharging with</h3>
-      <div class="choices">${[...fs.recharge, ...own].map(r => choice('recharge', r, r, chosen.includes(r)))}${choice('recharge-own', '', 'My own words', writing)}</div>
+      <div class="signs">${[...fs.recharge, ...own].map(r => sign('recharge', r, r, chosen.includes(r)))}</div>
+      <div class="extras"><button type="button" class="extra" data-do="recharge-own" aria-expanded="${writing ? 'true' : 'false'}">${icon('ui-pencil')}My own words</button></div>
       ${writing && html`<div class="inline-form"><input id="own-recharge" name="recharge" maxlength="${fs.rechargeLimit}" placeholder="Long bath, loud music" aria-label="Recharging with, in your own words" value="${app.forms.recharge ?? ''}" enterkeyhint="done"><button class="small-button" data-do="recharge-save">Save</button></div>`}
       <h3>Tiredness battery</h3>
       ${mode !== 'hidden' && html`<div class="big-battery" data-word="${b?.word ?? ''}" role="group" aria-label="How charged are you?">${CHARGE.map((w, i) =>

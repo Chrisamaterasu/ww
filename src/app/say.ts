@@ -9,14 +9,15 @@ import { eveningOf, weekTitle, WEEKS } from './home.ts';
 import { html, type Safe } from './html.ts';
 import { icon, inChinese, labels } from './theme.ts';
 import { app } from './state.ts';
+import { setOf, sign } from './signs.ts';
 import type { Sheet } from './sheets.ts';
 
 const lists = (s: Snapshot): Say => s.say ?? { vibes: [], why: settings.say.why, weeks: settings.say.weeks };
 
-/** A last choice, "My own words", and the box it opens. */
+/** A button of its own under a list, "My own words", and the box it opens. */
 export function ownWords(kind: string, placeholder: string, limit: number): { button: Safe; box: Safe | false } {
   const open = app.forms.own === kind;
-  return { button: choice('own', kind, 'My own words', open), box: open && html`<div class="inline-form"><input id="own-words" name="own-text" maxlength="${limit}" placeholder="${placeholder}" aria-label="In your own words" value="${app.forms['own-text'] ?? ''}" enterkeyhint="done" autocomplete="off"><button class="small-button" data-do="own-save" data-v="${kind}">Add</button></div>` };
+  return { button: html`<button type="button" class="extra" data-do="own" data-v="${kind}" aria-expanded="${open ? 'true' : 'false'}">${icon('ui-pencil')}My own words</button>`, box: open && html`<div class="inline-form"><input id="own-words" name="own-text" maxlength="${limit}" placeholder="${placeholder}" aria-label="In your own words" value="${app.forms['own-text'] ?? ''}" enterkeyhint="done" autocomplete="off"><button class="small-button" data-do="own-save" data-v="${kind}">Add</button></div>` };
 }
 
 // ---- moods
@@ -26,10 +27,11 @@ const VIBES = settings.feelings.vibes as Record<How, string[]>, HOWS = Object.ke
 export const faceOf = (vibe: string): How | undefined => HOWS.find(h => VIBES[h].includes(vibe));
 /** A few at a time, different ones each day. "More" shows the lot. */
 export function vibes(s: Snapshot): Safe {
-  const f = s.feelings[s.me], all = f?.how ? VIBES[f.how] : HOWS.flatMap(h => VIBES[h]), more = app.forms['more-vibes'] === '1', turn = dayNumber(s.today), step = f?.how ? 1 : 7;
-  const some = more ? all : Array.from({ length: 5 }, (_, i) => all[(turn + i * step) % all.length]!), mine = lists(s).vibes, shown = [...new Set([...(f?.vibe ? [f.vibe] : []), ...some, ...mine])];
+  const f = s.feelings[s.me], set = setOf(f?.sticker), how = set ? settings.feelings.pictureMood[set as 'good'] as How : f?.how, all = how ? VIBES[how] : HOWS.flatMap(h => VIBES[h]), more = app.forms['more-vibes'] === '1', turn = dayNumber(s.today), step = how ? 1 : 7;
+  const some = more ? all : Array.from({ length: 6 }, (_, i) => all[(turn + i * step) % all.length]!), mine = lists(s).vibes, shown = [...new Set([...(f?.vibe ? [f.vibe] : []), ...some, ...mine])];
   const own = ownWords('vibe', 'Hot chocolate and a dream', settings.feelings.vibeLimit);
-  return html`<h3>In a few words</h3><div class="choices">${shown.map(v => choice('vibe', v, v, f?.vibe === v))}${!more && choice('more-vibes', '', 'More', false)}${own.button}</div>${own.box}`;
+  return html`<h3>In a few words</h3><div class="signs wide">${shown.map(v => sign('vibe', v, v, f?.vibe === v))}</div>
+    <div class="extras">${!more && html`<button type="button" class="extra" data-do="more-vibes">${icon('ui-down')}More like these</button>`}${own.button}</div>${own.box}`;
 }
 
 // ---- what fills a day
@@ -46,7 +48,7 @@ export const fills = (list: string[]): Safe | false => list.length > 0 && html`<
 export const toggled = (list: string[], v: string): string[] | null => (list.includes(v) ? list.filter(x => x !== v) : list.length >= settings.say.whyMost ? null : [...list, v]);
 export function fillChoices(s: Snapshot, action: string, chosen: string[], before = ''): Safe {
   const own = ownWords(before ? `why ${before}` : 'why', 'Big clinic, then paperwork', settings.say.whyLimit);
-  return html`<div class="choices">${[...new Set([...lists(s).why, ...chosen])].map(w => choice(action, before ? `${before}|${w}` : w, w, chosen.includes(w)))}${own.button}</div>${own.box}`;
+  return html`<div class="signs">${[...new Set([...lists(s).why, ...chosen])].map(w => sign(action, before ? `${before}|${w}` : w, w, chosen.includes(w)))}</div><div class="extras">${own.button}</div>${own.box}`;
 }
 
 // ---- a whole week
@@ -70,7 +72,7 @@ export function weekSheet(s: Snapshot, monday: string): Sheet {
     title: `${weekTitle(Math.max(0, i), monday)} in a few words`,
     body: html`<p class="sub">It sits beside your name in the week, on both phones.</p>
       ${weekCount(s, s.me, monday) && html`<p class="count-line">${weekCount(s, s.me, monday)}</p>`}
-      <div class="choices">${[...new Set([...(says ? [says] : []), ...lists(s).weeks])].map(w => choice('week-is', `${monday}|${w}`, w, says === w))}${own.button}</div>${own.box}
+      <div class="signs wide">${[...new Set([...(says ? [says] : []), ...lists(s).weeks])].map(w => sign('week-is', `${monday}|${w}`, w, says === w))}</div><div class="extras">${own.button}</div>${own.box}
       <p class="hint">Anything you type is here to pick next time.</p>
       <button class="link-row" data-do="busy-days">${icon('level-busy')}<span>Say what fills each day</span>${icon('ui-right')}</button>`,
     ...(says && { foot: html`<button class="plain-button" data-do="week-is" data-v="${monday}|">Take it away</button><button class="main-button" data-do="close">Done</button>` }),
