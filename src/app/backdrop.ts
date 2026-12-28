@@ -20,9 +20,9 @@ let wanted = '', showing = '', ink = 'dark', sky = '', retry = 0;
 
 async function put(key: string, src: string, { light, pair: them }: Now, photo?: ScenePhoto): Promise<void> {
   const layer = document.createElement('div'); layer.className = 'layer';
-  layer.innerHTML = html`<img class="view" alt="" draggable="false"><canvas class="shade" width="1" height="1"></canvas>${photo && hill(photo.ground)}<img class="pair" src="${them}" alt="" draggable="false">`.text;
-  const [view, pair] = layer.querySelectorAll('img'); view!.src = src;
-  await Promise.all([view!.decode(), pair!.decode()]).catch(() => {});
+  layer.innerHTML = html`<img class="view" alt="" draggable="false"><canvas class="shade" width="1" height="1"></canvas>${photo && !photo.solo && hill(photo.ground)}${!photo?.solo && html`<img class="pair" src="${them}" alt="" draggable="false">`}`.text;
+  const view = layer.querySelector<HTMLImageElement>('.view'), pair = layer.querySelector<HTMLImageElement>('.pair'); if (view) view.src = src;
+  await Promise.all([view?.decode(), pair?.decode()].filter(Boolean)).catch(() => {});
   if (key !== wanted && showing) return; // something newer is already on its way
   const old = [...box.children]; showing = key;
   ink = layer.dataset.ink = photo ? photo.ink : pale(light) ? 'light' : 'dark'; sky = photo ? photo.sky : theme.skies[light];
@@ -46,7 +46,7 @@ export function dress(s: Snapshot): void {
   if (box.parentElement !== head) head.prepend(box);
   tint();
   const plain = moment(Date.now()), now = { ...plain, pair: pairFile(s.prefs, outfit(plain.pose, s.countdown?.date, melbourne(Date.now()).date)) }, drawn = theme.scenes.map(x => x.id), id = choose(s.scenes, drawn, now, theme.id), photo = s.scenes.photos.find(p => p.id === id);
-  const key = [theme.id, id, now.light, now.pair].join(' '), spare = drawn[now.turn % drawn.length]!;
+  const key = [theme.id, id, now.light, photo?.solo ? 'solo' : now.pair].join(' '), spare = drawn[now.turn % drawn.length]!;
   if (key === wanted && !(retry && Date.now() > retry)) { reshade(); return; }
   wanted = key; retry = 0;
   if (!photo) { void put(key, sceneFile(id, now.light), now); return; }

@@ -1,0 +1,12 @@
+{
+  "name": "Cosy Window",
+  "extends": "storybook",
+  "browserColour": { "light": "#b6d8e6", "dark": "#131736" },
+  "scenes": [
+    { "id": "baywindow", "name": "Plant window" },
+    { "id": "vines", "name": "Valley vines" },
+    { "id": "teahouse", "name": "Lantern lane" },
+    { "id": "starlight", "name": "Starry sill" }
+  ],
+  "skies": { "dawn": "#e6d2cc", "day": "#b6d8e6", "dusk": "#3c2954", "night": "#131736" }
+}

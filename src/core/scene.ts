@@ -40,16 +40,18 @@ export function belongs(start: string, name: string, looks: string[]): PictureSe
 /** The lights for which a look has pictures of its own, switched on. The drawn ones rest at those times. */
 export const ownLights = (scenes: Scenes, theme: string): Light[] => [...new Set(scenes.photos.filter(p => p.set?.look === theme && !scenes.off.includes(p.id)).map(p => p.set!.light))];
 
-/** Goes through everything that suits the light before starting again in a new order, and avoids showing the same one twice in a row. */
+/** Goes through everything that suits the light before starting again in a new order, and avoids showing the same one twice in a row.
+ * When there are more shared pictures than the look has of its own, the two kinds take turns, so the look someone picked is still seen. */
 export function choose(scenes: Scenes, drawn: string[], { light, turn }: Pick<Moment, 'light' | 'turn'>, theme = '', look = 12): string {
-  const off = new Set(scenes.off), all = [...scenes.photos.filter(p => suits(p, light, theme)).map(p => p.id), ...(ownLights(scenes, theme).includes(light) ? [] : drawn)].filter(id => !off.has(id));
-  const pool = all.length ? all : drawn; // with everything switched off, there is still a picture
+  const off = new Set(scenes.off), up = scenes.photos.filter(p => !off.has(p.id) && suits(p, light, theme)), shared = up.filter(p => !p.set).map(p => p.id);
+  const own = ownLights(scenes, theme).includes(light) ? up.filter(p => p.set).map(p => p.id) : drawn.filter(id => !off.has(id)), split = own.length > 0 && shared.length > own.length;
+  const all = split ? (turn % 2 ? shared : own) : [...shared, ...own], pool = all.length ? all : drawn, nth = split ? Math.floor(turn / 2) : turn; // with everything switched off, there is still a picture
   // Two of them simply take turns. With more, a new round never starts with the one that ended the last.
   const shuffled = (round: number) => [...pool].sort((x, y) => mix(x + round) - mix(y + round) || (x < y ? -1 : 1));
-  const round = pool.length > 2 ? Math.floor(turn / pool.length) : 0, order = shuffled(round), i = turn % pool.length;
+  const round = pool.length > 2 ? Math.floor(nth / pool.length) : 0, order = shuffled(round), i = nth % pool.length;
   if (pool.length > 2 && order[0] === shuffled(round - 1).at(-1)) order.unshift(...order.splice(1, 1));
   const pick = order[i]!;
-  if (look === 0 || pool.length < 2) return pick;
+  if (look === 0 || (pool.length < 2 && !split)) return pick;
   const before = choose(scenes, drawn, { light: LIGHTS[(((turn - 1) % 5) + 5) % 5]!, turn: turn - 1 }, theme, look - 1);
-  return pick === before ? order[(i + 1) % order.length]! : pick;
+  return pick !== before ? pick : pool.length > 1 ? order[(i + 1) % order.length]! : shared[nth % shared.length]!;
 }

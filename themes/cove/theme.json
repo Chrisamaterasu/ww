@@ -1,0 +1,16 @@
+{
+  "name": "Aegean Cove",
+  "extends": "storybook",
+  "browserColour": { "light": "#8fd4e8", "dark": "#0c1d36" },
+  "scenes": [
+    { "id": "arch", "name": "Sea arch" },
+    { "id": "bay", "name": "Quiet cove" },
+    { "id": "boat", "name": "Anchored boat" },
+    { "id": "chapel", "name": "White chapel" }
+  ],
+  "skies": { "dawn": "#cde0eb", "day": "#8fd4e8", "dusk": "#2d3566", "night": "#0c1d36" },
+  "labels": {
+    "leave": { "title": "Island time" },
+    "away": { "title": "Out at sea" }
+  }
+}

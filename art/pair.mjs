@@ -184,9 +184,86 @@ const rounds = {
   party: (cut, c) => ({ shapes: [...at('translate(160 182) rotate(4) scale(.92)', [...round(COAL, [...shorts(NAVY), ...badge('ball', 0, 46, 0.62)], DARK, left('bright', { wear: hat('#e6a23c', CREAM, -8) })), ...limb('M-46 46Q-66 46-66 30', SKIN, 10), ...at('translate(-67 28) rotate(-8) scale(1.05)', BALLOON(CORAL)), fist(-66, 30)]), ...at('translate(290 194) rotate(-5) scale(.85)', [...round(c.dress, DRESS(c), '#4a3a3a', right(cut, 'glad', { wear: [...TOP, ...hat('#4f97a8', '#ffe9d2', 8)] }), behind(cut)), ...limb('M46 46Q66 52 72 42', SKIN, 10), ...at('translate(84 34) scale(1.1)', CAKE), fist(76, 40)]), ...limb('M206 220Q222 234 238 224', SKIN, 10), ...HEART(232, 92), ...CONFETTI([70, 60, 30], [128, 40, -20], [340, 70, 50], [386, 120, -35], [44, 190, 70], [236, 40, 10], [404, 190, 60])], shadows: [[160, 262, 56, 8], [290, 266, 52, 8]] }),
 };
 
+// ---- 4. chunky miniature toy figurines ("Toy minis"): softly beveled square-chibi heads, glossy eyes, stubby toy limbs
+const TOY_HEAD = 'M-40-12C-40-40 40-40 40-12V6C40 28 24 36 0 36S-40 28-40 6Z';
+const TOY_FACE = (look, glasses = false) => [
+  fill(TOY_HEAD, SKIN, 5),
+  soft('M-30-26Q0-34 30-26Q22-18 0-20T-30-26Z', '#ffe7cf', 0.55),
+  soft(`${oval(-27, 13, 8, 5)}${oval(27, 13, 8, 5)}`, '#f29082', 0.65),
+  soft(`${oval(-25, 11, 2.6, 1.8)}${oval(29, 11, 2.6, 1.8)}`, WHITE, 0.5),
+  mark('M-22-15q7-4 13-1M9-16q6-3 13 1', INK, 3.6),
+  ...(look === 'asleep' ? [mark('M-21 1q6 6 12 0M9 1q6 6 12 0', INK, 4), mark('M-5 19q5 4 10 0', INK, 3.8)]
+    : look === 'glad' ? [mark('M-21 3q6-9 12 0M9 3q6-9 12 0', INK, 4.2), ...SMILE]
+    : look === 'yawn' ? [mark('M-21-1q6 4 12 0M9-1q6 4 12 0', INK, 4), { d: oval(0, 19, 6.5, 8), fill: '#8c2f45', stroke: INK, w: 3.4, inside: true }]
+    : look === 'sleepy' ? [mark('M-21-1h13M8-1h13', INK, 4), soft('M-19 0q5 7 9 0zM10 0q4 7 9 0z', INK), mark('M-7 19q7 4 14 0', INK, 3.8)]
+    : [soft(`${oval(-14, 1, 6.2, 7.2)}${oval(14, 1, 6.2, 7.2)}`, INK), soft(`${oval(-12.2, -1.8, 2.4)}${oval(15.8, -1.8, 2.4)}`, PAPER), soft(`${oval(-15.6, 3.6, 1.3)}${oval(12.4, 3.6, 1.3)}`, PAPER, 0.8), ...(look === 'warm' ? [...LASHES, ...SMILE] : LAUGH)]),
+  ...(glasses ? [mark('M-29-6v8q0 9 12 9t12-9l2-5M29-6v8q0 9-12 9t-12-9l-2-5', BLUE, 2.8), mark('M-30-7q13-5 27 0q3-2 6 0q13-5 27 0', BLUE, 5.2), mark('M-30-7l-8 2M30-7l8 2', '#7db4ff', 5)] : []),
+];
+const TOY_SPIKES = [fill('M-42-5C-46-22-44-34-39-44L-37-55L-26-50L-19-62L-8-54L2-63L12-54L24-58L29-48L40-47L41-35C45-23 46-12 42-5C38-15 34-21 29-26C19-30 9-27 0-29C-10-31-20-28-29-26C-34-21-38-15-42-5Z', HAIR, 4.6), mark('M-24-44q9-6 18-4M8-46q9 0 16 6', SHINE, 3.6)];
+const toyBody = (shirt, bottom, feet, belt, on) => [
+  fill('M-36 52Q-36 30-16 28H16Q36 30 36 52V78Q36 90 22 90H-22Q-36 90-36 78Z', shirt, 5),
+  soft('M-28 36H28Q24 44 0 42T-28 36Z', PAPER, 0.16),
+  fill('M-36 68Q0 74 36 68V78Q36 90 22 90H-22Q-36 90-36 78Z', bottom, 4.2),
+  ...(belt ? [mark('M-35 69Q0 75 35 69', BLACK, 6.2, { cap: 'butt' }), soft('M-6 69.5h12v5h-12z', '#9ea4b4')] : []),
+  fill('M-31 86h23v11q0 8-8 8h-10q-8 0-8-8v-5q0-6 3-6zM31 86h-23v11q0 8 8 8h10q8 0 8-8v-5q0-6-3-6z', feet, 4.5),
+  mark('M-27 101h18M9 101h18', '#eef2ee', 3, { cap: 'butt', o: 0.7 }),
+  ...on,
+];
+const toyArm = (d, colour) => [line(d, INK, 21), line(d, colour, 12)];
+const toyMan = (look, shirt, pants, feet, on, { wear = [], glasses = true, belt = false, hair = TOY_SPIKES } = {}) => [
+  ...toyBody(shirt, pants, feet, belt, on),
+  ...at('translate(0-8) scale(1.04)', [fill(`${oval(-40, 1, 7, 8)}${oval(40, 1, 7, 8)}`, SKIN, 4.6), ...TOY_FACE(look, glasses), ...hair, ...wear]),
+];
+const toyWoman = (cut, look, shirt, pants, feet, on, { wear = TOP } = {}) => [
+  ...at('translate(0-8) scale(1.04)', behind(cut, -1)),
+  ...toyBody(shirt, pants, feet, false, on),
+  ...at('translate(0-8) scale(1.04)', [...TOY_FACE(look, false), ...CUTS[cut].front, ...wear]),
+];
+const toys = {
+  day: (cut, c) => ({
+    shapes: [
+      ...at('translate(154 156) rotate(-2)', [...toyArm('M-34 48Q-58 46-64 30', COAL), ...toyArm('M34 46Q58 38 62 16', COAL), ...toyMan('bright', COAL, KHAKI, DARK, [...badge('triangles', 0, 52, 0.68), ...at('translate(36 74) rotate(6)', POUCH)], { belt: true }), ...at('translate(-68 18) rotate(-8)', CAMERA), fist(-60, 32), fist(62, 14)]),
+      ...at('translate(316 164) rotate(3) scale(.94)', [...toyArm('M-34 48Q-56 54-52 66', c.gym), ...toyArm('M34 46Q68 48 74 28', c.gym), ...toyWoman(cut, 'warm', c.gym, NAVY, WHITE, flower(0, 54, c.pale), ON_RIGHT(c).day), ...at('translate(80 22) rotate(-8)', WEIGHT), fist(74, 26)]),
+    ],
+    shadows: [[154, 262, 58, 9], [316, 264, 54, 9]],
+  }),
+  dawn: (cut, c) => ({
+    shapes: [
+      ...at('translate(158 156) rotate(3)', [...toyArm('M-34 48Q-62 46-64 32', COAL), ...toyArm('M34 48Q56 54 48 66', COAL), ...toyMan('sleepy', COAL, JEANS, '#b98a5a', badge('mouse', 0, 54, 0.66), { wear: [fill('M4-55q-4-14 9-16q-3 8 6 15z', HAIR, 4)] }), ...at('translate(-64 32) rotate(-6)', MUG), fist(-62, 32)]),
+      ...at('translate(316 164) rotate(-3) scale(.94)', [...toyArm('M-34 44Q-58 34-58 10', c.night), ...toyArm('M34 44Q58 34 58 10', c.night), ...toyWoman(cut, 'yawn', c.night, c.legs, '#f59ab5', badge('bear', 0, 52, 0.78)), fist(-58, 8), fist(58, 8)]),
+    ],
+    shadows: [[158, 262, 58, 9], [316, 264, 54, 9]],
+  }),
+  dusk: (cut, c) => ({
+    shapes: [
+      ...at('translate(142 156) rotate(2)', [...toyArm('M-34 50Q-48 74-24 78', COAL), ...toyArm('M34 50Q48 74 24 78', COAL), ...toyMan('bright', COAL, JEANS, '#eeeaf6', badge('sheep', 0, 50, 0.66), ON_LEFT.dusk), ...at('translate(0 86) scale(1.05)', PAD), fist(-24, 78), fist(24, 78)]),
+      ...at('translate(320 164) rotate(-3) scale(.94)', [...toyArm('M-34 50Q-54 56-48 66', c.top), ...toyArm('M34 48Q58 46 60 32', c.top), ...toyWoman(cut, 'glad', c.top, CREAM, SKIN, badge('duck', -1, 52, 0.72)), ...at('translate(64 34) rotate(12)', PIECE()), fist(60, 32)]),
+      ...at('translate(230 268) rotate(-20) scale(.52)', PIECE('#e58a3c')), ...at('translate(258 260) rotate(14) scale(.52)', PIECE('#c98bd0')),
+    ],
+    shadows: [[142, 262, 58, 9], [320, 264, 54, 9]],
+  }),
+  night: (cut, c) => ({
+    shapes: [
+      ...at('translate(172 160) rotate(7)', [...toyArm('M-34 50Q-50 56-44 66', COAL), ...toyMan('asleep', COAL, JEANS, '#b98a5a', badge('mouse', 0, 54, 0.66), ON_LEFT.night)]),
+      ...at('translate(292 166) rotate(-7) scale(.94)', [...toyArm('M34 50Q50 56 44 66', c.night), ...toyWoman(cut, 'asleep', c.night, c.legs, '#f59ab5', badge('bear', 0, 52, 0.78), { wear: [...TOP, ...MASK] })]),
+      ...zed(358, 56),
+    ],
+    shadows: [[172, 265, 58, 9], [292, 265, 54, 9]],
+  }),
+  party: (cut, c) => ({
+    shapes: [
+      ...toyArm('M184 210Q206 236 228 230', COAL), ...toyArm('M272 212Q250 236 228 230', c.dress), fist(228, 231),
+      ...at('translate(162 166) rotate(4) scale(.93)', [...toyArm('M-34 48Q-62 46-64 26', COAL), ...toyMan('bright', COAL, NAVY, DARK, badge('ball', 0, 52, 0.66), { wear: hat('#e6a23c', CREAM, -8) }), ...at('translate(-65 24) rotate(-8) scale(1.05)', BALLOON(CORAL)), fist(-64, 26)]),
+      ...at('translate(294 174) rotate(-5) scale(.88)', [...toyArm('M34 48Q64 52 70 40', c.dress), ...toyWoman(cut, 'glad', c.dress, c.dress, '#4a3a3a', [mark('M-33 60Q0 67 33 60', c.fold, 3.4), ...DRESS(c).slice(1)], { wear: [...TOP, ...hat('#4f97a8', '#ffe9d2', 8)] }), ...at('translate(80 34) scale(1.1)', CAKE), fist(72, 38)]),
+      ...HEART(232, 74), ...CONFETTI([64, 58, 30], [126, 36, -20], [344, 68, 50], [388, 120, -35], [46, 186, 70], [234, 34, 10], [404, 188, 60]),
+    ],
+    shadows: [[162, 264, 56, 9], [294, 266, 52, 9]],
+  }),
+};
+
 // Round shapes fill less of the frame, so these are drawn a little larger about the ground they stand on.
 const LARGER = 1.14, nearer = ({ shapes, shadows }) => ({ shapes: at(`translate(234 276) scale(${LARGER}) translate(-234-276)`, shapes), shadows: shadows.map(([x, y, a, b]) => [234 + (x - 234) * LARGER, 276 + (y - 276) * LARGER, a * LARGER, b * LARGER].map(n => +n.toFixed(1))) });
-const DRAW = { standing: (pose, cut, c) => people[pose](cut, c), round: (pose, cut, c) => nearer(rounds[pose](cut, c)), letters };
+const DRAW = { standing: (pose, cut, c) => people[pose](cut, c), round: (pose, cut, c) => nearer(rounds[pose](cut, c)), letters, toys: (pose, cut, c) => nearer(toys[pose](cut, c)) };
 export const STYLES = Object.keys(DRAW), WORN = Object.keys(CUTS), CLOTHES = Object.keys(WEARS), POSES = ['dawn', 'day', 'dusk', 'night', 'party'];
 /** The two letters alone, for the app's icon. */
 export const icon = where => drawn(letters('icon', 'tied', WEARS.mixed, where).shapes);

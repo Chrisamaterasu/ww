@@ -116,8 +116,13 @@ function weekName(): void {
 }
 
 const stills = new Map<string, string>();
+/** A few at once: a full pool is a lot of pictures to wait for one by one. */
 async function pictures(): Promise<void> {
-  for (const box of document.querySelectorAll<HTMLElement>('[data-picture]')) {
+  const boxes = [...document.querySelectorAll<HTMLElement>('[data-picture]')];
+  await Promise.all([0, 1, 2].map(k => fillIn(boxes.filter((_, i) => i % 3 === k))));
+}
+async function fillIn(boxes: HTMLElement[]): Promise<void> {
+  for (const box of boxes) {
     const id = box.dataset.picture!;
     if (box.firstChild) continue;
     let data = stills.get(id) ?? await picture(id, !!box.dataset.keep);
@@ -381,6 +386,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   scenes: () => { if (pool.adding.sent) return openSheet('photos'); pool.adding.files = []; openSheet('scenes'); }, // while photos are still being saved, this shows how far along they are
   scene: v => openSheet('scene', { id: v }),
   'scene-show': v => { const [scene, on] = v.split('|'); return act({ action: 'scene-show', scene: scene!, on: !!on }); },
+  'scene-solo': v => { const [pictureId, on] = v.split('|'); return act({ action: 'scene-solo', pictureId: pictureId!, solo: !!on }); },
   'scene-when': v => { const [pictureId, when] = v.split('|'); return act({ action: 'scene-when', pictureId: pictureId!, when: when as never }); },
   'scene-remove': async v => { if (confirm('Delete this photo from the app? It goes from both phones.') && (await act({ action: 'scene-remove', pictureId: v }, 'Deleted')).ok && stillOn('scene') && place().p?.id === v) openSheet('scenes'); },
   'look-painted': v => { pool.adding.look.painted = !!v; return pool.develop(); },

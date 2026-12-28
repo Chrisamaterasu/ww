@@ -45,10 +45,10 @@ export function sceneSheet(s: Snapshot, id: string): Sheet {
   return {
     title: d ? d.name : p!.set ? `${lookName(p!.set.look)}, ${LIGHTS[p!.set.light].toLowerCase()}` : 'Your photo',
     body: html`${back}
-      ${p ? html`<div class="framed"><span class="picture" data-picture="${p.id}" data-keep="1"></span>${hill(p.ground)}<img class="pair" src="${ourPose(s, p)}" alt=""></div>`
+      ${p ? html`<div class="framed"><span class="picture" data-picture="${p.id}" data-keep="1"></span>${!p.solo && html`${hill(p.ground)}<img class="pair" src="${ourPose(s, p)}" alt="">`}</div>`
         : html`<div class="scene-tiles">${(['dawn', 'day', 'dusk', 'night'] as Light[]).map(l => html`<img class="picture" src="${sceneFile(id, l)}" alt="${d!.name}, ${l}">`)}</div>`}
       ${toggle('scene-show', `${id}|${on ? '' : '1'}`, 'Use this one', on)}
-      ${p && html`${p.set ? html`<p class="hint">${LIGHTS[p.set.light]}, and only with the ${lookName(p.set.look)} look.</p>` : html`<h3>When it shows</h3><div class="choices">${(Object.keys(WHEN) as When[]).map(w => choice('scene-when', `${id}|${w}`, WHEN[w], p.when === w))}</div>`}
+      ${p && html`${!p.set && toggle('scene-solo', `${id}|${p.solo ? '' : '1'}`, 'Hide our characters on this picture', !!p.solo)}${p.set ? html`<p class="hint">${LIGHTS[p.set.light]}, and only with the ${lookName(p.set.look)} look.</p>` : html`<h3>When it shows</h3><div class="choices">${(Object.keys(WHEN) as When[]).map(w => choice('scene-when', `${id}|${w}`, WHEN[w], p.when === w))}</div>`}
         ${p.owner !== s.me && html`<p class="hint">${s.people[other(s.me)].name} added this one, so only they can delete it. You can switch it off.</p>`}`}`,
     ...(p?.owner === s.me && { foot: html`<button class="plain-button" data-do="scene-remove" data-v="${id}">${icon('ui-trash')}Delete</button><button class="main-button" data-do="scenes">Done</button>` }),
   };

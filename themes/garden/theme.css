@@ -1,0 +1,153 @@
+/* Tea Garden: eucalyptus sage, cream china, and quiet teal pond water.
+   Borrows its stickers, symbols, fonts and character sets from Storybook. Fallback scenes are drawn by art/scenes-garden.mjs. */
+@font-face { font-family: "Averia Serif Libre"; font-weight: 400; font-display: swap; src: url("fonts/averia-serif-libre-400.woff2") format("woff2"); }
+@font-face { font-family: "Averia Serif Libre"; font-weight: 700; font-display: swap; src: url("fonts/averia-serif-libre-700.woff2") format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 400 800; font-display: swap; src: url("fonts/nunito-400-800.woff2") format("woff2"); }
+@font-face { font-family: "Patrick Hand"; font-weight: 400; font-display: swap; src: url("fonts/patrick-hand-400.woff2") format("woff2"); }
+
+:root {
+  color-scheme: light dark;
+
+  --page: #eff5f1;
+  --card: #fcfffd;
+  --card-edge: #c8dcd2;
+  --ink: #183029;
+  --ink-soft: #446056;
+  --line: #d6e6de;
+  --accent: #1e6b5c;
+  --accent-ink: #ffffff;
+  --accent-soft: #d6efe8;
+  --accent-soft-ink: #12493e;
+  --focus: #8f4810;
+
+  --person-a: #1c5b8c;
+  --person-a-soft: #dbeaf5;
+  --person-b: #9c385a;
+  --person-b-soft: #f9e1e9;
+
+  --free: #c5e8c2;    --free-ink: #1c4423;
+  --light: #f0e8a4;   --light-ink: #463d10;
+  --steady: #f4d082;  --steady-ink: #47320a;
+  --busy: #ee9e50;    --busy-ink: #482806;
+  --flat: #b84917;    --flat-ink: #ffffff;
+  --leave: #d3dbf3;   --leave-ink: #2c3664;
+  --away: #b8e3e6;    --away-ink: #13454c;
+
+  --battery-charged: #589c6a;
+  --battery-good: #99a938;
+  --battery-average: #cfa52e;
+  --battery-tired: #dc8a38;
+  --battery-very-tired: #9f7196;
+  --battery-empty: #d9e8e0;
+
+  --glow: #ffe088;    --glow-ink: #473300;
+  --note: #f6f2cb;    --note-ink: #3c3f1e;
+  --toast: #183029;   --toast-ink: #f1faf5;
+  --shade: rgb(16 38 32 / 0.44);
+  --scene-sky: #a9d6cc;
+  --scene-ink-day: #142c26;
+  --scene-ink-night: #f2fbf8;
+  --scene-button-day: rgb(252 255 253 / 0.74);
+  --scene-button-night: rgb(10 28 34 / 0.54);
+  --scene-halo-day: rgb(248 254 250 / 0.6);
+  --scene-halo-night: rgb(8 22 28 / 0.6);
+  --scene-halo: var(--scene-halo-day);
+  --scene-ink: var(--scene-ink-day);
+  --scene-button: var(--scene-button-day);
+  --scene-dim: 1;
+  --pair-width: min(9.6rem, 41vw);
+
+  --font-title: "Averia Serif Libre", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", Georgia, serif;
+  --font-body: "Nunito", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-note: "Patrick Hand", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", "Segoe Print", cursive;
+  --weight-title: 700;
+  --weight-strong: 750;
+  --leading: 1.35;
+  --text-cell: min(0.7rem, 3.7vw);
+  --text-2xs: 0.7rem;
+  --text-xs: 0.78rem;
+  --text-s: 0.88rem;
+  --text-m: 1rem;
+  --text-l: 1.18rem;
+  --text-xl: 1.5rem;
+  --text-count: 4.6rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.25rem;
+  --gutter: 12px;
+  --touch: 44px;
+
+  --round-s: 10px;
+  --round-m: 16px;
+  --round-l: 24px;
+  --round-pill: 999px;
+  --edge: 1.5px;
+  --shadow-card: 0 2px 0 #cce0d6, 0 10px 20px -14px rgb(24 72 60 / 0.35);
+  --shadow-sheet: 0 -10px 40px rgb(16 38 32 / 0.25);
+  --shadow-note: 0 3px 6px -2px rgb(34 68 56 / 0.3);
+  --note-tilt: -0.9deg;
+
+  --scene-height: 16.5rem;
+  --sticker-card: 5.4rem;
+  --sticker-fun: 6.4rem;
+  --motion: 260ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Artwork slots */
+.scene { background: var(--scene-sky) url("scenes/pond-day.svg") center bottom / cover no-repeat; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0d1d1a;
+    --card: #152b27;
+    --card-edge: #284740;
+    --ink: #eaf5f0;
+    --ink-soft: #abc6bc;
+    --line: #26403a;
+    --accent: #7fd4be;
+    --accent-ink: #062b22;
+    --accent-soft: #1a473d;
+    --accent-soft-ink: #d2f7ed;
+    --focus: #9de2d0;
+
+    --person-a: #8ec9ef;
+    --person-a-soft: #1e3f54;
+    --person-b: #f4a6be;
+    --person-b-soft: #4c2b3b;
+
+    --free: #306347;    --free-ink: #ebf9e8;
+    --light: #696628;   --light-ink: #fff8d6;
+    --steady: #82651f;  --steady-ink: #ffffff;
+    --busy: #a2551a;    --busy-ink: #ffffff;
+    --flat: #ee8952;    --flat-ink: #34130a;
+    --leave: #44508c;   --leave-ink: #eef2ff;
+    --away: #215b66;    --away-ink: #e4f9fb;
+
+    --battery-charged: #7dca9c;
+    --battery-good: #c1cc5f;
+    --battery-average: #e6bf50;
+    --battery-tired: #ee9f54;
+    --battery-very-tired: #c197be;
+    --battery-empty: #2c4a43;
+
+    --glow: #ffe088;    --glow-ink: #473300;
+    --note: #3b482e;    --note-ink: #f4f6cf;
+    --toast: #eaf5f0;   --toast-ink: #112621;
+    --shade: rgb(4 12 10 / 0.62);
+    --scene-sky: #0d2229;
+    --scene-halo: var(--scene-halo-night);
+    --scene-ink: var(--scene-ink-night);
+    --scene-button: var(--scene-button-night);
+    --scene-dim: 0.94;
+
+    --shadow-card: 0 2px 0 #081412, 0 10px 20px -14px rgb(0 0 0 / 0.72);
+    --shadow-sheet: 0 -10px 40px rgb(0 0 0 / 0.5);
+    --shadow-note: 0 3px 6px -2px rgb(0 0 0 / 0.5);
+  }
+  .scene { background-image: url("scenes/pond-night.svg"); }
+}

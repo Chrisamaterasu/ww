@@ -62,6 +62,15 @@ test("a look's own pictures take the place of the drawn ones at their time of da
   const mixed: Scenes = { off: [], photos: [own('v-day', 'day'), photo('p1', 'day')] }, days = new Set<string>(); for (let d = 1; d <= 20; d++) days.add(choose(mixed, drawn, at(`2026-06-${String(d).padStart(2, '0')}`, '10:00'), 'village')); assert.deepEqual([...days].sort(), ['p1', 'v-day'], 'family photos still take turns');
 });
 
+test('with a lot of shared pictures, the look someone picked still gets every other turn, and nothing follows itself', () => {
+  const own = (['dawn', 'day', 'dusk', 'night'] as const).map(light => ({ ...photo(`own-${light}`, 'day'), set: { look: 'village', light } })), trips = [...Array.from({ length: 12 }, (_, i) => photo(`d${i}`, 'day')), ...Array.from({ length: 5 }, (_, i) => photo(`n${i}`, 'night'))];
+  for (const [name, photos, off] of [['its own pictures', [...own, ...trips], []], ['drawn ones', trips, []], ['one drawn one', trips, drawn.slice(1)], ['one light only', [own[1]!, ...trips], drawn.slice(1)]] as [string, ScenePhoto[], string[]][]) {
+    const s: Scenes = { off, photos }, seen = new Set<string>(); let last = '', turn = -1, mine = 0, turns = 0;
+    for (let h = 0; h < 366 * 24; h++) { const m = moment(instant('2026-12-26', '12:00') + h * 3_600_000); if (m.turn === turn) continue; turn = m.turn; const id = choose(s, drawn, m, 'village'); assert.notEqual(id, last, name); last = id; seen.add(id); turns++; if (/^own|^(one|two|three|four)$/.test(id)) mine++; }
+    assert.ok(mine / turns > 0.45 && mine / turns < 0.55, `${name}: ${mine} of ${turns}`); assert.ok(trips.every(t => seen.has(t.id)), `${name}: every trip gets seen`);
+  }
+});
+
 test('a picture says which look it belongs to, in a hidden line or its name', () => {
   const looks = ['storybook', 'meadow', 'village'];
   assert.deepEqual(belongs('\xff\xd8\xff\xfe..WW look=village light=dusk\xff\xe0', 'IMG_1.jpg', looks), { look: 'village', light: 'dusk' }); assert.deepEqual(belongs('', 'WW Meadow dawn (1).jpg', looks), { look: 'meadow', light: 'dawn' });

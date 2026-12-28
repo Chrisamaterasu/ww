@@ -70,15 +70,15 @@ export interface PictureInfo { id: string; owner: PersonId; date: string; keep: 
 /** The pictures behind the countdown. Shared: either person can add, switch off or change when one shows. */
 export type Light = 'dawn' | 'day' | 'dusk' | 'night';
 export type When = 'day' | 'night' | 'any';
-/** ink: whether dark or light words read best on it. ground and sky: colours taken from the photo itself. */
-export interface ScenePhoto { id: string; owner: PersonId; when: When; ink: 'dark' | 'light'; ground: string; sky: string; set?: PictureSet }
+/** ink: whether dark or light words read best on it. ground and sky: colours taken from the photo itself. solo: picture already shows the couple, so WW hides the overlay characters. */
+export interface ScenePhoto { id: string; owner: PersonId; when: When; ink: 'dark' | 'light'; ground: string; sky: string; set?: PictureSet; solo?: true }
 /** A picture that belongs to one look and one time of day, where it takes the place of the drawn ones. */
 export interface PictureSet { look: string; light: Light }
 export interface Scenes { off: string[]; photos: ScenePhoto[] }
 /** The language someone reads plans in. */
 export type Reads = 'asis' | 'en' | 'zh';
 /** How the two of them are drawn, and the hair and clothes of the one on the right. */
-export type Couple = 'standing' | 'round' | 'letters';
+export type Couple = 'standing' | 'round' | 'letters' | 'toys';
 export type Hair = 'tied' | 'short';
 export type Wears = 'mixed' | 'green';
 export interface Prefs { battery: BatteryMode; briefAppointments: boolean; reads: Reads; couple: Couple; hair: Hair; wears: Wears }
@@ -172,8 +172,9 @@ export type Request =
   | { action: 'lines'; lines: string[] }
   | { action: 'words'; words: OwnWords }
   | { action: 'keep'; pictureId: string; keep: boolean }
-  | { action: 'scene-add'; id?: string; upload: string; when: When; ink: 'dark' | 'light'; ground: string; sky: string; set?: PictureSet }
+  | { action: 'scene-add'; id?: string; upload: string; when: When; ink: 'dark' | 'light'; ground: string; sky: string; set?: PictureSet; solo?: boolean }
   | { action: 'scene-when'; pictureId: string; when: When }
+  | { action: 'scene-solo'; pictureId: string; solo: boolean }
   | { action: 'scene-show'; scene: string; on: boolean }
   | { action: 'scene-remove'; pictureId: string }
   | { action: 'picture'; pictureId: string }
