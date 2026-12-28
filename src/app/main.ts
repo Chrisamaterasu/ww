@@ -1,6 +1,6 @@
 // Starts the app and connects every tap to what it does.
 import type { Failure, Feeling, How, Level, Need, Owner, Reply, Request, Scope, Snapshot, EntryType } from '../core/types.ts';
-import { addDays, agoText, isDate, mondayOf } from '../core/dates.ts';
+import { addDays, agoText, dayName, isDate, mondayOf } from '../core/dates.ts';
 import { charging } from '../core/words.ts';
 import { introSheet } from './intro.ts';
 import settings from '../settings.json' with { type: 'json' };
@@ -225,6 +225,22 @@ function dayWhy(date: string, v: string): unknown {
   const s = current()!, next = toggled(s.why?.[s.me]?.[date] ?? [], v); if (!next) { draw(); return toast(enough()); }
   return act({ action: 'levels', levels: {}, why: { [date]: next } });
 }
+/** What is in the open "My own words" box, tidied up. */
+const typedOwn = () => app.forms['own-text']?.replace(/\s+/g, ' ').trim() ?? '';
+/** Words typed onto one day are all it takes: no kind, no time. They go back in the box if they didn't get there. */
+async function dayOwn(date: string, text: string): Promise<void> {
+  const s = current()!, now = s.why?.[s.me]?.[date] ?? [], reopen = () => { if (stillOn('day') && !app.forms.own) { Object.assign(app.forms, { own: `why ${date}`, 'own-text': text }); draw(); } };
+  if (!now.includes(text) && now.length >= settings.say.whyMost) { reopen(); toast(enough()); return; }
+  app.forms.said = `${date}|${text}`;
+  if (now.includes(text)) draw();
+  else if (!(await act({ action: 'levels', levels: {}, why: { [date]: [...now, text] } }, `Added to ${date === s.today ? 'today' : dayName(date)}`)).ok) reopen();
+}
+/** On the page for several days, words still in the box count as picked. False when there is no room for them. */
+function busyOwn(): boolean {
+  const text = typedOwn(), { why } = sheets.busy; if (app.forms.own !== 'why' || !text) return true;
+  const next = why.includes(text) ? why : toggled(why, text); if (!next) { toast(enough()); return false; }
+  sheets.busy.why = next; delete app.forms.own; return true;
+}
 async function weekIs(monday: string, says: string): Promise<void> { const done = closer(); if ((await act({ action: 'week', monday, says: says || null }, says ? 'Saved' : 'Taken away')).ok) done(); }
 async function connect(link: Link): Promise<void> {
   pair(link); draw();
@@ -263,7 +279,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   'mood-open': () => { if (app.forms.moods === undefined) app.forms.moods = ''; else delete app.forms.moods; draw(); },
   'mood-set': v => { app.forms.moods = v; draw(); },
   'mood-picture': v => feeling(f => { if (f.sticker === v) delete f.sticker; else { f.sticker = v; delete f.how; } }),
-  day: v => { delete app.forms.own; openSheet('day', { date: v }); },
+  day: v => { delete app.forms.own; delete app.forms.said; openSheet('day', { date: v }); },
   entry: v => { const [id, date] = v.split('|'); openSheet('entry', { id: id!, date: date! }); },
   week: v => { const b = $('.weeks'); b.scrollBy({ left: +v * b.clientWidth, behavior: calm.matches ? 'instant' : 'smooth' }); },
   peek: v => { peek.ahead = Math.min(settings.today.daysAhead, Math.max(0, peek.ahead + +v)); draw(); },
@@ -278,11 +294,22 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   own: v => { app.forms.own = app.forms.own === v ? '' : v; app.forms['own-text'] = ''; draw(); document.querySelector<HTMLElement>('#own-words')?.focus(); },
   // kind: "vibe", "why" for the days being painted, "why 2026-12-28" for one day, or "week 2026-12-28".
   'own-save': kind => {
-    const text = app.forms['own-text']?.replace(/\s+/g, ' ').trim() ?? '', [what, date] = kind.split(' '); delete app.forms.own; if (!text) return draw();
+    const text = typedOwn(), [what, date] = kind.split(' '); if (!text) return document.querySelector<HTMLElement>('#own-words')?.focus();
+    if (what === 'why' && !date) { busyOwn(); return draw(); }
+    delete app.forms.own;
     if (what === 'vibe') return vibe(text, true);
     if (what === 'week') return weekIs(date!, text);
-    return date ? dayWhy(date, text) : doing['busy-why']!(text, document.body);
+    return dayOwn(date!, text);
   },
+  // Puts in whatever is still in a typing box first, so that nothing typed is lost.
+  done: () => {
+    const { own, rechargeOpen, recharge: charge } = app.forms, shut = closer();
+    if (own && typedOwn()) { if (own.startsWith('week')) return doing['own-save']!(own, document.body); void doing['own-save']!(own, document.body); }
+    if (rechargeOpen && charge?.trim() && !recharge(charge.trim())) return; // no room, and it says so
+    shut();
+  },
+  // Words on a day can have a time as well, for whoever wants one.
+  'said-plan': v => { const at = v.indexOf('|'); add.startSaid(v.slice(0, at), v.slice(at + 1)); openSheet('add'); },
   'say-week': v => { delete app.forms.own; openSheet('say-week', { date: v }); },
   'week-is': v => { const at = v.indexOf('|'); return weekIs(v.slice(0, at), v.slice(at + 1)); },
   'day-why': v => { const at = v.indexOf('|'); return dayWhy(v.slice(0, at), v.slice(at + 1)); },
@@ -318,12 +345,14 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   'busy-level': v => { const b = sheets.busy; b.level = b.level === v ? null : v as Level | ''; draw(); },
   'busy-why': v => { const next = toggled(sheets.busy.why, v); if (next) sheets.busy.why = next; else toast(enough()); draw(); },
   'busy-day': v => {
+    if (!busyOwn()) return;
     const { level, why, days: painted } = sheets.busy, was = painted[v];
     if (level === null && !why.length) { if (was) delete painted[v]; else toast('Pick how it looks or what fills it first.'); return draw(); }
     if (was && was.level === level && was.why.join('|') === why.join('|')) delete painted[v]; else painted[v] = { level, why };
     draw();
   },
   'busy-save': async () => {
+    if (app.forms.own === 'why' && typedOwn()) { if (busyOwn()) toast('Added. Now tap the days it fits.'); return draw(); }
     const done = closer(), painted = sheets.busy.days;
     if ((await act({ action: 'levels', levels: Object.fromEntries(Object.entries(painted).flatMap(([d, x]) => (x.level === null ? [] : [[d, x.level || null]]))), why: Object.fromEntries(Object.entries(painted).flatMap(([d, x]) => (x.why.length ? [[d, x.why]] : []))) }, 'Saved')).ok) { if (sheets.busy.days === painted) sheets.busy.days = {}; done(); }
   },

@@ -19,11 +19,15 @@ export interface Draft {
   face?: 'start' | 'end';
   /** Every plan there was when the panel was opened. */
   known?: Set<string>;
+  /** The words on a day that this gives a time to. */
+  said?: string;
 }
 export let draft: Draft = blank('');
 function blank(date: string): Draft { return { both: false, date, title: '', note: '', repeats: false, forward: false, more: false, scope: 'one', once: randomId() }; }
 
 export function startAdd(date: string, forward = false): void { draft = { ...blank(date), forward, both: forward }; }
+/** From words already on a day: they are its name, and what kind it is can stay unsaid. */
+export function startSaid(date: string, said: string): void { draft = { ...blank(date), type: 'other', title: said.slice(0, settings.add.titleLimit), said, more: true }; }
 export function startEdit(s: Snapshot, e: Entry): void {
   draft = { ...blank(e.startDate), id: e.id, repeating: !!e.repeats, type: e.type, both: e.owner === 'both', title: e.title ?? '', note: e.note ?? '',
     allDay: e.allDay, start: e.start, end: e.end, repeats: !!e.repeats, forward: !!e.forward, more: true,
@@ -124,8 +128,8 @@ export function addSheet(s: Snapshot): Sheet {
   const before = usedNames()[d.type!]?.slice(0, settings.add.namesShown) ?? [];
   const monday = mondayOf(s.today), weeks: [Scope, string, string][] = [['one', 'This one', 'Save this one'], ['later', 'This and later', 'Save this and later'], ['all', 'All of them', 'Save all of them']];
   return {
-    title: label(d.type!),
-    body: html`<button class="back" data-do="pick-type" data-v="">${icon('ui-left')}Something different</button>
+    title: d.said && d.type === 'other' ? d.said : label(d.type!),
+    body: html`<button class="back" data-do="pick-type" data-v="">${icon('ui-left')}${d.said ? 'Say what kind it is' : 'Something different'}</button>
       ${d.repeating && html`<h3>Which weeks</h3><div class="segments">${weeks.map(([v, t]) => choice('scope', v, t, d.scope === v, 'segment'))}</div>`}
       ${kinds.includes(d.type!) && html`<div class="choices">${kinds.map(k => choice('pick-type', k, settings.labels[k].under, d.type === k))}</div>`}
       <h3>Day</h3>

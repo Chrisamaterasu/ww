@@ -51,7 +51,7 @@ function themes(s: Snapshot): Safe {
 export const isMine = (s: Snapshot, e: Entry) => !e.outside && (e.owner === s.me || e.owner === 'both');
 
 export function daySheet(s: Snapshot, date: string): Sheet {
-  const you = other(s.me), list = onDay(s, date), mine = s.days[s.me][date];
+  const you = other(s.me), list = onDay(s, date), mine = s.days[s.me][date], made = s.why?.[s.me]?.[date] ?? [], said = made.find(w => app.forms.said === `${date}|${w}`), name = date === s.today ? 'today' : dayName(date);
   const f = date === s.today ? s.feelings[you] : null, power = date === s.today ? s.battery[you] : null;
   const row = (who: PersonId, l?: DayLevel) => l && html`<div class="day-person" data-who="${who}"><b>${who === s.me ? 'You' : s.people[who].name}</b>${levelChip(l, true, s.people[who].levels)}${eveningChip(eveningOf(s, who, date), true)}${who === you && power && battery(power)}${fills(s.why?.[who]?.[date] ?? [])}</div>`;
   return {
@@ -63,9 +63,13 @@ export function daySheet(s: Snapshot, date: string): Sheet {
       ${list.length ? html`<ul class="entries">${list.map(e => entryRow(s, e, date))}</ul>` : html`<p class="nothing">${mine ? html`${icon('level-free')}Nothing on.` : 'This day is not saved on this phone. It will show once you are back online.'}</p>`}
       ${s.open.includes(date) && html`<p class="open-line">${icon('ui-moon')}Evening: open</p>`}
       ${mine && html`<h3>How busy your day looks</h3><div class="choices">${choice('level', `${date}|`, 'Work it out for me', !mine.set)}${LEVELS.map(l => choice('level', `${date}|${l}`, s.people[s.me].levels?.[l] ?? settings.levelWords[l], !!mine.set && mine.level === l))}</div>
-        <h3>What fills it</h3><p class="hint">Tap them in order, up to ${settings.say.whyMost}. ${s.people[you].name} sees them on your day.</p>${fillChoices(s, 'day-why', s.why?.[s.me]?.[date] ?? [], date)}
+        <h3>What fills it</h3><p class="hint">Tap them in order, up to ${settings.say.whyMost}. They save as you tap, and ${s.people[you].name} sees them on your day.</p>${fillChoices(s, 'day-why', made, date)}
+        ${said && html`<button class="link-row" data-do="said-plan" data-v="${date}|${said}">${icon('ui-plus')}<span>Give "${said}" a time<small>Only if you want one. It goes into Plans as well.</small></span>${icon('ui-right')}</button>`}
         <button class="small-button quiet" data-do="busy-days">Do several days at once</button>`}`,
-    foot: html`<button class="main-button" data-do="add" data-v="${date}">${icon('ui-plus')}Add to ${date === s.today ? 'today' : dayName(date)}</button>`,
+    // The big button finishes what is on the page. Only when nothing has been said about the day does it start a plan.
+    foot: app.forms.own === `why ${date}` ? html`<button class="main-button" data-do="own-save" data-v="why ${date}">${icon('ui-plus')}Add to ${name}</button>`
+      : made.length ? html`<button class="plain-button" data-do="add" data-v="${date}">${icon('ui-plus')}Add a plan</button><button class="main-button" data-do="done">Done</button>`
+      : html`<button class="main-button" data-do="add" data-v="${date}">${icon('ui-plus')}Add a plan for ${name}</button>`,
   };
 }
 
@@ -151,7 +155,7 @@ export function meSheet(s: Snapshot): Sheet {
         : toggle('keen', s.keen.mine ? '' : '1', 'Keen for something tonight', s.keen.mine, `Stays private. It only shows if ${s.people[other(s.me)].name} taps it too.`)}
       <h3>Your day</h3>
       <button class="link-row" data-do="day" data-v="${s.today}"><span>See today's plans</span>${icon('ui-right')}</button>`,
-    foot: html`${s.feelings[s.me] && html`<button class="plain-button" data-do="clear-feeling">Clear</button>`}<button class="main-button" data-do="close">Done</button>`,
+    foot: html`${s.feelings[s.me] && html`<button class="plain-button" data-do="clear-feeling">Clear</button>`}<button class="main-button" data-do="done">Done</button>`,
   };
 }
 

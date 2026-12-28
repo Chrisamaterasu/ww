@@ -75,7 +75,7 @@ export function weekSheet(s: Snapshot, monday: string): Sheet {
       <div class="signs wide">${[...new Set([...(says ? [says] : []), ...lists(s).weeks])].map(w => sign('week-is', `${monday}|${w}`, w, says === w))}</div><div class="extras">${own.button}</div>${own.box}
       <p class="hint">Anything you type is here to pick next time.</p>
       <button class="link-row" data-do="busy-days">${icon('level-busy')}<span>Say what fills each day</span>${icon('ui-right')}</button>`,
-    ...(says && { foot: html`<button class="plain-button" data-do="week-is" data-v="${monday}|">Take it away</button><button class="main-button" data-do="close">Done</button>` }),
+    ...(says && { foot: html`<button class="plain-button" data-do="week-is" data-v="${monday}|">Take it away</button><button class="main-button" data-do="done">Done</button>` }),
   };
 }
 
