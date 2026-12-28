@@ -21,7 +21,8 @@ import { days, daysSheet, startDays, tapDay, toSave } from './days.ts';
 import { heard, named, planner, plannerSheet, startPlanner, untouched } from './planner.ts';
 import { prepare, still } from './image.ts';
 import { keepOnly, picture } from './pictures.ts';
-import { dress, hop, onNow } from './backdrop.ts';
+import { dress, hop, onNow, whenUp } from './backdrop.ts';
+import { settled, startSwiping } from './swipe.ts';
 import * as pool from './pool.ts';
 import { justUpdated, look as lookForNew, lookNowAndThen, restart, updates, watch } from './updates.ts';
 import { demo } from './no-demo.ts';
@@ -601,7 +602,7 @@ onPair.push(() => { save('note-draft', null); lastRead = 0; });
 app.repaint = draw;
 let before: string | undefined; // however "how it works" is closed, it has been seen
 startAtHome(); onMove(() => { const now = place().sheet; if (before === 'welcome' && now !== before) save('welcomed', true); before = now; draw(); });
-watch(news);
+watch(news); whenUp(settled); startSwiping(() => toast("That one isn't on this phone yet. Try again when you're online."));
 await loadTheme();
 draw();
 if (justUpdated()) toast('WW is now the newest version.');

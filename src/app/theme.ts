@@ -29,7 +29,7 @@ export async function loadTheme(id?: string): Promise<void> {
   for (const mode of ['light', 'dark'] as const)
     document.querySelector(`meta[name="theme-color"][media*="${mode}"]`)?.setAttribute('content', info.browserColour[mode]);
   Object.assign(theme, { extends: undefined, own: undefined, ...info, labels: info.labels ?? {}, id: pick.id });
-  if (id) { save('theme', id); picked = Date.now(); }
+  if (id) { save('theme', id); save('swiped', null); picked = Date.now(); }
 }
 /** What a look is called on this phone, and a few words about it. */
 export const lookName = (id: string): LookName => ({ name: id, ...theme.all.find(t => t.id === id), ...current()?.looks?.[id] });

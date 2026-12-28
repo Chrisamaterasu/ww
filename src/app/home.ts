@@ -34,14 +34,14 @@ const eveningIcon = (v: NonNullable<Evening>) => html`<span class="eve ${v.plan 
 const eveningName = (v: NonNullable<Evening>) => (v.plan ? `evening: ${labelsFor(v.plan, labels(), v.date).title}` : 'evening free');
 export const eveningChip = (v: Evening, long = false): Safe | false => !!v && html`<span class="evening">${eveningIcon(v)}<span>${!v.plan ? 'Evening free' : long ? labelsFor(v.plan, labels(), v.date).title : 'Evening plans'}</span></span>`;
 
-/** What the two of them are counting down to, or a few gold words that suit the picture. Adding something to look forward to is behind the plus. */
+/** A few gold words that suit the picture, and under them what the two of them are counting down to, if anything. Adding something to look forward to is behind the plus. */
 function countdown(s: Snapshot): Safe {
   const c = s.countdown, w = saying(s);
-  if (!c) return html`<p class="saying"><span>${w.words}</span>${w.means && html`<small>${w.means}</small>`}</p>`;
+  const gold = html`<p class="saying"><span>${w.words}</span>${w.means && html`<small>${w.means}</small>`}</p>`;
+  if (!c) return gold;
   const n = daysBetween(s.today, c.date);
-  return html`<button class="countdown" data-do="entry" data-v="${c.id}|${c.date}">
-    ${n > 1 && html`<span class="count">${n}</span>`}
-    <span class="count-words">${n > 1 ? 'days until' : n === 1 ? 'Tomorrow' : 'Today'}<b>${c.title}</b><small>${inChinese() ? dateZh(c.date) : shortDate(c.date)}</small></span></button>`;
+  return html`${gold}<button class="countdown" data-do="entry" data-v="${c.id}|${c.date}">
+    <span class="count-words"><span>${n > 1 ? html`<span class="count">${n}</span> days until` : n === 1 ? 'Tomorrow' : 'Today'}</span><b>${c.title}</b><small>${inChinese() ? dateZh(c.date) : shortDate(c.date)}</small></span></button>`;
 }
 
 /** One tap to say how today is. It goes once that's said, so the page stays short; the rest is behind your own card. */

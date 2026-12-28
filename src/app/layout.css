@@ -37,11 +37,15 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 /* The picture has its own light, so the words on it follow the picture and not the phone's light or dark setting. */
 .scene[data-ink="dark"] { --gold: var(--gold-day); --gold-gleam: var(--gold-day-gleam); } .scene[data-ink="light"] { --gold: var(--gold-night); --gold-gleam: var(--gold-night-gleam); }
 .scene[data-ink="dark"] { --scene-ink: var(--scene-ink-day); --scene-button: var(--scene-button-day); --scene-halo: var(--scene-halo-day); } .scene[data-ink="light"] { --scene-halo: var(--scene-halo-night); --scene-ink: var(--scene-ink-night); --scene-button: var(--scene-button-night); }
-/* A long title makes the picture taller instead of running into the two of them. */
-.scene.home-top { min-height: calc(max(var(--scene-height), min(100vw, 34rem) * 0.64) + var(--safe-top)); position: relative; isolation: isolate; background: none; padding-bottom: calc(var(--space-6) + var(--pair-width) * 0.56); }
+/* The words keep to the left, beside the two of them. A very long title makes the picture taller instead of reaching the cards. */
+.scene.home-top { min-height: calc(max(var(--scene-height), min(100vw, 34rem) * 0.64) + var(--safe-top)); position: relative; isolation: isolate; background: none; padding-bottom: calc(var(--space-6) * 2); }
 .backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--scene-sky); mask-image: linear-gradient(black calc(100% - 2.4rem), transparent calc(100% - 1.1rem)); pointer-events: none; }
 .layer { position: absolute; inset: 0; } .layer.fresh { animation: appear 0.8s ease both; } .layer[data-ink="dark"] { filter: brightness(var(--scene-dim)); }
 .view { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; } .shade { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Swiping sideways changes the picture; up and down still scrolls the page. The cards say so too, or a finger just above them is taken for theirs. */
+.home-top, .page-top { touch-action: pan-y pinch-zoom; -webkit-user-select: none; user-select: none; } .people { touch-action: pan-y pinch-zoom; } .view.fresh { animation: appear 0.4s ease both; }
+.which { position: absolute; left: var(--gutter); bottom: calc(var(--space-6) + var(--space-3)); padding: var(--space-1) var(--space-3); border-radius: var(--round-pill); background: var(--scene-button); color: var(--scene-ink); font-size: var(--text-s); font-weight: var(--weight-strong); pointer-events: none; animation: which 2.2s ease both; }
+@keyframes which { 0%, 100% { opacity: 0; } 12%, 78% { opacity: 1; } }
 .hill { position: absolute; inset: auto 0 0; width: 100%; height: 30%; } .pair { position: absolute; right: var(--gutter); bottom: calc(var(--space-6) + var(--space-1)); width: var(--pair-width); height: auto; }
 .scene { min-height: calc(var(--scene-height) + var(--safe-top)); padding: calc(var(--safe-top) + var(--space-2)) var(--gutter) 0; color: var(--scene-ink); }
 .top-line, .top-right { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
@@ -55,7 +59,7 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 .again[data-now="done"] > .icon { display: none; } .again[data-now="done"] .tick { display: grid; }
 .again:is([data-now="offline"], [data-now="new"]) { display: flex; align-items: center; gap: var(--space-2); width: auto; padding: 0 var(--space-4) 0 var(--space-3); } .again[data-now="offline"] .word:not(.new), .again[data-now="new"] .new { display: inline; }
 .scene .again[data-now="new"] { background: var(--accent); color: var(--accent-ink); font-weight: var(--weight-strong); }
-.countdown { text-shadow: 0 0 var(--space-3) var(--scene-halo); display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); min-height: var(--touch); font-family: var(--font-title); padding: 0 var(--space-1); }
+.countdown { text-shadow: 0 0 var(--space-3) var(--scene-halo); display: block; max-width: min(47%, 15rem); margin-top: var(--space-1); min-height: var(--touch); font-family: var(--font-title); padding: 0 var(--space-1); }
 /* A few gold words, kept to the left so they stay off the faces. A gleam passes over them now and then. */
 .saying { filter: drop-shadow(0 0 var(--space-1) var(--scene-halo)); max-width: min(47%, 15rem); margin: var(--space-2) 0 0 var(--space-1); font: italic var(--weight-title) var(--text-l) / 1.25 var(--font-saying); text-wrap: balance; color: var(--gold); animation: settle 1.4s var(--ease) both; }
 .saying span { background: linear-gradient(100deg, var(--gold) 0 44%, var(--gold-gleam) 50%, var(--gold) 56% 100%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding-inline-end: 0.12em; animation: gleam 9s ease-in-out 1.5s infinite; }
@@ -63,10 +67,11 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 @keyframes gleam { 0%, 70% { background-position: 100% 0; } 100% { background-position: 0 0; } }
 @keyframes settle { from { opacity: 0; translate: 0 var(--space-1); } }
 @media (forced-colors: active) { .saying span { background: none; color: inherit; } }
-.count { font-size: var(--text-count); font-weight: var(--weight-title); line-height: 0.95; }
-.count-words { display: grid; font-size: var(--text-m); line-height: 1.2; }
-.count-words b { font-size: var(--text-xl); font-weight: var(--weight-title); line-height: 1.1; }
-.count-words small { font-family: var(--font-body); font-size: var(--text-s); margin-top: var(--space-1); }
+/* Small, and in the same narrow column as the gold words above it, so it stays off the faces too. */
+.count { font-size: var(--text-xl); font-weight: var(--weight-title); line-height: 1; }
+.count-words { display: grid; font-size: var(--text-s); line-height: 1.2; }
+.count-words b { font-size: var(--text-m); font-weight: var(--weight-title); line-height: 1.15; }
+.count-words small { font-family: var(--font-body); font-size: var(--text-s); }
 .count-words { text-wrap: balance; }
 
 /* Two people */

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { belongs, choose, moment, outfit, ownLights, sun, TRIPS } from '../src/core/scene.ts';
+import { belongs, beside, choose, moment, outfit, ownLights, ring, sun, TRIPS } from '../src/core/scene.ts';
 import { readable } from '../src/app/photo.ts';
 import { shade } from '../src/app/shade.ts';
 import { instant, minutes } from '../src/core/dates.ts';
@@ -48,6 +48,20 @@ test('every picture gets a turn, never twice in a row, and always the same on bo
     assert.notEqual(id, 'two'); if (m.light === 'night' || m.light === 'dusk') assert.ok(!['p1', 'p2'].includes(id)); else assert.notEqual(id, 'p3');
   }
   assert.deepEqual([...seen].sort(), ['four', 'one', 'p1', 'p2', 'p3', 'p4', 'three']); assert.equal(repeats, 0);
+});
+
+test('a swipe goes through the look first, then its other times of day, then whatever else suits now', () => {
+  const own = (id: string, light: 'dawn' | 'day' | 'dusk' | 'night', look = 'village'): ScenePhoto => ({ ...photo(id, 'day'), set: { look, light } });
+  const s: Scenes = { off: ['rested', 'two'], photos: [own('m-dusk', 'dusk', 'meadow'), own('v-day', 'day'), photo('p-day', 'day'), own('v-dusk', 'dusk'), photo('p-night', 'night'), own('v-night', 'night'), own('m-day', 'day', 'meadow'), photo('rested', 'any')] };
+  assert.deepEqual(ring(s, drawn, 'dusk', 'village'), ['v-dusk', 'v-night', 'v-day', 'p-night', 'm-dusk']);
+  assert.deepEqual(ring(s, drawn, 'day', TRIPS), ['p-day', 'p-night', 'v-day', 'm-day'], 'the shared ones for now come before those for the evening');
+  assert.deepEqual(ring(s, drawn, 'day', 'storybook'), ['one', 'three', 'four', 'p-day', 'v-day', 'm-day'], 'a drawn look starts with its drawings');
+  for (const light of ['dawn', 'day', 'dusk', 'night'] as const) for (const look of ['village', 'meadow', 'storybook', TRIPS]) { const all = ring(s, drawn, light, look); assert.equal(new Set(all).size, all.length); assert.ok(!all.includes('rested') && !all.includes('two')); }
+});
+
+test('swiping goes round and round, both ways', () => {
+  const all = ['a', 'b', 'c']; assert.deepEqual([1, 2, 3, -1, -4].map(n => beside(all, 'a', n)), ['b', 'c', 'a', 'c', 'c']);
+  assert.equal(beside(all, 'z', 1), 'a', 'one that is not in the round leads to its start'); assert.equal(beside(all, 'z', -1), 'c'); assert.equal(beside(['a'], 'a', 1), 'a'); assert.equal(beside([], 'a', 1), 'a');
 });
 
 test('someone who has picked a look sees its pictures and nothing else, unless they ask for a mix', () => {

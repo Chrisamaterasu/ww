@@ -49,6 +49,19 @@ export function ownNow(scenes: Scenes, theme: string, light: Light): ScenePhoto[
 /** The lights for which a look has pictures of its own, switched on. The drawn ones rest at those times. */
 export const ownLights = (scenes: Scenes, theme: string): Light[] => [...new Set(scenes.photos.filter(p => p.set?.look === theme && !scenes.off.includes(p.id)).map(p => p.set!.light))];
 
+const ROUND: Light[] = ['dawn', 'day', 'dusk', 'night'];
+/** Everything a swipe goes through, in order: the look's own pictures for now, then its other times of day, then all the others that suit now.
+ * A look with pictures of its own leaves the drawn ones out, since the two kinds don't sit well side by side. */
+export function ring(scenes: Scenes, drawn: string[], light: Light, theme: string): string[] {
+  const up = scenes.photos.filter(p => !scenes.off.includes(p.id)), mine = up.filter(p => (theme === TRIPS ? !p.set : p.set?.look === theme));
+  const wait = (p: ScenePhoto) => (p.set ? (ROUND.indexOf(p.set.light) - ROUND.indexOf(light) + 4) % 4 : suits(p, light, theme) ? 0 : 1);
+  const own = mine.length ? [...mine].sort((x, y) => wait(x) - wait(y)).map(p => p.id) : drawn.filter(id => !scenes.off.includes(id));
+  const rest = up.filter(p => !mine.includes(p) && wait(p) === 0).sort((x, y) => +!!x.set - +!!y.set).map(p => p.id);
+  return [...own, ...rest];
+}
+/** The one so many places along, round and round. */
+export const beside = (ring: string[], id: string, by: number): string => { const all = ring.includes(id) ? ring : [id, ...ring], n = all.length; return all[(((all.indexOf(id) + by) % n) + n) % n]!; };
+
 /** Goes through everything that suits the light before starting again in a new order, and avoids showing the same one twice in a row.
  * A look shows its own pictures only. With mix on, the shared ones come in between: when there are more of those, the two kinds take turns, so the look someone picked is still seen. */
 export function choose(scenes: Scenes, drawn: string[], { light, turn }: Pick<Moment, 'light' | 'turn'>, theme = '', mix = true, look = 12): string {

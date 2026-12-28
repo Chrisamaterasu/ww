@@ -12,7 +12,7 @@ import { recordRow } from './record.ts';
 import { fillChoices, fills, fillsOf, saidRows, vibes } from './say.ts';
 import { moodPictures, moreTile, needSign, sign } from './signs.ts';
 import { palette, picked, seenTone, type Tone } from './tone.ts';
-import { hill, onNow, pairFile, sceneFile } from './backdrop.ts';
+import { due, hill, onNow, pairFile, sceneFile } from './backdrop.ts';
 import { moment, ownNow, TRIPS } from '../core/scene.ts';
 import { icon, inChinese, labels, lookName, mixing, sticker, theme } from './theme.ts';
 import { app, pending, recall } from './state.ts';
@@ -39,7 +39,7 @@ function tones(): Safe {
 }
 function themes(s: Snapshot): Safe {
   const { light, turn } = moment(Date.now()), own = new Map(theme.all.map(t => { const list = ownNow(s.scenes, t.id, light); return [t.id, list[turn % list.length]] as const; }));
-  const seen = theme.all.filter(t => t.id !== TRIPS || own.get(t.id)), painted = seen.filter(t => own.get(t.id)), plain = seen.filter(t => !own.get(t.id)), on = onNow(s), now = lookName(theme.id);
+  const seen = theme.all.filter(t => t.id !== TRIPS || own.get(t.id)), painted = seen.filter(t => own.get(t.id)), plain = seen.filter(t => !own.get(t.id)), on = onNow(s, due(s)), now = lookName(theme.id); // a swipe can lead to another theme's, which would sit oddly under this one's name
   const tiles = (list: typeof seen) => html`<div class="scene-tiles looks">${list.map(t => { const p = own.get(t.id), { name } = lookName(t.id); return html`<button type="button" class="scene-tile" data-do="theme" data-v="${t.id}" aria-pressed="${String(theme.id === t.id)}">${p ? html`<span class="picture" data-picture="${p.id}" data-keep="1"></span>` : html`<img class="picture" src="${t.picture}${light}.svg" alt="">`}<span><b>${name}</b>${theme.id === t.id && html`<small>In use</small>`}</span></button>`; })}</div>`;
   return html`<section class="themes"><h3>Theme</h3>
       <div class="look-now"><div class="framed">${on.photo ? html`<span class="picture" data-picture="${on.photo.id}" data-keep="1"></span>` : html`<img class="picture" src="${sceneFile(on.id, on.light)}" alt="">`}${on.photo && !on.photo.solo && hill(on.photo.ground)}${!on.photo?.solo && html`<img class="pair" src="${pairFile(s.prefs, on.pose)}" alt="">`}</div><p class="look-name" role="status"><b>${now.name}</b>${now.about && html` ${now.about}`}</p></div>

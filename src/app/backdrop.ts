@@ -5,6 +5,7 @@ import { choose, moment, outfit } from '../core/scene.ts';
 import { html, type Safe } from './html.ts';
 import { picture } from './pictures.ts';
 import { shadeWords } from './shade.ts';
+import { recall } from './state.ts';
 import { follow, seenTone } from './tone.ts';
 import { at, justPicked, mixing, theme } from './theme.ts';
 
@@ -16,20 +17,33 @@ export const pairFile = ({ couple, hair, wears }: Prefs, pose: Light | 'party') 
 export const sceneFile = (id: string, light: Light) => at(`scenes/${id}-${light}.svg`);
 const pale = (light: Light) => light === 'dusk' || light === 'night';
 
-const box = document.createElement('div'); box.className = 'backdrop'; box.dataset.kept = ''; box.setAttribute('aria-hidden', 'true');
-let wanted = '', showing = '', ink = 'dark', sky = '', retry = 0;
+export const box = document.createElement('div'); box.className = 'backdrop'; box.dataset.kept = ''; box.setAttribute('aria-hidden', 'true');
+let wanted = '', showing = '', ink = 'dark', sky = '', retry = 0, top: HTMLElement | null = null, settled = () => {};
+/** The picture that is up now, or the one coming in when it is being changed. */
+export const onTop = () => top;
+/** f: called whenever a different picture has gone up. */
+export const whenUp = (f: () => void): void => { settled = f; };
 
-async function put(key: string, src: string, { light, pair: them }: Now, photo?: ScenePhoto): Promise<void> {
+function make({ light, pair: them }: Now, photo?: ScenePhoto): HTMLElement {
   const layer = document.createElement('div'); layer.className = 'layer';
   layer.innerHTML = html`<img class="view" alt="" draggable="false"><canvas class="shade" width="1" height="1"></canvas>${photo && !photo.solo && hill(photo.ground)}${!photo?.solo && html`<img class="pair" src="${them}" alt="" draggable="false">`}`.text;
-  const view = layer.querySelector<HTMLImageElement>('.view'), pair = layer.querySelector<HTMLImageElement>('.pair'); if (view) view.src = src;
-  await Promise.all([view?.decode(), pair?.decode()].filter(Boolean)).catch(() => {});
+  layer.dataset.ink = photo ? photo.ink : pale(light) ? 'light' : 'dark'; layer.dataset.sky = photo ? photo.sky : theme.skies[light]; return layer;
+}
+const viewOf = (layer: HTMLElement) => layer.querySelector<HTMLImageElement>('.view')!;
+async function develop(layer: HTMLElement, src: string): Promise<void> {
+  const view = viewOf(layer), pair = layer.querySelector<HTMLImageElement>('.pair'); view.src = src;
+  await Promise.all([view.decode(), pair?.decode()].filter(Boolean)).catch(() => {});
+}
+/** Puts the buttons, the words and the phone's own bar in step with this picture. */
+function wear(layer: HTMLElement): void { top = layer; ink = layer.dataset.ink!; sky = layer.dataset.sky!; tint(); }
+
+async function put(key: string, src: string, now: Now, photo?: ScenePhoto): Promise<void> {
+  const layer = make(now, photo), view = viewOf(layer); await develop(layer, src);
   if (key !== wanted && showing) return; // something newer is already on its way
   const old = [...box.children]; showing = key;
-  ink = layer.dataset.ink = photo ? photo.ink : pale(light) ? 'light' : 'dark'; sky = photo ? photo.sky : theme.skies[light];
   if (old.length) layer.classList.add('fresh');
-  shadeWords(box, layer); box.append(layer); tint();
-  if (view?.naturalWidth && !(key.endsWith(' waiting') && seenTone())) follow(view); // a stand-in shown for a moment doesn't change the colours
+  shadeWords(box, layer); box.append(layer); wear(layer); settled();
+  if (view.naturalWidth && !(key.endsWith(' waiting') && seenTone())) follow(view); // a stand-in shown for a moment doesn't change the colours
   setTimeout(() => { for (const o of old) o.remove(); }, 900);
 }
 
@@ -39,13 +53,37 @@ function tint(): void {
 }
 
 /** A new title, a turned phone or a letter style that has just arrived all move the words. */
-const reshade = () => { const top = box.lastElementChild as HTMLElement | null; if (top) shadeWords(box, top); };
+const reshade = () => { if (top) shadeWords(box, top); };
 addEventListener('resize', reshade); void document.fonts?.ready.then(reshade);
 
-/** What is on now, on this phone: a photo from the shared list, or a drawn one by its name. */
-export function onNow(s: Snapshot): { id: string; light: Light; turn: number; pose: Light; photo?: ScenePhoto } {
-  const now = moment(Date.now()), id = choose(s.scenes, theme.scenes.map(x => x.id), now, theme.id, mixing() && !justPicked());
-  return { ...now, id, photo: s.scenes.photos.find(p => p.id === id) };
+const HOLD = 2 * 60 * 60_000;
+/** One this person has swiped to. It stays until the pictures would have changed anyway, and for two hours at least. */
+function swiped(s: Snapshot, turn: number): string | undefined {
+  const h = recall<{ id: string; theme: string; turn: number; at: number }>('swiped');
+  if (!h || h.theme !== theme.id || (h.turn !== turn && Date.now() - h.at > HOLD) || s.scenes.off.includes(h.id)) return undefined;
+  return s.scenes.photos.some(p => p.id === h.id) || theme.scenes.some(x => x.id === h.id) ? h.id : undefined;
+}
+/** What would be on by itself, without any swiping. */
+export const due = (s: Snapshot): string => choose(s.scenes, theme.scenes.map(x => x.id), moment(Date.now()), theme.id, mixing() && !justPicked());
+/** What is on now, on this phone: a photo from the shared list, or a drawn one by its name. light goes with the picture, time with the sky outside. */
+export function onNow(s: Snapshot, asked?: string): { id: string; light: Light; time: Light; turn: number; pose: Light; photo?: ScenePhoto } {
+  const now = moment(Date.now()), hand = asked ?? swiped(s, now.turn), id = hand ?? due(s), photo = s.scenes.photos.find(p => p.id === id);
+  return { ...now, time: now.light, light: (hand && photo?.set?.light) || now.light, id, photo };
+}
+type On = ReturnType<typeof onNow>;
+const dressed = (s: Snapshot, on: On) => { const pair = pairFile(s.prefs, outfit(on.pose, s.countdown?.date, melbourne(Date.now()).date)); return { ...on, pair, key: [theme.id, on.id, on.light, on.photo?.solo ? 'solo' : pair].join(' ') }; };
+
+/** A picture made ready beside the one that is up, for a swipe. ready: false if it couldn't be fetched. */
+export interface Made { id: string; key: string; layer: HTMLElement; ready: Promise<boolean> }
+export function build(s: Snapshot, id: string): Made {
+  const on = dressed(s, onNow(s, id)), { photo, key } = on, layer = make(on, photo), at = Date.now(); layer.style.backgroundColor = layer.dataset.sky!;
+  const ready = (photo ? picture(id, true) : Promise.resolve(sceneFile(id, on.light))).then(async data => { if (!data) return false; if (Date.now() - at > 60) viewOf(layer).classList.add('fresh'); await develop(layer, data); return true; });
+  return { id, key, layer, ready };
+}
+/** Makes it the one that is up. The colours follow once it has arrived. */
+export function take({ key, layer, ready }: Made): void {
+  wanted = showing = key; retry = 0; wear(layer);
+  void ready.then(ok => { if (ok && top === layer) { shadeWords(box, layer); if (viewOf(layer).naturalWidth) follow(viewOf(layer)); } });
 }
 
 let ready = '';
@@ -60,8 +98,7 @@ export function dress(s: Snapshot): void {
   const head = document.querySelector<HTMLElement>('.home-top, .page-top'); if (!head) return;
   if (box.parentElement !== head) head.prepend(box);
   tint(); ahead(s.prefs);
-  const plain = onNow(s), { id, photo } = plain, now = { ...plain, pair: pairFile(s.prefs, outfit(plain.pose, s.countdown?.date, melbourne(Date.now()).date)) }, drawn = theme.scenes.map(x => x.id);
-  const key = [theme.id, id, now.light, photo?.solo ? 'solo' : now.pair].join(' '), spare = drawn[now.turn % drawn.length]!;
+  const now = dressed(s, onNow(s)), { id, photo, key } = now, drawn = theme.scenes.map(x => x.id), spare = drawn[now.turn % drawn.length]!;
   if (key === wanted && !(retry && Date.now() > retry)) { reshade(); return; }
   wanted = key; retry = 0;
   if (!photo) { void put(key, sceneFile(id, now.light), now); return; }
@@ -76,5 +113,5 @@ export function dress(s: Snapshot): void {
 
 /** Tapping the picture makes the two of them hop. No reason. */
 export function hop(calm: boolean): void {
-  if (!calm) box.querySelector('.layer:last-child .pair')?.animate([{ translate: '0 0' }, { translate: '0 -14%', rotate: '-2deg' }, { translate: '0 0' }, { translate: '0 -6%', rotate: '1.5deg' }, { translate: '0 0' }], { duration: 620, easing: 'ease-out' });
+  if (!calm) top?.querySelector('.pair')?.animate([{ translate: '0 0' }, { translate: '0 -14%', rotate: '-2deg' }, { translate: '0 0' }, { translate: '0 -6%', rotate: '1.5deg' }, { translate: '0 0' }], { duration: 620, easing: 'ease-out' });
 }

@@ -28,7 +28,7 @@ export function poolSheet(s: Snapshot): Sheet {
   const named = (p: ScenePhoto) => (p.set ? `${lookName(p.set.look)}, ${LIGHTS[p.set.light].toLowerCase()}` : WHEN[p.when]), here = sets.filter(p => p.set!.look === theme.id), elsewhere = sets.filter(p => p.set!.look !== theme.id);
   return {
     title: 'Pictures at the top',
-    body: html`<p class="sub">They change five times a day with the light outside, from the theme you've picked. You share them, so a change here shows on both phones.</p>
+    body: html`<p class="sub">They change five times a day with the light outside, from the theme you've picked. Swipe the picture on Home to see another one, just on your phone. The list below is shared, so a change here shows on both.</p>
       ${room > 0 ? html`<label class="file-button">${icon('ui-picture')}<span>Add your own photos</span><input type="file" accept="image/*" multiple data-file="scenes"></label>`
         : html`<p class="hint">That's ${settings.scenes.most} photos, which is all that fits. Take one out to add another.</p>`}
       ${own.length > 0 && html`<h3>${lookName(TRIPS)}</h3>${tiles(own, p => WHEN[p.when])}`}
