@@ -133,6 +133,7 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 /* With very large text there is more room for words without the little pictures. */
 .day-plan { container-type: inline-size; } @container (max-width: 19em) { .slot .icon { display: none; } .slot { padding: var(--space-1); } .timetable { gap: var(--space-1); padding: 0 var(--space-1); } }
 .nothing { color: var(--ink-soft); }
+.slot .sticker { width: 1.7em; flex: none; } .slot.filled { padding-left: var(--space-2); }
 .now-line { grid-column: 1 / -1; display: flex; align-items: center; height: var(--space-2); }
 .now-line::before { content: ""; width: var(--space-2); height: var(--space-2); border-radius: var(--round-pill); background: var(--accent); } .now-line i { flex: 1; height: calc(var(--edge) * 1.4); background: var(--accent); }
 
@@ -147,6 +148,7 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 .days b { font-size: var(--text-s); color: var(--ink); min-width: 1.9em; text-align: center; border-radius: var(--round-pill); padding: 0.1em 0.2em; }
 .days .today b { background: var(--ink); color: var(--card); }
 .row-name { font-size: var(--text-s); padding: var(--space-1) var(--space-2) var(--space-1); }
+.week-fills { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 0; padding: var(--space-1) var(--space-2) var(--space-2); font-size: var(--text-s); line-height: 1.35; } .week-fills span { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .week-fills b { color: var(--ink-soft); font-weight: var(--weight-strong); }
 .row-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 2em; }
 .week-says { min-width: 0; padding: 0 var(--space-2); font-family: var(--font-note); font-size: var(--text-m); line-height: 1.1; text-align: right; text-wrap: balance; }
 button.week-says { min-height: var(--touch); display: inline-flex; align-items: center; gap: var(--space-1); } button.week-says .icon { flex: none; width: 1em; height: 1em; color: var(--ink-soft); } .week-says.empty { font-family: var(--font-body); font-size: var(--text-s); color: var(--ink-soft); }
@@ -195,6 +197,7 @@ button.week-says { min-height: var(--touch); display: inline-flex; align-items: 
 .entry .type-icon, .entry-head .type-icon, .suggestion .type-icon { width: calc(var(--touch) * 0.9); height: calc(var(--touch) * 0.9); border-radius: var(--round-pill); background: var(--accent-soft); color: var(--accent-soft-ink); flex: none; }
 .entry-text { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
 .under, .when { font-size: var(--text-s); color: var(--ink-soft); } .when { color: var(--ink); }
+.filled .fills { justify-content: flex-start; font-size: inherit; font-weight: inherit; color: inherit; } .entry.filled .sticker { width: calc(var(--touch) * 0.9); flex: none; }
 .entry-side { display: grid; justify-items: end; gap: var(--space-1); }
 /* One line for the usual things in a long list. Still a full-sized button. */
 .slim .entry-main { min-height: var(--touch); padding: 0; } .slim .entry-text { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); } .slim .entry-text b { font-size: inherit; }
@@ -302,7 +305,7 @@ button[aria-busy="true"] { opacity: 0.55; cursor: progress; }
 .entry-head { display: flex; gap: var(--space-4); align-items: flex-start; } .entry-head > div { display: grid; gap: var(--space-1); } .marks-line { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-top: var(--space-1); }
 .suggestion { padding: var(--space-3) 0; display: grid; gap: var(--space-3); } .suggestion + .suggestion { border-top: var(--edge) solid var(--line); } .suggestion-head { display: flex; gap: var(--space-3); align-items: center; } .suggestion-foot { display: flex; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; }
 .counts { display: grid; }
-.step, .tally { display: flex; align-items: center; gap: var(--space-2); } .step { justify-content: flex-end; min-height: var(--touch); color: var(--ink-soft); font-size: var(--text-s); font-weight: var(--weight-strong); } .step:focus { outline: none; } .sheet-foot .step { flex: 1; justify-content: center; }
+.step, .tally { display: flex; align-items: center; gap: var(--space-2); } .step { justify-content: flex-end; min-height: var(--touch); color: var(--ink-soft); font-size: var(--text-s); font-weight: var(--weight-strong); } .step:focus { outline: none; } .step.kept { justify-content: flex-start; margin: 0; } .sheet-foot .step { flex: 1; justify-content: center; }
 .step.good, .tally.good { color: var(--accent); } .tally.good { font-weight: var(--weight-strong); } .going .icon { animation: turn 1s linear infinite; } .suggestion.done .entry-text > * { color: var(--ink-soft); }
 .tips { display: grid; gap: var(--space-3); } .tips li { display: flex; gap: var(--space-3); } .tips .icon { color: var(--accent); }
 .letter { display: grid; gap: var(--space-4); background: var(--note); color: var(--note-ink); padding: var(--space-4); border-radius: calc(var(--round-s) / 2) var(--round-l) var(--round-s) var(--round-l); }

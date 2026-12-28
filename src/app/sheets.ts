@@ -9,13 +9,13 @@ import { html, type Safe } from './html.ts';
 import { away, eveningOf, eveningChip, WEEKS, weekTitle } from './home.ts';
 import { plannerRow } from './planner.ts';
 import { recordRow } from './record.ts';
-import { fillChoices, fills, fillsOf, vibes } from './say.ts';
+import { fillChoices, fills, fillsOf, saidRows, vibes } from './say.ts';
 import { moodPictures, moreTile, needSign, sign } from './signs.ts';
 import { palette, picked, seenTone, type Tone } from './tone.ts';
 import { hill, onNow, pairFile, sceneFile } from './backdrop.ts';
 import { moment, ownNow, TRIPS } from '../core/scene.ts';
 import { icon, inChinese, labels, lookName, mixing, sticker, theme } from './theme.ts';
-import { app, recall } from './state.ts';
+import { app, pending, recall } from './state.ts';
 import { demo } from './no-demo.ts';
 import { thisVersion, updates } from './updates.ts';
 
@@ -53,17 +53,18 @@ export const isMine = (s: Snapshot, e: Entry) => !e.outside && (e.owner === s.me
 export function daySheet(s: Snapshot, date: string): Sheet {
   const you = other(s.me), list = onDay(s, date), mine = s.days[s.me][date], made = s.why?.[s.me]?.[date] ?? [], said = made.find(w => app.forms.said === `${date}|${w}`), name = date === s.today ? 'today' : dayName(date);
   const f = date === s.today ? s.feelings[you] : null, power = date === s.today ? s.battery[you] : null;
-  const row = (who: PersonId, l?: DayLevel) => l && html`<div class="day-person" data-who="${who}"><b>${who === s.me ? 'You' : s.people[who].name}</b>${levelChip(l, true, s.people[who].levels)}${eveningChip(eveningOf(s, who, date), true)}${who === you && power && battery(power)}${fills(s.why?.[who]?.[date] ?? [])}</div>`;
+  const row = (who: PersonId, l?: DayLevel) => l && html`<div class="day-person" data-who="${who}"><b>${who === s.me ? 'You' : s.people[who].name}</b>${levelChip(l, true, s.people[who].levels)}${eveningChip(eveningOf(s, who, date), true)}${who === you && power && battery(power)}</div>`, words = saidRows(s, date);
   return {
     title: relativeDate(date, s.today),
     body: html`${(date === s.today || relativeDate(date, s.today) === 'Tomorrow') && html`<p class="sub">${longDate(date)}</p>`}
       ${f && (f.vibe || feelingText(f)) && html`<p class="said"><span>${s.people[you].name}</span>${f.vibe || feelingText(f, s.words)}${f.vibe && feelingText(f) && html`<small>${feelingText(f, s.words)}</small>`}</p>`}
       ${charging(f).length > 0 && html`<p class="chip recharge">${icon('type-recharge')}<span>${charging(f).join(', ')}</span></p>`}
       <div class="day-people">${row(you, s.days[you][date])}${row(s.me, mine)}</div>
-      ${list.length ? html`<ul class="entries">${list.map(e => entryRow(s, e, date))}</ul>` : html`<p class="nothing">${mine ? html`${icon('level-free')}Nothing on.` : 'This day is not saved on this phone. It will show once you are back online.'}</p>`}
+      ${list.length || words.length ? html`<ul class="entries">${words}${list.map(e => entryRow(s, e, date))}</ul>` : html`<p class="nothing">${mine ? html`${icon('level-free')}Nothing on.` : 'This day is not saved on this phone. It will show once you are back online.'}</p>`}
       ${s.open.includes(date) && html`<p class="open-line">${icon('ui-moon')}Evening: open</p>`}
       ${mine && html`<h3>How busy your day looks</h3><div class="choices">${choice('level', `${date}|`, 'Work it out for me', !mine.set)}${LEVELS.map(l => choice('level', `${date}|${l}`, s.people[s.me].levels?.[l] ?? settings.levelWords[l], !!mine.set && mine.level === l))}</div>
-        <h3>What fills it</h3><p class="hint">Tap them in order, up to ${settings.say.whyMost}. They save as you tap, and ${s.people[you].name} sees them on your day.</p>${fillChoices(s, 'day-why', made, date)}
+        <h3>What fills your day</h3><p class="hint">Tap them in order, up to ${settings.say.whyMost}. They save as you tap.</p>${fillChoices(s, 'day-why', made, date)}
+        ${made.length > 0 && html`<p class="step kept ${pending() ? '' : 'good'}" role="status">${pending() ? 'Saving...' : html`${icon('ui-check')}<span>Saved for ${name}. ${s.people[you].name} can see it too.</span>`}</p>`}
         ${said && html`<button class="link-row" data-do="said-plan" data-v="${date}|${said}">${icon('ui-plus')}<span>Give "${said}" a time<small>Only if you want one. It goes into Plans as well.</small></span>${icon('ui-right')}</button>`}
         <button class="small-button quiet" data-do="busy-days">Do several days at once</button>`}`,
     // The big button finishes what is on the page. Only when nothing has been said about the day does it start a plan.

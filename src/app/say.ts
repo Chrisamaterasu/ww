@@ -1,15 +1,15 @@
 // Everything people put in their own words: moods, what fills a day, whole weeks, and names for how busy a day is.
 import settings from '../settings.json' with { type: 'json' };
 import type { DayLevel, EntryType, How, Need, PersonId, Say, Snapshot } from '../core/types.ts';
-import { addDays, dayNumber, mondayOf, range, sayTime } from '../core/dates.ts';
+import { addDays, dayNumber, dayShort, mondayOf, range, sayTime } from '../core/dates.ts';
 import { LEVELS } from '../core/week.ts';
 import { dayWord, shortLabel } from '../core/words.ts';
-import { choice, onDay, other } from './bits.ts';
+import { choice, onDay, other, ownerTag } from './bits.ts';
 import { eveningOf, weekTitle, WEEKS } from './home.ts';
 import { html, type Safe } from './html.ts';
-import { icon, inChinese, labels } from './theme.ts';
+import { icon, inChinese, labels, sticker } from './theme.ts';
 import { app } from './state.ts';
-import { setOf, sign } from './signs.ts';
+import { setOf, sign, signFor } from './signs.ts';
 import type { Sheet } from './sheets.ts';
 
 const lists = (s: Snapshot): Say => s.say ?? { vibes: [], why: settings.say.why, weeks: settings.say.weeks };
@@ -44,6 +44,16 @@ export function fillsOf(s: Snapshot, who: PersonId, date: string): string[] {
   return due.map(e => shortLabel(e, labels(), date) + (e.start && e.startDate === date && !inChinese() ? ` from ${sayTime(e.start)}` : ''));
 }
 export const fills = (list: string[]): Safe | false => list.length > 0 && html`<span class="fills">${list.map((x, i) => html`${i > 0 && html`${icon('ui-right')}<span class="sr">then</span>`}<span>${x}</span>`)}</span>`;
+/** The words someone put on a day, exactly those and nothing worked out. */
+export const saidOf = (s: Snapshot, who: PersonId, date: string): string[] => s.why?.[who]?.[date] ?? [];
+/** They stand among the day's plans, with whose they are, on both phones. */
+export const saidRows = (s: Snapshot, date: string): Safe[] => [other(s.me), s.me].filter(who => saidOf(s, who, date).length).map(who => html`<li class="entry filled"><div class="entry-main">${sticker(signFor(saidOf(s, who, date)[0]!))}<span class="entry-text"><b>${fills(saidOf(s, who, date))}</b></span><span class="entry-side">${ownerTag(s, who)}</span></div></li>`);
+/** Under someone's week, from today on: a square only has room for a dot. The squares already say it aloud. */
+const WEEK_SAYS = 4;
+export function weekFills(s: Snapshot, who: PersonId, dates: string[]): Safe | false {
+  const days = dates.filter(d => d >= s.today && saidOf(s, who, d).length), more = days.length - WEEK_SAYS;
+  return days.length > 0 && html`<p class="week-fills" data-who="${who}" aria-hidden="true">${days.slice(0, WEEK_SAYS).map(d => html`<span><b>${dayShort(d)}</b> ${saidOf(s, who, d).join(', ')}</span>`)}${more > 0 && html`<span>and ${more} more in Plans</span>`}</p>`;
+}
 /** Adds one at the end, or takes it out. Null when there is no room for another. */
 export const toggled = (list: string[], v: string): string[] | null => (list.includes(v) ? list.filter(x => x !== v) : list.length >= settings.say.whyMost ? null : [...list, v]);
 export function fillChoices(s: Snapshot, action: string, chosen: string[], before = ''): Safe {

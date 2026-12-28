@@ -11,7 +11,7 @@ import { daysRow } from './days.ts';
 import { kindWords } from './kind.ts';
 import { calendarRow } from './sheets.ts';
 import { recall } from './state.ts';
-import { fills, fillsOf, weekSays } from './say.ts';
+import { fills, fillsOf, saidOf, saidRows, weekFills, weekSays } from './say.ts';
 import { saying } from './saying.ts';
 import { moreTile } from './signs.ts';
 import { html, type Safe } from './html.ts';
@@ -76,7 +76,7 @@ function week(s: Snapshot): Safe {
           <div class="heat">${dates.map(d => {
             const l = s.days[who][d], own = s.people[who].levels, made = s.why?.[who]?.[d], lit = s.keen.match && d === s.today, eve = eveningOf(s, who, d);
             return html`<button data-do="day" data-v="${d}" data-level="${levelKey(l)}" class="${lit ? 'lit' : ''}" aria-label="${who === s.me ? 'You' : s.people[who].name}, ${longDate(d)}: ${l ? dayWords(l, own) : 'not saved on this phone'}${made && `, ${made.join(', then ')}`}${eve && `, ${eveningName(eve)}`}" ${made ? 'data-made=""' : ''}>${l ? html`${icon(`level-${levelKey(l)}`)}<span>${dayWord(l, own)}</span>${eve && eveningIcon(eve)}` : html`<span>?</span>`}</button>`;
-          })}</div>`)}</div>`;
+          })}</div>${weekFills(s, who, dates)}`)}</div>`;
     })}</div>
     <p class="eve-key"><span class="evening"><span class="eve">${icon('ui-moon')}</span>Evening free</span><span class="evening"><span class="eve taken">${icon('type-social')}</span>Evening plans</span></p>
   </section>`;
@@ -130,9 +130,9 @@ export function plans(s: Snapshot, row: (e: Snapshot['entries'][number], d: stri
       ${soon.length > 0 && html`<section class="open-evenings"><h2>${icon('ui-moon')}Open evenings</h2><p>${soon.map(d => html`<button class="chip open" data-do="day" data-v="${d}">${d === s.today ? 'Tonight' : `${dayShort(d)} ${dayNumber(d)}`}</button>`)}</p></section>`}
       ${Array.from({ length: WEEKS }, (_, i) => {
         const monday = addDays(first, i * 7);
-        const days = range(monday, 7).filter(d => d >= s.today).map(d => [d, onDay(s, d)] as const).filter(([, l]) => l.length);
+        const days = range(monday, 7).filter(d => d >= s.today).map(d => [d, onDay(s, d)] as const).filter(([d, l]) => l.length || saidOf(s, s.me, d).length || saidOf(s, other(s.me), d).length);
         return days.length > 0 && html`<section class="plan-week"><h2>${weekTitle(i, monday)}</h2>
-          ${days.map(([d, list]) => html`<div class="plan-day"><h3><button data-do="day" data-v="${d}">${d === s.today ? 'Today' : longDate(d)}${s.open.includes(d) && html`<span class="open-mark">${icon('ui-moon')}open</span>`}</button></h3><ul>${list.map(e => row(e, d))}</ul></div>`)}</section>`;
+          ${days.map(([d, list]) => html`<div class="plan-day"><h3><button data-do="day" data-v="${d}">${d === s.today ? 'Today' : longDate(d)}${s.open.includes(d) && html`<span class="open-mark">${icon('ui-moon')}open</span>`}</button></h3><ul>${saidRows(s, d)}${list.map(e => row(e, d))}</ul></div>`)}</section>`;
       })}
       ${s.later.length > 0 && html`<section class="plan-week"><h2>Later</h2>${s.later.map(e => html`<div class="plan-day"><h3>${longDate(e.startDate)}${e.startDate.slice(0, 4) !== s.today.slice(0, 4) && ` ${e.startDate.slice(0, 4)}`}</h3><ul>${row(e, e.startDate)}</ul></div>`)}</section>`}
     </main>`;
