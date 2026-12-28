@@ -1,5 +1,6 @@
 {
   "name": "Cosy Window",
+  "about": "A window seat, plants and puzzles",
   "extends": "storybook",
   "browserColour": { "light": "#b6d8e6", "dark": "#131736" },
   "scenes": [

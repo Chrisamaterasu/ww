@@ -14,5 +14,9 @@ sw.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || u.origin !== sw.location.origin) return;
   if (e.request.mode === 'navigate') {
     e.respondWith(fetch(e.request).catch(async () => (await caches.match('./')) ?? Response.error()));
-  } else e.respondWith(caches.match(e.request).then(hit => hit ?? fetch(e.request)));
+  } else e.respondWith(caches.match(e.request).then(hit => hit ?? fetch(e.request).then(r => {
+    // The two of them, in whichever style and clothes this phone uses.
+    if (r.ok && u.pathname.includes('/pair/')) { const copy = r.clone(); e.waitUntil(caches.open(NAME).then(c => c.put(e.request, copy))); }
+    return r;
+  })));
 });

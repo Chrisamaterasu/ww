@@ -5,7 +5,7 @@ import { choose, moment, outfit } from '../core/scene.ts';
 import { html, type Safe } from './html.ts';
 import { picture } from './pictures.ts';
 import { shadeWords } from './shade.ts';
-import { at, theme } from './theme.ts';
+import { at, justPicked, mixing, theme } from './theme.ts';
 
 /** For photos: a paper hill in the photo's own colour, for the two of them to stand on. */
 export const hill = (colour: string): Safe => html`<svg class="hill" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path fill="${colour}" opacity=".55" d="M0 74C160 34 330 92 520 66S830 8 1000 46V200H0Z"/><path fill="${colour}" d="M0 112C190 76 350 128 560 104S850 52 1000 84V200H0Z"/></svg>`;
@@ -40,12 +40,25 @@ function tint(): void {
 const reshade = () => { const top = box.lastElementChild as HTMLElement | null; if (top) shadeWords(box, top); };
 addEventListener('resize', reshade); void document.fonts?.ready.then(reshade);
 
+/** What is on now, on this phone: a photo from the shared list, or a drawn one by its name. */
+export function onNow(s: Snapshot): { id: string; light: Light; turn: number; pose: Light; photo?: ScenePhoto } {
+  const now = moment(Date.now()), id = choose(s.scenes, theme.scenes.map(x => x.id), now, theme.id, mixing() && !justPicked());
+  return { ...now, id, photo: s.scenes.photos.find(p => p.id === id) };
+}
+
+let ready = '';
+/** The rest of the day's drawings of the two of them, fetched ahead so they are there offline. */
+function ahead(p: Prefs): void {
+  const key = `${p.couple} ${p.hair} ${p.wears}`; if (key === ready || !navigator.onLine) return;
+  ready = key; setTimeout(() => { for (const pose of ['dawn', 'day', 'dusk', 'night', 'party'] as const) new Image().src = pairFile(p, pose); }, 2500);
+}
+
 /** Called after every redraw and a few times a minute. Does nothing unless the picture should change. */
 export function dress(s: Snapshot): void {
   const head = document.querySelector<HTMLElement>('.home-top'); if (!head) return;
   if (box.parentElement !== head) head.prepend(box);
-  tint();
-  const plain = moment(Date.now()), now = { ...plain, pair: pairFile(s.prefs, outfit(plain.pose, s.countdown?.date, melbourne(Date.now()).date)) }, drawn = theme.scenes.map(x => x.id), id = choose(s.scenes, drawn, now, theme.id), photo = s.scenes.photos.find(p => p.id === id);
+  tint(); ahead(s.prefs);
+  const plain = onNow(s), { id, photo } = plain, now = { ...plain, pair: pairFile(s.prefs, outfit(plain.pose, s.countdown?.date, melbourne(Date.now()).date)) }, drawn = theme.scenes.map(x => x.id);
   const key = [theme.id, id, now.light, photo?.solo ? 'solo' : now.pair].join(' '), spare = drawn[now.turn % drawn.length]!;
   if (key === wanted && !(retry && Date.now() > retry)) { reshade(); return; }
   wanted = key; retry = 0;

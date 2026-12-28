@@ -10,8 +10,9 @@ import { away, eveningOf, eveningChip, WEEKS, weekTitle } from './home.ts';
 import { plannerRow } from './planner.ts';
 import { recordRow } from './record.ts';
 import { fillChoices, fills, fillsOf, vibes } from './say.ts';
-import { pairFile } from './backdrop.ts';
-import { icon, inChinese, labels, sticker, theme } from './theme.ts';
+import { hill, onNow, pairFile, sceneFile } from './backdrop.ts';
+import { moment, ownNow, TRIPS } from '../core/scene.ts';
+import { icon, inChinese, labels, lookName, mixing, sticker, theme } from './theme.ts';
 import { app, recall } from './state.ts';
 import { demo } from './no-demo.ts';
 
@@ -24,11 +25,17 @@ const couple = (s: Snapshot) => html`<h3>The characters</h3>
       <div class="scene-tiles couples">${(Object.entries(settings.couple) as [Couple, string][]).map(([v, name]) => html`<button type="button" class="scene-tile" data-do="couple" data-v="${v}" aria-pressed="${String(s.prefs.couple === v)}"><span class="framed whole"><img class="pair" src="${pairFile({ ...s.prefs, couple: v }, 'day')}" alt=""></span><span><b>${name}</b>${s.prefs.couple === v && html`<small>In use</small>`}</span></button>`)}</div>
       ${wardrobe(s, 'hair', 'hair')}${wardrobe(s, 'wears', 'clothes')}
       <p class="hint">${/iPhone|iPad/.test(navigator.userAgent) ? 'Only changes what you see, here and in the widget.' : 'Only changes what you see.'}</p>`;
-/** A look is shown by a picture of its own when it has one, and otherwise by a drawn one. */
-const cover = (s: Snapshot, { id, picture }: { id: string; picture: string }) => {
-  const light = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day', own = s.scenes.photos.find(p => p.set?.look === id && p.set.light === light && !s.scenes.off.includes(p.id));
-  return own ? html`<span class="picture" data-picture="${own.id}" data-keep="1"></span>` : html`<picture><source srcset="${picture}night.svg" media="(prefers-color-scheme: dark)"><img class="picture" src="${picture}day.svg" alt=""></picture>`;
-};
+/** Themes with pictures of their own come first, each shown by the one it would put at the top just now. The rest are the simple drawings. */
+function themes(s: Snapshot): Safe {
+  const { light, turn } = moment(Date.now()), own = new Map(theme.all.map(t => { const list = ownNow(s.scenes, t.id, light); return [t.id, list[turn % list.length]] as const; }));
+  const seen = theme.all.filter(t => t.id !== TRIPS || own.get(t.id)), painted = seen.filter(t => own.get(t.id)), plain = seen.filter(t => !own.get(t.id)), on = onNow(s), now = lookName(theme.id);
+  const tiles = (list: typeof seen) => html`<div class="scene-tiles looks">${list.map(t => { const p = own.get(t.id), { name } = lookName(t.id); return html`<button type="button" class="scene-tile" data-do="theme" data-v="${t.id}" aria-pressed="${String(theme.id === t.id)}">${p ? html`<span class="picture" data-picture="${p.id}" data-keep="1"></span>` : html`<img class="picture" src="${t.picture}${light}.svg" alt="">`}<span><b>${name}</b>${theme.id === t.id && html`<small>In use</small>`}</span></button>`; })}</div>`;
+  return html`<section class="themes"><h3>Theme</h3>
+      <div class="look-now"><div class="framed">${on.photo ? html`<span class="picture" data-picture="${on.photo.id}" data-keep="1"></span>` : html`<img class="picture" src="${sceneFile(on.id, on.light)}" alt="">`}${on.photo && !on.photo.solo && hill(on.photo.ground)}${!on.photo?.solo && html`<img class="pair" src="${pairFile(s.prefs, on.pose)}" alt="">`}</div><p class="look-name" role="status"><b>${now.name}</b>${now.about && html` ${now.about}`}</p></div>
+      <p class="hint">Tap one to put its pictures at the top and its colours all through WW. The pictures change with the time of day. Only this phone changes.</p>
+      ${painted.length > 0 && tiles(painted)}${plain.length > 0 && html`${painted.length > 0 && html`<h4>Simple drawings</h4>`}${tiles(plain)}`}
+      ${theme.id !== TRIPS && own.get(TRIPS) && toggle('mix', mixing() ? '' : '1', 'Mix in our trips and photos', mixing(), `They take turns with ${now.name}.`)}</section>`;
+}
 export const isMine = (s: Snapshot, e: Entry) => !e.outside && (e.owner === s.me || e.owner === 'both');
 
 export function daySheet(s: Snapshot, date: string): Sheet {
@@ -176,9 +183,7 @@ export function settingsSheet(s: Snapshot): Sheet {
     body: html`
       ${plannerRow(s)}
       ${recordRow}
-      <h3>Look</h3>
-      <div class="scene-tiles looks">${theme.all.map(t => html`<button type="button" class="scene-tile" data-do="theme" data-v="${t.id}" aria-pressed="${String(theme.id === t.id)}">${cover(s, t)}<span><b>${t.name}</b>${theme.id === t.id && html`<small>In use</small>`}</span></button>`)}</div>
-      <p class="hint">Just for this phone. Light or dark follows your phone's own setting.</p>
+      ${themes(s)}
       <button class="link-row" data-do="scenes">${icon('ui-picture')}<span>Pictures at the top</span>${icon('ui-right')}</button>
       ${couple(s)}
       <h3>On your home page</h3>

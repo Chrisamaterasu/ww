@@ -20,7 +20,7 @@ import { days, daysSheet, startDays, tapDay, toSave } from './days.ts';
 import { heard, named, planner, plannerSheet, startPlanner, untouched } from './planner.ts';
 import { prepare, still } from './image.ts';
 import { keepOnly, picture } from './pictures.ts';
-import { dress, hop } from './backdrop.ts';
+import { dress, hop, onNow } from './backdrop.ts';
 import * as pool from './pool.ts';
 import { demo } from './no-demo.ts';
 
@@ -40,7 +40,7 @@ function pairing(): Safe {
     <button class="main-button" data-do="pair">Open</button>${demo.pairing()}</div></main>`;
 }
 
-let mark = '';
+let mark = '', scene = '';
 function draw(): void {
   if (!theme.id) return; // the phone can ask for a redraw before the look has arrived
   const s = current(), at = place();
@@ -51,7 +51,7 @@ function draw(): void {
       <button class="add" data-do="add" data-v="${s.today}" aria-label="Add a plan">${icon('ui-plus')}</button>
       <button data-do="go" data-v="plans" aria-current="${at.view === 'plans' ? 'page' : 'false'}">${icon('ui-list')}<span>Plans</span></button></nav>`, at.view);
   drawSheet(s);
-  ago(); weekName(); void pictures(); dress(s);
+  ago(); weekName(); void pictures(); dress(s); scene = onNow(s).id;
   mark = timetableMark(s);
 }
 
@@ -243,6 +243,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   peek: v => { peek.ahead = Math.min(settings.today.daysAhead, Math.max(0, peek.ahead + +v)); draw(); },
   'home-show': v => { const gone = away(); save('away', gone.includes(v) ? gone.filter(x => x !== v) : [...gone, v]); draw(); },
   theme: async v => { await loadTheme(v); draw(); },
+  mix: v => { save('mix', !!v); draw(); },
 
   how: v => feeling(f => { if (f.how === v) delete f.how; else f.how = v as How; }),
   vibe: v => vibe(v),
@@ -393,7 +394,8 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   keep: v => { const [pictureId, on] = v.split('|'); return act({ action: 'keep', pictureId: pictureId!, keep: !!on }); },
 
   scenes: () => { if (pool.adding.sent) return openSheet('photos'); pool.adding.files = []; openSheet('scenes'); }, // while photos are still being saved, this shows how far along they are
-  scene: v => openSheet('scene', { id: v }),
+  scene: v => { delete app.forms['scene-words']; delete app.forms['scene-means']; openSheet('scene', { id: v }); },
+  'scene-words': v => { const p = current()!.scenes.photos.find(x => x.id === v), said = (k: 'words' | 'means') => app.forms[`scene-${k}`] ?? p?.[k] ?? ''; return act({ action: 'scene-words', pictureId: v, words: said('words'), means: said('means') }, 'Saved'); },
   'scene-show': v => { const [scene, on] = v.split('|'); return act({ action: 'scene-show', scene: scene!, on: !!on }); },
   'scene-solo': v => { const [pictureId, on] = v.split('|'); return act({ action: 'scene-solo', pictureId: pictureId!, solo: !!on }); },
   'scene-when': v => { const [pictureId, when] = v.split('|'); return act({ action: 'scene-when', pictureId: pictureId!, when: when as never }); },
@@ -535,7 +537,7 @@ addEventListener('offline', () => { app.offline = true; draw(); });
 setInterval(() => {
   ago();
   const s = current(); // the "now" line moves on by itself, but never while someone is in the middle of something
-  if (s && !document.hidden && place().view === 'home' && !place().sheet) { if (timetableMark(s) !== mark) draw(); else dress(s); }
+  if (s && !document.hidden && place().view === 'home' && !place().sheet) { if (timetableMark(s) !== mark || onNow(s).id !== scene) draw(); else dress(s); }
 }, 20_000);
 setInterval(() => { if (!document.hidden) void refresh(); }, 5 * 60_000);
 

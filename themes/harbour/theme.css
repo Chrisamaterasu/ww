@@ -42,6 +42,9 @@
   --scene-sky: #9ccbd9;
   --scene-ink-day: #0e2f3d;
   --scene-ink-night: #f2fbff;
+  --gold-day: #7a4a00;    --gold-day-gleam: #c08417;
+  --gold-night: #ffdc7d;  --gold-night-gleam: #fffbe8;
+  --gold: var(--gold-day);    --gold-gleam: var(--gold-day-gleam);
   --scene-button-day: rgb(255 255 255 / 0.75);
   --scene-button-night: rgb(10 30 40 / 0.55);
   --scene-halo-day: rgb(255 250 238 / 0.6);
@@ -55,6 +58,7 @@
   --font-title: "Trebuchet MS", "Avenir Next", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-body: system-ui, "Segoe UI", Roboto, sans-serif;
   --font-note: "Segoe Print", "Bradley Hand", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", cursive;
+  --font-saying: Georgia, "Noto Serif", "Songti SC", "Noto Serif CJK SC", "PingFang SC", "Noto Sans CJK SC", serif;
   --weight-title: 700;
   --weight-strong: 700;
   --leading: 1.35;
@@ -137,6 +141,7 @@
     --scene-sky: #0d1230;
     --scene-halo: var(--scene-halo-night);
     --scene-ink: var(--scene-ink-night);
+    --gold: var(--gold-night);  --gold-gleam: var(--gold-night-gleam);
     --scene-button: var(--scene-button-night);
     --scene-dim: 0.94;
 

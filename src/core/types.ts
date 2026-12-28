@@ -70,8 +70,10 @@ export interface PictureInfo { id: string; owner: PersonId; date: string; keep: 
 /** The pictures behind the countdown. Shared: either person can add, switch off or change when one shows. */
 export type Light = 'dawn' | 'day' | 'dusk' | 'night';
 export type When = 'day' | 'night' | 'any';
-/** ink: whether dark or light words read best on it. ground and sky: colours taken from the photo itself. solo: picture already shows the couple, so WW hides the overlay characters. */
-export interface ScenePhoto { id: string; owner: PersonId; when: When; ink: 'dark' | 'light'; ground: string; sky: string; set?: PictureSet; solo?: true }
+/** ink: whether dark or light words read best on it. ground and sky: colours taken from the photo itself. solo: picture already shows the couple, so WW hides the overlay characters. words: a line that goes with it, and what that means in English. */
+/** What a look is called here, when that differs from its own name. From the back end, so that private names stay private. */
+export interface LookName { name: string; about?: string }
+export interface ScenePhoto { id: string; owner: PersonId; when: When; ink: 'dark' | 'light'; ground: string; sky: string; set?: PictureSet; solo?: true; words?: string; means?: string }
 /** A picture that belongs to one look and one time of day, where it takes the place of the drawn ones. */
 export interface PictureSet { look: string; light: Light }
 export interface Scenes { off: string[]; photos: ScenePhoto[] }
@@ -80,7 +82,7 @@ export type Reads = 'asis' | 'en' | 'zh';
 /** How the two of them are drawn, and the hair and clothes of the one on the right. */
 export type Couple = 'standing' | 'round' | 'letters' | 'toys';
 export type Hair = 'tied' | 'short';
-export type Wears = 'mixed' | 'green';
+export type Wears = 'mixed' | 'green' | 'pink' | 'blue' | 'purple' | 'sunny';
 export interface Prefs { battery: BatteryMode; briefAppointments: boolean; reads: Reads; couple: Couple; hair: Hair; wears: Wears }
 
 /** A kind of day that keeps changing, which one person adds by tapping the days. Its name comes from the back end. */
@@ -110,6 +112,7 @@ export interface Snapshot {
   fun: Record<PersonId, FunView | null>;
   pictures: PictureInfo[];
   scenes: Scenes;
+  looks?: Record<string, LookName>;
   keen: { mine: boolean; match: boolean };
   prefs: Prefs;
   /** This person's own one-tap lines. The other person's are never sent. */
@@ -172,8 +175,9 @@ export type Request =
   | { action: 'lines'; lines: string[] }
   | { action: 'words'; words: OwnWords }
   | { action: 'keep'; pictureId: string; keep: boolean }
-  | { action: 'scene-add'; id?: string; upload: string; when: When; ink: 'dark' | 'light'; ground: string; sky: string; set?: PictureSet; solo?: boolean }
+  | { action: 'scene-add'; id?: string; upload: string; when: When; ink: 'dark' | 'light'; ground: string; sky: string; set?: PictureSet; solo?: boolean; words?: string; means?: string }
   | { action: 'scene-when'; pictureId: string; when: When }
+  | { action: 'scene-words'; pictureId: string; words: string; means: string }
   | { action: 'scene-solo'; pictureId: string; solo: boolean }
   | { action: 'scene-show'; scene: string; on: boolean }
   | { action: 'scene-remove'; pictureId: string }

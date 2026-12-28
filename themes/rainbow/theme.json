@@ -1,5 +1,6 @@
 {
   "name": "Rainbow",
+  "about": "Soft skies and bright colours",
   "extends": "storybook",
   "browserColour": {
     "light": "#a4d4f4",

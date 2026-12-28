@@ -30,6 +30,7 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 
 /* Top scene and countdown */
 /* The picture has its own light, so the words on it follow the picture and not the phone's light or dark setting. */
+.scene[data-ink="dark"] { --gold: var(--gold-day); --gold-gleam: var(--gold-day-gleam); } .scene[data-ink="light"] { --gold: var(--gold-night); --gold-gleam: var(--gold-night-gleam); }
 .scene[data-ink="dark"] { --scene-ink: var(--scene-ink-day); --scene-button: var(--scene-button-day); --scene-halo: var(--scene-halo-day); } .scene[data-ink="light"] { --scene-halo: var(--scene-halo-night); --scene-ink: var(--scene-ink-night); --scene-button: var(--scene-button-night); }
 /* A long title makes the picture taller instead of running into the two of them. */
 .scene.home-top { min-height: calc(max(var(--scene-height), min(100vw, 34rem) * 0.64) + var(--safe-top)); position: relative; isolation: isolate; background: none; padding-bottom: calc(var(--space-6) + var(--pair-width) * 0.56); }
@@ -49,8 +50,13 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 .again[data-now="done"] > .icon { display: none; } .again[data-now="done"] .tick { display: grid; }
 .again[data-now="offline"] { display: flex; align-items: center; gap: var(--space-2); width: auto; padding: 0 var(--space-4) 0 var(--space-3); } .again[data-now="offline"] .word { display: inline; }
 .countdown { text-shadow: 0 0 var(--space-3) var(--scene-halo); display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); min-height: var(--touch); font-family: var(--font-title); padding: 0 var(--space-1); }
-/* Nothing to count down to yet: a button like the ones above it. */
-.hope { margin-top: var(--space-2); text-align: left; line-height: 1.2; }
+/* A few gold words, kept to the left so they stay off the faces. A gleam passes over them now and then. */
+.saying { filter: drop-shadow(0 0 var(--space-1) var(--scene-halo)); max-width: min(47%, 15rem); margin: var(--space-2) 0 0 var(--space-1); font: italic var(--weight-title) var(--text-l) / 1.25 var(--font-saying); text-wrap: balance; color: var(--gold); animation: settle 1.4s var(--ease) both; }
+.saying span { background: linear-gradient(100deg, var(--gold) 0 44%, var(--gold-gleam) 50%, var(--gold) 56% 100%) 100% 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding-inline-end: 0.12em; animation: gleam 9s ease-in-out 1.5s infinite; }
+.saying small { display: block; margin-top: var(--space-1); font-size: var(--text-s); font-weight: 400; }
+@keyframes gleam { 0%, 70% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+@keyframes settle { from { opacity: 0; translate: 0 var(--space-1); } }
+@media (forced-colors: active) { .saying span { background: none; color: inherit; } }
 .count { font-size: var(--text-count); font-weight: var(--weight-title); line-height: 0.95; }
 .count-words { display: grid; font-size: var(--text-m); line-height: 1.2; }
 .count-words b { font-size: var(--text-xl); font-weight: var(--weight-title); line-height: 1.1; }
@@ -301,3 +307,8 @@ button[aria-busy="true"] { opacity: 0.55; cursor: progress; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 /* Small phones, and large text. */
 @media (max-width: 23.7rem) { .type-choice { gap: var(--space-2); } .person .battery { gap: var(--space-1); } .person .cell i { width: 0.23em; } }
+/* The theme in use. It stays in sight while the list below it scrolls, so every tap shows what it does. */
+.look-now { position: sticky; top: 0; z-index: 1; margin: 0 calc(var(--space-1) * -1); padding: var(--space-1); border: var(--edge) solid var(--card-edge); border-radius: var(--round-l); background: var(--card); box-shadow: var(--shadow-card); }
+.look-now .framed { aspect-ratio: 2; border-radius: var(--round-m); } .look-now .picture { height: 100%; aspect-ratio: auto; object-position: center bottom; } .look-now .picture img { object-position: center bottom; } .look-now .pair { width: 28%; }
+.look-name { margin: 0; padding: var(--space-1) var(--space-2) var(--space-2); font-size: var(--text-s); } .look-name b { display: block; font-family: var(--font-title); font-size: var(--text-l); line-height: 1.2; }
+.sheet h4 { margin: var(--space-3) 0 var(--space-2); font-size: var(--text-s); }

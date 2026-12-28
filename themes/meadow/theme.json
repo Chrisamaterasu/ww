@@ -1,5 +1,6 @@
 {
   "name": "Meadow",
+  "about": "Wildflowers, a pond and tall trees",
   "extends": "storybook",
   "browserColour": { "light": "#93cbd8", "dark": "#071a28" },
   "scenes": [{ "id": "elder", "name": "The old tree" }, { "id": "forest", "name": "Forest path" }, { "id": "wildflowers", "name": "Wildflowers" }, { "id": "bridge", "name": "Willow bridge" }],

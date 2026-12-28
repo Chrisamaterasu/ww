@@ -1,0 +1,29 @@
+{
+  "name": "Crystal Isles",
+  "about": "A sea city, a tall tower and islands in the sky",
+  "extends": "storybook",
+  "browserColour": {
+    "light": "#9fd4f1",
+    "dark": "#0f1a38"
+  },
+  "scenes": [
+    {
+      "id": "lake",
+      "name": "Lake"
+    },
+    {
+      "id": "coast",
+      "name": "Coast"
+    },
+    {
+      "id": "valley",
+      "name": "Valley"
+    }
+  ],
+  "skies": {
+    "dawn": "#d8d6ef",
+    "day": "#9fd4f1",
+    "dusk": "#3a2f63",
+    "night": "#0f1a38"
+  }
+}

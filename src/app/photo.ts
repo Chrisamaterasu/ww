@@ -23,11 +23,12 @@ function points(d: Uint8ClampedArray, x0: number, y0: number, x1: number, y1: nu
 }
 export const mean = (list: RGB[]): RGB => list.reduce<RGB>((s, c) => [s[0] + c[0] / list.length, s[1] + c[1] / list.length, s[2] + c[2] / list.length], [0, 0, 0]);
 
-export const fine = (night: boolean) => (l: number) => (night ? l <= 0.145 : l >= 0.32);
+/** gold: the words are gold, which needs a little more help than nearly black or nearly white. */
+export const fine = (night: boolean, gold = false) => (l: number) => (night ? l <= (gold ? 0.12 : 0.145) : l >= (gold ? 0.61 : 0.32));
 /** How much veil it takes before almost every one of these points is safe to put words on. */
-export function need(behind: RGB[], veil: RGB, ok: (l: number) => boolean, slack = 0.025): number {
-  for (let t = 0; t < 0.8; t += 0.04) if (behind.filter(c => !ok(light(blend(c, veil, t)))).length <= behind.length * slack) return t;
-  return 0.8;
+export function need(behind: RGB[], veil: RGB, ok: (l: number) => boolean, slack = 0.025, most = 0.8): number {
+  for (let t = 0; t < most; t += 0.04) if (behind.filter(c => !ok(light(blend(c, veil, t)))).length <= behind.length * slack) return t;
+  return most;
 }
 /** Dark or light words, whichever needs the thinner veil over the picture to reach 4.5 to 1 almost everywhere behind them.
  *  A pale veil washes a photo out, so it has to be clearly the thinner one, and more so for an evening picture. */

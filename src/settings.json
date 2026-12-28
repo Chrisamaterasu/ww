@@ -110,8 +110,8 @@
   "record": { "months": 24, "most": 330000 },
   "couple": { "standing": "Standing", "round": "Round ones", "letters": "Dressed-up W's", "toys": "Toy minis" },
   "hair": { "tied": "Tied back", "short": "Short" },
-  "wears": { "mixed": "Mixed", "green": "Greens" },
-  "scenes": { "most": 100, "width": 1200, "height": 768, "poses": { "dawn": "05:00", "day": "09:00", "dusk": "17:00", "night": "22:00" } },
+  "wears": { "mixed": "Mixed", "green": "Greens", "pink": "Pinks", "blue": "Blues", "purple": "Purples", "sunny": "Sunny" },
+  "scenes": { "most": 140, "words": 60, "width": 1200, "height": 768, "poses": { "dawn": "05:00", "day": "09:00", "dusk": "17:00", "night": "22:00" } },
   "labelsZh": {
     "ward": { "title": "医院大冒险", "under": "病房周", "short": "病房" },
     "oncall": { "title": "手机不离手", "under": "值班", "short": "值班" },

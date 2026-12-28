@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { belongs, choose, moment, outfit, ownLights, sun } from '../src/core/scene.ts';
+import { belongs, choose, moment, outfit, ownLights, sun, TRIPS } from '../src/core/scene.ts';
 import { readable } from '../src/app/photo.ts';
 import { shade } from '../src/app/shade.ts';
 import { instant, minutes } from '../src/core/dates.ts';
@@ -50,11 +50,20 @@ test('every picture gets a turn, never twice in a row, and always the same on bo
   assert.deepEqual([...seen].sort(), ['four', 'one', 'p1', 'p2', 'p3', 'p4', 'three']); assert.equal(repeats, 0);
 });
 
+test('someone who has picked a look sees its pictures and nothing else, unless they ask for a mix', () => {
+  const own = (id: string, light: 'dawn' | 'day' | 'dusk' | 'night', look = 'village'): ScenePhoto => ({ ...photo(id, 'day'), set: { look, light } }), all = (theme: string, mix: boolean, s: Scenes) => { const seen = new Set<string>(); for (let d = 1; d <= 28; d++) for (const t of ['07:40', '10:00', '14:00', '17:10', '21:00']) seen.add(choose(s, drawn, at(`2026-06-${String(d).padStart(2, '0')}`, t), theme, mix)); return [...seen].sort(); };
+  const s: Scenes = { off: ['rested'], photos: [own('v-day', 'day'), own('v-night', 'night'), photo('p1', 'day'), photo('p2', 'day'), photo('p3', 'night'), photo('rested', 'day')] };
+  assert.deepEqual(all('village', false, s), ['v-day', 'v-night']); assert.deepEqual(all('village', true, s), ['p1', 'p2', 'p3', 'v-day', 'v-night']);
+  assert.deepEqual(all('storybook', false, s), [...drawn].sort(), 'a look with no pictures of its own stays with its drawings');
+  assert.deepEqual(all(TRIPS, false, s), ['p1', 'p2', 'p3']); assert.deepEqual(all(TRIPS, true, s), ['p1', 'p2', 'p3'], 'the shared pictures are a look of their own');
+  assert.deepEqual(all(TRIPS, false, { off: [], photos: [photo('p1', 'day')] }), ['p1'], 'a day picture will do at night if it is the only one'); assert.deepEqual(all(TRIPS, false, { off: [], photos: [] }), [...drawn].sort());
+});
+
 test("a look's own pictures take the place of the drawn ones at their time of day, and only in that look", () => {
   const own = (id: string, light: 'dawn' | 'day' | 'dusk' | 'night', look = 'village'): ScenePhoto => ({ ...photo(id, 'day'), set: { look, light } });
   const s: Scenes = { off: [], photos: [own('v-day', 'day'), own('v-night', 'night'), own('m-day', 'day', 'meadow')] }, seen = { village: new Set<string>(), storybook: new Set<string>() };
   for (let d = 1; d <= 28; d++) for (const t of ['07:40', '10:00', '14:00', '17:10', '21:00']) { const m = at(`2026-06-${String(d).padStart(2, '0')}`, t), id = choose(s, drawn, m, 'village');
-    if (m.light === 'day') assert.equal(id, 'v-day'); else if (m.light === 'night') assert.equal(id, 'v-night'); else assert.ok(drawn.includes(id), `${m.light} ${id}`);
+    assert.equal(id, m.light === 'day' || m.light === 'dawn' ? 'v-day' : 'v-night', 'dawn borrows from the day, and dusk from the night');
     seen.village.add(id); seen.storybook.add(choose(s, drawn, m, 'storybook')); }
   assert.ok(!seen.village.has('m-day')); assert.deepEqual([...seen.storybook].sort(), [...drawn].sort());
   assert.deepEqual(ownLights(s, 'village').sort(), ['day', 'night']); assert.deepEqual(ownLights({ ...s, off: ['v-day'] }, 'village'), ['night']); assert.deepEqual(ownLights(s, 'storybook'), []);

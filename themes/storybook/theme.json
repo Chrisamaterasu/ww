@@ -1,5 +1,6 @@
 {
   "name": "Storybook",
+  "about": "Simple drawings in soft colours",
   "browserColour": { "light": "#9ccbd9", "dark": "#0d1230" },
   "scenes": [{ "id": "valley", "name": "Quiet valley" }, { "id": "lake", "name": "Mountain lake" }, { "id": "coast", "name": "Long beach" }, { "id": "gums", "name": "Gum trees" }],
   "skies": { "dawn": "#b9bcd6", "day": "#9ccbd9", "dusk": "#26254f", "night": "#0d1230" },

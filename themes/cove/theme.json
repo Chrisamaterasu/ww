@@ -1,5 +1,6 @@
 {
   "name": "Aegean Cove",
+  "about": "Clear water, cliffs and a boat",
   "extends": "storybook",
   "browserColour": { "light": "#8fd4e8", "dark": "#0c1d36" },
   "scenes": [

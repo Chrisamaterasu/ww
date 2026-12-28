@@ -23,6 +23,7 @@ export function guess(s: Snapshot, r: Request): Snapshot | null {
     case 'hide': for (const e of [...t.entries, ...t.later]) if (e.id.split('@')[0] === r.entryId.split('@')[0]) { if (r.hidden) e.hidden = true; else delete e.hidden; } return t;
     case 'calendar-stop': t.sharing = false; for (const k of ['entries', 'later'] as const) t[k] = t[k].filter(e => !(e.outside && e.owner === me)); return t;
     case 'keep': for (const p of t.pictures) if (p.id === r.pictureId) p.keep = r.keep; return t;
+    case 'scene-words': for (const p of t.scenes.photos) if (p.id === r.pictureId) { p.words = r.words.trim() || undefined; p.means = r.means.trim() || undefined; } return t;
     case 'scene-when': for (const p of t.scenes.photos) if (p.id === r.pictureId) p.when = r.when; return t;
     case 'scene-show': t.scenes.off = [...t.scenes.off.filter(x => x !== r.scene), ...(r.on ? [] : [r.scene])]; return t;
     default: return null;
@@ -39,6 +40,7 @@ export function slot(r: Request): string | null {
     case 'levels': { const d = Object.keys(r.why ?? {}); return !Object.keys(r.levels).length && d.length === 1 ? `why ${d[0]}` : null; }
     case 'hide': return `hide ${r.entryId}`;
     case 'keep': return `keep ${r.pictureId}`;
+    case 'scene-words': return `words ${r.pictureId}`;
     case 'scene-when': return `when ${r.pictureId}`;
     case 'scene-show': return `show ${r.scene}`;
     default: return null;

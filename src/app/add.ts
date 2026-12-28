@@ -111,7 +111,7 @@ const label = (t: EntryType) => settings.add.choices.find(c => c.type === t)?.la
 export function addSheet(s: Snapshot): Sheet {
   if (!draft.type) return {
     title: draft.forward ? 'Something to look forward to' : 'What is it?',
-    body: html`${!draft.forward && daysRow(s, draft.date === s.today ? '' : draft.date)}<div class="types">${typeOrder(s).map(t => html`<button class="type-choice" data-do="pick-type" data-v="${t}">${icon(`type-${t}`)}<span>${label(t)}</span></button>`)}</div>`,
+    body: html`${!draft.forward && daysRow(s, draft.date === s.today ? '' : draft.date)}<div class="types">${typeOrder(s).map(t => html`<button class="type-choice" data-do="pick-type" data-v="${t}">${icon(`type-${t}`)}<span>${label(t)}</span></button>`)}</div>${!draft.forward && html`<button class="link-row" data-do="add-forward">${icon('ui-star')}<span>Something to look forward to<small>It gets a countdown at the top of both your phones</small></span>${icon('ui-right')}</button>`}`,
   };
   const d = draft, kinds = s.people[s.me].workKinds ?? [], times = settings.add.startTimes as Record<string, string[]>;
   const starts = times[d.type!] ?? times.default!, customStart = !!d.start && !starts.includes(d.start);

@@ -30,28 +30,37 @@ export function moment(ms: number): Moment {
 }
 
 const suits = (p: ScenePhoto, light: Light, theme: string) => p.set ? p.set.look === theme && p.set.light === light : p.when === 'any' || (p.when === 'day') === (light === 'dawn' || light === 'day');
-const mix = (text: string) => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return (h ^ (h >>> 13)) >>> 0; };
+export const scramble = (text: string) => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return (h ^ (h >>> 13)) >>> 0; };
 
 /** A picture made for one look says so in a hidden line near its start, or in its file name: "WW meadow dusk.jpg". */
 export function belongs(start: string, name: string, looks: string[]): PictureSet | undefined {
   const m = /WW look=([a-z0-9-]{1,24}) light=(dawn|day|dusk|night)\b/.exec(start) ?? /^WW ([a-z0-9-]{1,24}) (dawn|day|dusk|night)\b/i.exec(name), look = m?.[1]!.toLowerCase();
   return look && looks.includes(look) ? { look, light: m![2]!.toLowerCase() as Light } : undefined;
 }
+/** The look whose pictures are the shared ones: the two of them on their trips, and any photo either has added. */
+export const TRIPS = 'travels';
+/** What a look has of its own to show just now. At dawn it can borrow from the day, and at dusk from the night, before it falls back on the drawn ones. */
+export function ownNow(scenes: Scenes, theme: string, light: Light): ScenePhoto[] {
+  const up = scenes.photos.filter(p => !scenes.off.includes(p.id));
+  if (theme === TRIPS) { const all = up.filter(p => !p.set), now = all.filter(p => suits(p, light, theme)); return now.length ? now : all; }
+  const at = (l: Light) => up.filter(p => p.set?.look === theme && p.set.light === l), now = at(light);
+  return now.length ? now : at(({ dawn: 'day', day: 'dawn', dusk: 'night', night: 'dusk' } as const)[light]);
+}
 /** The lights for which a look has pictures of its own, switched on. The drawn ones rest at those times. */
 export const ownLights = (scenes: Scenes, theme: string): Light[] => [...new Set(scenes.photos.filter(p => p.set?.look === theme && !scenes.off.includes(p.id)).map(p => p.set!.light))];
 
 /** Goes through everything that suits the light before starting again in a new order, and avoids showing the same one twice in a row.
- * When there are more shared pictures than the look has of its own, the two kinds take turns, so the look someone picked is still seen. */
-export function choose(scenes: Scenes, drawn: string[], { light, turn }: Pick<Moment, 'light' | 'turn'>, theme = '', look = 12): string {
-  const off = new Set(scenes.off), up = scenes.photos.filter(p => !off.has(p.id) && suits(p, light, theme)), shared = up.filter(p => !p.set).map(p => p.id);
-  const own = ownLights(scenes, theme).includes(light) ? up.filter(p => p.set).map(p => p.id) : drawn.filter(id => !off.has(id)), split = own.length > 0 && shared.length > own.length;
+ * A look shows its own pictures only. With mix on, the shared ones come in between: when there are more of those, the two kinds take turns, so the look someone picked is still seen. */
+export function choose(scenes: Scenes, drawn: string[], { light, turn }: Pick<Moment, 'light' | 'turn'>, theme = '', mix = true, look = 12): string {
+  const off = new Set(scenes.off), shared = mix && theme !== TRIPS ? scenes.photos.filter(p => !p.set && !off.has(p.id) && suits(p, light, theme)).map(p => p.id) : [], made = ownNow(scenes, theme, light).map(p => p.id);
+  const own = made.length ? made : drawn.filter(id => !off.has(id)), split = own.length > 0 && shared.length > own.length;
   const all = split ? (turn % 2 ? shared : own) : [...shared, ...own], pool = all.length ? all : drawn, nth = split ? Math.floor(turn / 2) : turn; // with everything switched off, there is still a picture
   // Two of them simply take turns. With more, a new round never starts with the one that ended the last.
-  const shuffled = (round: number) => [...pool].sort((x, y) => mix(x + round) - mix(y + round) || (x < y ? -1 : 1));
+  const shuffled = (round: number) => [...pool].sort((x, y) => scramble(x + round) - scramble(y + round) || (x < y ? -1 : 1));
   const round = pool.length > 2 ? Math.floor(nth / pool.length) : 0, order = shuffled(round), i = nth % pool.length;
   if (pool.length > 2 && order[0] === shuffled(round - 1).at(-1)) order.unshift(...order.splice(1, 1));
   const pick = order[i]!;
   if (look === 0 || (pool.length < 2 && !split)) return pick;
-  const before = choose(scenes, drawn, { light: LIGHTS[(((turn - 1) % 5) + 5) % 5]!, turn: turn - 1 }, theme, look - 1);
+  const before = choose(scenes, drawn, { light: LIGHTS[(((turn - 1) % 5) + 5) % 5]!, turn: turn - 1 }, theme, mix, look - 1);
   return pick !== before ? pick : pool.length > 1 ? order[(i + 1) % order.length]! : shared[nth % shared.length]!;
 }

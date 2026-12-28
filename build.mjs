@@ -9,10 +9,12 @@ import path from 'node:path';
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_THEME = 'storybook';
 
+/** The order they are offered in. A phone that has never picked one gets DEFAULT_THEME. */
+const ORDER = ['travels', 'meadow', 'village', 'crystal', 'garden', 'hearth', 'cove', 'rainbow', 'storybook', 'harbour'], place = id => (ORDER.indexOf(id) + 1 || 99);
 /** A theme may leave files out and borrow them from the theme it "extends". Nothing is copied: the theme lists the files it has, and the rest are fetched from the other one. */
 async function assembleThemes(out) {
   const ids = (await readdir(path.join(here, 'themes'))).filter(d => existsSync(path.join(here, 'themes', d, 'theme.json')));
-  ids.sort((a, b) => (a === DEFAULT_THEME ? -1 : b === DEFAULT_THEME ? 1 : a.localeCompare(b)));
+  ids.sort((a, b) => place(a) - place(b) || a.localeCompare(b));
   const list = [], infos = {};
   for (const id of ids) {
     const read = async x => JSON.parse(await readFile(path.join(here, 'themes', x, 'theme.json'), 'utf8'));
@@ -24,7 +26,7 @@ async function assembleThemes(out) {
     }
     await writeFile(path.join(to, 'theme.json'), JSON.stringify(info));
     const first = `scenes/${info.scenes[0].id}-`;
-    list.push({ id, name: info.name, picture: `themes/${!info.extends || own.includes(`${first}day.svg`) ? id : info.extends}/${first}` }); infos[id] = info;
+    list.push({ id, name: info.name, about: info.about, ...(id === DEFAULT_THEME && { first: true }), picture: `themes/${!info.extends || own.includes(`${first}day.svg`) ? id : info.extends}/${first}` }); infos[id] = info;
   }
   await writeFile(path.join(out, 'themes/themes.json'), JSON.stringify(list));
   return infos;
@@ -70,7 +72,7 @@ export async function build({ out = path.join(here, 'dist'), plugins = [] } = {}
   const hash = createHash('sha256');
   for (const f of files) hash.update(f).update(await readFile(path.join(out, f)));
   await bundle({ ...common, plugins: [], format: 'iife', entryPoints: [path.join(here, 'src/app/sw.ts')], outfile: path.join(out, 'sw.js'),
-    define: { VERSION: JSON.stringify(hash.digest('hex').slice(0, 12)), FILES: JSON.stringify(['./', ...files.filter(f => f !== 'index.html')]) } });
+    define: { VERSION: JSON.stringify(hash.digest('hex').slice(0, 12)), FILES: JSON.stringify(['./', ...files.filter(f => f !== 'index.html' && (!/\/pair\//.test(f) || /\/pair\/standing-tied-mixed-/.test(f)))]) } }); // the other ways to draw the two of them are kept once they are used
   return files.length;
 }
 

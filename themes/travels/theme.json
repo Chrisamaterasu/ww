@@ -1,0 +1,29 @@
+{
+  "name": "Our pictures",
+  "about": "Your trips and the photos you add",
+  "extends": "storybook",
+  "browserColour": {
+    "light": "#a9d8ea",
+    "dark": "#141c3c"
+  },
+  "scenes": [
+    {
+      "id": "coast",
+      "name": "Coast"
+    },
+    {
+      "id": "lake",
+      "name": "Lake"
+    },
+    {
+      "id": "valley",
+      "name": "Valley"
+    }
+  ],
+  "skies": {
+    "dawn": "#f3d5c6",
+    "day": "#a9d8ea",
+    "dusk": "#4a3358",
+    "night": "#141c3c"
+  }
+}

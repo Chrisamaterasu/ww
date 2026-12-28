@@ -12,6 +12,7 @@ import { kindWords } from './kind.ts';
 import { calendarRow } from './sheets.ts';
 import { recall } from './state.ts';
 import { fills, fillsOf, weekSays } from './say.ts';
+import { saying } from './saying.ts';
 import { html, type Safe } from './html.ts';
 import { timetablePanel } from './timetable.ts';
 import { icon, inChinese, labels, sticker, theme } from './theme.ts';
@@ -32,9 +33,10 @@ const eveningIcon = (v: NonNullable<Evening>) => html`<span class="eve ${v.plan 
 const eveningName = (v: NonNullable<Evening>) => (v.plan ? `evening: ${labelsFor(v.plan, labels(), v.date).title}` : 'evening free');
 export const eveningChip = (v: Evening, long = false): Safe | false => !!v && html`<span class="evening">${eveningIcon(v)}<span>${!v.plan ? 'Evening free' : long ? labelsFor(v.plan, labels(), v.date).title : 'Evening plans'}</span></span>`;
 
+/** What the two of them are counting down to, or a few gold words that suit the picture. Adding something to look forward to is behind the plus. */
 function countdown(s: Snapshot): Safe {
-  const c = s.countdown;
-  if (!c) return html`<button class="pill hope" data-do="add-forward">${icon('ui-plus')}<span>Something nice to look forward to?</span></button>`;
+  const c = s.countdown, w = saying(s);
+  if (!c) return html`<p class="saying"><span>${w.words}</span>${w.means && html`<small>${w.means}</small>`}</p>`;
   const n = daysBetween(s.today, c.date);
   return html`<button class="countdown" data-do="entry" data-v="${c.id}|${c.date}">
     ${n > 1 && html`<span class="count">${n}</span>`}
