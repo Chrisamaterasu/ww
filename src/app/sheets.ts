@@ -18,12 +18,17 @@ import { demo } from './no-demo.ts';
 export interface Sheet { title: string; body: Safe; foot?: Safe }
 export const languages = (s: Snapshot) => html`<h3>Show me plans in</h3>
       <div class="choices">${([['en', 'English'], ['zh', '中文'], ['asis', 'As written']] as const).map(([v, t]) => choice('reads', v, t, (s.prefs.reads ?? 'asis') === v))}</div>`;
-/** Three ways to draw the two of them, and the hair and clothes of the second of them. */
+/** The ways to draw the two of them, and the hair and clothes of the second of them. */
 const wardrobe = (s: Snapshot, what: 'hair' | 'wears', word: string) => html`<div class="field across"><span id="${what}">${s.me === 'b' ? 'Your' : `${s.people.b.name}'s`} ${word}</span><div class="choices" role="group" aria-labelledby="${what}">${Object.entries(settings[what]).map(([v, name]) => choice(what, v, name, s.prefs[what] === v))}</div></div>`;
 const couple = (s: Snapshot) => html`<h3>The characters</h3>
       <div class="scene-tiles couples">${(Object.entries(settings.couple) as [Couple, string][]).map(([v, name]) => html`<button type="button" class="scene-tile" data-do="couple" data-v="${v}" aria-pressed="${String(s.prefs.couple === v)}"><span class="framed whole"><img class="pair" src="${pairFile({ ...s.prefs, couple: v }, 'day')}" alt=""></span><span><b>${name}</b>${s.prefs.couple === v && html`<small>In use</small>`}</span></button>`)}</div>
       ${wardrobe(s, 'hair', 'hair')}${wardrobe(s, 'wears', 'clothes')}
       <p class="hint">${/iPhone|iPad/.test(navigator.userAgent) ? 'Only changes what you see, here and in the widget.' : 'Only changes what you see.'}</p>`;
+/** A look is shown by a picture of its own when it has one, and otherwise by a drawn one. */
+const cover = (s: Snapshot, { id, picture }: { id: string; picture: string }) => {
+  const light = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day', own = s.scenes.photos.find(p => p.set?.look === id && p.set.light === light && !s.scenes.off.includes(p.id));
+  return own ? html`<span class="picture" data-picture="${own.id}" data-keep="1"></span>` : html`<picture><source srcset="${picture}night.svg" media="(prefers-color-scheme: dark)"><img class="picture" src="${picture}day.svg" alt=""></picture>`;
+};
 export const isMine = (s: Snapshot, e: Entry) => !e.outside && (e.owner === s.me || e.owner === 'both');
 
 export function daySheet(s: Snapshot, date: string): Sheet {
@@ -172,7 +177,7 @@ export function settingsSheet(s: Snapshot): Sheet {
       ${plannerRow(s)}
       ${recordRow}
       <h3>Look</h3>
-      <div class="scene-tiles looks">${theme.all.map(t => html`<button type="button" class="scene-tile" data-do="theme" data-v="${t.id}" aria-pressed="${String(theme.id === t.id)}"><picture><source srcset="${t.picture}night.svg" media="(prefers-color-scheme: dark)"><img class="picture" src="${t.picture}day.svg" alt=""></picture><span><b>${t.name}</b>${theme.id === t.id && html`<small>In use</small>`}</span></button>`)}</div>
+      <div class="scene-tiles looks">${theme.all.map(t => html`<button type="button" class="scene-tile" data-do="theme" data-v="${t.id}" aria-pressed="${String(theme.id === t.id)}">${cover(s, t)}<span><b>${t.name}</b>${theme.id === t.id && html`<small>In use</small>`}</span></button>`)}</div>
       <p class="hint">Just for this phone. Light or dark follows your phone's own setting.</p>
       <button class="link-row" data-do="scenes">${icon('ui-picture')}<span>Pictures at the top</span>${icon('ui-right')}</button>
       ${couple(s)}
