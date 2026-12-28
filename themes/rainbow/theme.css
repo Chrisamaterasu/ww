@@ -46,6 +46,9 @@
   --scene-sky: #a4d4f4;
   --scene-ink-day: #33284d;
   --scene-ink-night: #fff6e2;
+  --gold-day: #7a4a00;    --gold-day-gleam: #c08417;
+  --gold-night: #ffdc7d;  --gold-night-gleam: #fffbe8;
+  --gold: var(--gold-day);    --gold-gleam: var(--gold-day-gleam);
   --scene-button-day: rgb(255 255 255 / 0.74);
   --scene-button-night: rgb(16 22 56 / 0.52);
   --scene-halo-day: rgb(255 255 255 / 0.55);
@@ -59,6 +62,7 @@
   --font-title: "Nunito", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-body: "Nunito", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-note: "Patrick Hand", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", "Segoe Print", cursive;
+  --font-saying: Georgia, "Noto Serif", "Songti SC", "Noto Serif CJK SC", "PingFang SC", "Noto Sans CJK SC", serif;
   --weight-title: 800;
   --weight-strong: 800;
   --leading: 1.35;
@@ -141,6 +145,7 @@
     --scene-sky: #141a48;
     --scene-halo: var(--scene-halo-night);
     --scene-ink: var(--scene-ink-night);
+    --gold: var(--gold-night);  --gold-gleam: var(--gold-night-gleam);
     --scene-button: var(--scene-button-night);
     --scene-dim: 0.94;
 

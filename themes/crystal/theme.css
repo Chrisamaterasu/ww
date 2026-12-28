@@ -1,0 +1,158 @@
+/* Crystal Isles: white stone, aether blue and dusk violet.
+   Borrows its drawings, stickers, symbols, fonts and characters from Storybook. */
+@font-face { font-family: "Averia Serif Libre"; font-weight: 400; font-display: swap; src: url("../storybook/fonts/averia-serif-libre-400.woff2") format("woff2"); }
+@font-face { font-family: "Averia Serif Libre"; font-weight: 700; font-display: swap; src: url("../storybook/fonts/averia-serif-libre-700.woff2") format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 400 800; font-display: swap; src: url("../storybook/fonts/nunito-400-800.woff2") format("woff2"); }
+@font-face { font-family: "Patrick Hand"; font-weight: 400; font-display: swap; src: url("../storybook/fonts/patrick-hand-400.woff2") format("woff2"); }
+
+:root {
+  color-scheme: light dark;
+
+  --page: #f1f4fc;
+  --card: #fdfdff;
+  --card-edge: #ccd5ee;
+  --ink: #1c2347;
+  --ink-soft: #4c5580;
+  --line: #dae0f3;
+  --accent: #4b45a8;
+  --accent-ink: #ffffff;
+  --accent-soft: #e0dff8;
+  --accent-soft-ink: #312b7c;
+  --focus: #8a4a10;
+
+  --person-a: #14609a;
+  --person-a-soft: #d8eaf9;
+  --person-b: #963a78;
+  --person-b-soft: #f7e0f0;
+
+  --free: #c5e8c2;    --free-ink: #1c4423;
+  --light: #f0e8a4;   --light-ink: #463d10;
+  --steady: #f4d082;  --steady-ink: #47320a;
+  --busy: #ee9e50;    --busy-ink: #482806;
+  --flat: #b84917;    --flat-ink: #ffffff;
+  --leave: #d3dbf3;   --leave-ink: #2c3664;
+  --away: #b8e3e6;    --away-ink: #13454c;
+
+  --battery-charged: #589c6a;
+  --battery-good: #99a938;
+  --battery-average: #cfa52e;
+  --battery-tired: #dc8a38;
+  --battery-very-tired: #9f7196;
+  --battery-empty: #dbe1f2;
+
+  --glow: #ffe088;    --glow-ink: #473300;
+  --note: #e4f4f6;    --note-ink: #1d4048;
+  --toast: #1c2347;   --toast-ink: #f3f5ff;
+  --shade: rgb(20 24 58 / 0.44);
+  --scene-sky: #9fd4f1;
+  --scene-ink-day: #171d3e;
+  --scene-ink-night: #f3f5ff;
+  --gold-day: #7a4a00;    --gold-day-gleam: #c08417;
+  --gold-night: #ffdc7d;  --gold-night-gleam: #fffbe8;
+  --gold: var(--gold-day);    --gold-gleam: var(--gold-day-gleam);
+  --scene-button-day: rgb(252 253 255 / 0.74);
+  --scene-button-night: rgb(16 20 48 / 0.54);
+  --scene-halo-day: rgb(248 250 255 / 0.6);
+  --scene-halo-night: rgb(12 14 38 / 0.6);
+  --scene-halo: var(--scene-halo-day);
+  --scene-ink: var(--scene-ink-day);
+  --scene-button: var(--scene-button-day);
+  --scene-dim: 1;
+  --pair-width: min(9.6rem, 41vw);
+
+  --font-title: "Averia Serif Libre", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", Georgia, serif;
+  --font-body: "Nunito", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-note: "Patrick Hand", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", "Segoe Print", cursive;
+  --font-saying: Georgia, "Noto Serif", "Songti SC", "Noto Serif CJK SC", "PingFang SC", "Noto Sans CJK SC", serif;
+  --weight-title: 700;
+  --weight-strong: 750;
+  --leading: 1.35;
+  --text-cell: min(0.7rem, 3.7vw);
+  --text-2xs: 0.7rem;
+  --text-xs: 0.78rem;
+  --text-s: 0.88rem;
+  --text-m: 1rem;
+  --text-l: 1.18rem;
+  --text-xl: 1.5rem;
+  --text-count: 4.6rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.25rem;
+  --gutter: 12px;
+  --touch: 44px;
+
+  --round-s: 10px;
+  --round-m: 16px;
+  --round-l: 24px;
+  --round-pill: 999px;
+  --edge: 1.5px;
+  --shadow-card: 0 2px 0 #ccd5ee, 0 10px 20px -14px rgb(38 42 110 / 0.35);
+  --shadow-sheet: 0 -10px 40px rgb(20 24 58 / 0.25);
+  --shadow-note: 0 3px 6px -2px rgb(48 52 110 / 0.3);
+  --note-tilt: -0.9deg;
+
+  --scene-height: 16.5rem;
+  --sticker-card: 5.4rem;
+  --sticker-fun: 6.4rem;
+  --motion: 260ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+/* Artwork slots */
+.scene { background: var(--scene-sky) url("../storybook/scenes/lake-day.svg") center bottom / cover no-repeat; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #10142b;
+    --card: #1a2040;
+    --card-edge: #343c6b;
+    --ink: #eef1ff;
+    --ink-soft: #b4bbe2;
+    --line: #2c3460;
+    --accent: #a9b4ff;
+    --accent-ink: #141a4a;
+    --accent-soft: #333a80;
+    --accent-soft-ink: #e8ebff;
+    --focus: #8fe6ee;
+
+    --person-a: #8fcdf5;
+    --person-a-soft: #1f3d63;
+    --person-b: #f0a9dc;
+    --person-b-soft: #4a2b55;
+
+    --free: #306347;    --free-ink: #ebf9e8;
+    --light: #696628;   --light-ink: #fff8d6;
+    --steady: #82651f;  --steady-ink: #ffffff;
+    --busy: #a2551a;    --busy-ink: #ffffff;
+    --flat: #ee8952;    --flat-ink: #34130a;
+    --leave: #44508c;   --leave-ink: #eef2ff;
+    --away: #215b66;    --away-ink: #e4f9fb;
+
+    --battery-charged: #7dca9c;
+    --battery-good: #c1cc5f;
+    --battery-average: #e6bf50;
+    --battery-tired: #ee9f54;
+    --battery-very-tired: #c197be;
+    --battery-empty: #333b66;
+
+    --glow: #ffe088;    --glow-ink: #473300;
+    --note: #20454c;    --note-ink: #dff8f8;
+    --toast: #eef1ff;   --toast-ink: #171c3e;
+    --shade: rgb(4 6 18 / 0.62);
+    --scene-sky: #0f1a38;
+    --scene-halo: var(--scene-halo-night);
+    --scene-ink: var(--scene-ink-night);
+    --gold: var(--gold-night);  --gold-gleam: var(--gold-night-gleam);
+    --scene-button: var(--scene-button-night);
+    --scene-dim: 0.94;
+
+    --shadow-card: 0 2px 0 #080b1c, 0 10px 20px -14px rgb(0 0 0 / 0.72);
+    --shadow-sheet: 0 -10px 40px rgb(0 0 0 / 0.5);
+    --shadow-note: 0 3px 6px -2px rgb(0 0 0 / 0.5);
+  }
+  .scene { background-image: url("../storybook/scenes/lake-night.svg"); }
+}
