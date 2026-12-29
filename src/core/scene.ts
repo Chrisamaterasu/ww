@@ -62,6 +62,26 @@ export function ring(scenes: Scenes, drawn: string[], light: Light, theme: strin
 /** The one so many places along, round and round. */
 export const beside = (ring: string[], id: string, by: number): string => { const all = ring.includes(id) ? ring : [id, ...ring], n = all.length; return all[(((all.indexOf(id) + by) % n) + n) % n]!; };
 
+/** The ones that suit now out of some that haven't been up yet, the look's own first. */
+export const freshNow = (fresh: ScenePhoto[], light: Light, theme: string): string[] => {
+  const now = fresh.filter(p => (p.set ? p.set.light === light : suits(p, light, theme))), mine = (p: ScenePhoto) => (theme === TRIPS ? !p.set : p.set?.look === theme);
+  return [...now.filter(mine), ...now.filter(p => !mine(p))].map(p => p.id);
+};
+/** What swiping goes through from the one that is up: the new ones, then the rest of the ring from there. Going the other way leads to the one before it, as ever. */
+export function trail(ring: string[], now: string, fresh: string[]): string[] {
+  const i = ring.indexOf(now), rest = [...ring.slice(i + 1), ...ring.slice(0, Math.max(i, 0))], first = fresh.filter(id => id !== now);
+  return [now, ...first, ...rest.filter(id => !first.includes(id))];
+}
+/** The one that is up when someone has asked for their favourites only. Those that go with the light take turns, or all of them when none does. */
+export function chooseLoved(scenes: Scenes, drawn: string[], loved: string[], now: Pick<Moment, 'light' | 'turn'>): string | undefined {
+  const list = loved.filter(id => !scenes.off.includes(id)).flatMap((id): ScenePhoto[] => {
+    const p = scenes.photos.find(x => x.id === id); if (!p) return drawn.includes(id) ? [{ id, owner: 'a', when: 'any', ink: 'dark', ground: '', sky: '' }] : [];
+    const { set, ...plain } = p; return [set ? { ...plain, when: set.light === 'dawn' || set.light === 'day' ? 'day' : 'night' } : plain];
+  });
+  if (!list.length) return undefined;
+  return choose({ off: [], photos: list.some(p => suits(p, now.light, '')) ? list : list.map(p => ({ ...p, when: 'any' as const })) }, [], now);
+}
+
 /** Goes through everything that suits the light before starting again in a new order, and avoids showing the same one twice in a row.
  * A look shows its own pictures only. With mix on, the shared ones come in between: when there are more of those, the two kinds take turns, so the look someone picked is still seen. */
 export function choose(scenes: Scenes, drawn: string[], { light, turn }: Pick<Moment, 'light' | 'turn'>, theme = '', mix = true, look = 12): string {

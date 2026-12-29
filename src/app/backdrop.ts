@@ -1,8 +1,9 @@
 // The picture behind the countdown. It lives outside the normal redrawing, so it never flickers when something else changes.
 import type { Light, Prefs, ScenePhoto, Snapshot } from '../core/types.ts';
 import { melbourne } from '../core/dates.ts';
-import { choose, moment, outfit } from '../core/scene.ts';
+import { choose, chooseLoved, moment, outfit } from '../core/scene.ts';
 import { html, type Safe } from './html.ts';
+import { loved, onlyLoved } from './loved.ts';
 import { picture } from './pictures.ts';
 import { shadeWords } from './shade.ts';
 import { recall } from './state.ts';
@@ -64,11 +65,11 @@ function swiped(s: Snapshot, turn: number): string | undefined {
   return s.scenes.photos.some(p => p.id === h.id) || theme.scenes.some(x => x.id === h.id) ? h.id : undefined;
 }
 /** What would be on by itself, without any swiping. */
-export const due = (s: Snapshot): string => choose(s.scenes, theme.scenes.map(x => x.id), moment(Date.now()), theme.id, mixing() && !justPicked());
+export const due = (s: Snapshot): string => { const drawn = theme.scenes.map(x => x.id), now = moment(Date.now()); return (onlyLoved() && chooseLoved(s.scenes, drawn, loved(), now)) || choose(s.scenes, drawn, now, theme.id, mixing() && !justPicked()); };
 /** What is on now, on this phone: a photo from the shared list, or a drawn one by its name. light goes with the picture, time with the sky outside. */
 export function onNow(s: Snapshot, asked?: string): { id: string; light: Light; time: Light; turn: number; pose: Light; photo?: ScenePhoto } {
   const now = moment(Date.now()), hand = asked ?? swiped(s, now.turn), id = hand ?? due(s), photo = s.scenes.photos.find(p => p.id === id);
-  return { ...now, time: now.light, light: (hand && photo?.set?.light) || now.light, id, photo };
+  return { ...now, time: now.light, light: ((hand || onlyLoved()) && photo?.set?.light) || now.light, id, photo };
 }
 type On = ReturnType<typeof onNow>;
 const dressed = (s: Snapshot, on: On) => { const pair = pairFile(s.prefs, outfit(on.pose, s.countdown?.date, melbourne(Date.now()).date)); return { ...on, pair, key: [theme.id, on.id, on.light, on.photo?.solo ? 'solo' : pair].join(' ') }; };

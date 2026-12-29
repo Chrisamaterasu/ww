@@ -17,7 +17,8 @@ import { moment, ownNow, TRIPS } from '../core/scene.ts';
 import { icon, inChinese, labels, lookName, mixing, sticker, theme } from './theme.ts';
 import { app, pending, recall } from './state.ts';
 import { demo } from './no-demo.ts';
-import { thisVersion, updates } from './updates.ts';
+import { checkedAt, thisVersion, updates } from './updates.ts';
+import { unmet } from './loved.ts';
 
 export interface Sheet { title: string; body: Safe; foot?: Safe }
 export const languages = (s: Snapshot) => html`<h3>Show me plans in</h3>
@@ -197,7 +198,14 @@ function ownCalendar(s: Snapshot): Safe | false {
 }
 
 /** At the top once there is one, otherwise with the rest about this phone. */
-const latest = (top: boolean): Safe | false => updates.ready === top && html`<button class="link-row" data-do="update">${icon('ui-refresh')}<span>${top ? 'Update WW now' : 'Get the latest version'}<small>${top ? 'A new version is ready. It takes a second.' : thisVersion() ? `This one is from ${thisVersion()}` : 'Checks for a newer WW and opens it'}</small></span>${icon('ui-right')}</button>`;
+const latest = (top: boolean): Safe | false => {
+  if (updates.ready !== top) return false;
+  const at = checkedAt(), from = thisVersion() && `This one is from ${thisVersion()}.`;
+  const [name, says] = top ? ['Update WW now', 'A new version is ready. It takes a second.'] : at ? ['You have the latest version', `Checked at ${at}. ${from}`] : ['Get the latest version', from || 'Checks for a newer WW and opens it.'];
+  return html`<button class="link-row" data-do="update">${icon(at && !top ? 'ui-check' : 'ui-refresh')}<span>${name}<small>${says}</small></span>${icon('ui-right')}</button>`;
+};
+/** How many there are, and whether any are waiting to be seen: new ones come by themselves, without a new version of WW. */
+const howMany = (s: Snapshot): string => { const off = new Set(s.scenes.off), n = s.scenes.photos.filter(p => !off.has(p.id)).length, fresh = unmet(s).length; return n ? `${n} ${n === 1 ? 'picture' : 'pictures'}${fresh ? `, ${fresh} new to this phone` : ''}` : 'And give your favourites a heart'; };
 export function settingsSheet(s: Snapshot): Sheet {
   return {
     title: 'Settings',
@@ -206,7 +214,8 @@ export function settingsSheet(s: Snapshot): Sheet {
       ${plannerRow(s)}
       ${recordRow}
       ${themes(s)}
-      <button class="link-row" data-do="scenes">${icon('ui-picture')}<span>Pictures at the top</span>${icon('ui-right')}</button>
+      <button class="link-row" data-do="gallery">${icon('ui-heart')}<span>Pick a picture<small>${howMany(s)}</small></span>${icon('ui-right')}</button>
+      <button class="link-row" data-do="scenes">${icon('ui-picture')}<span>Pictures at the top<small>Add photos, or switch some off for both of you</small></span>${icon('ui-right')}</button>
       ${couple(s)}
       <h3>On your home page</h3>
       ${Object.entries(settings.home).map(([k, name]) => toggle('home-show', k, name, !away().includes(k)))}

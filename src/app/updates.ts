@@ -5,9 +5,12 @@ declare const BUILT: string; // when this version was published, or nothing on a
 const helper = 'serviceWorker' in navigator && isSecureContext ? navigator.serviceWorker : null, HOLD = 2 * 60_000, KEY = 'ww.restarted';
 let reg: Promise<ServiceWorkerRegistration> | undefined, asked = 0, looking: Promise<boolean | null> | null = null;
 
-/** ready: a new version is on the phone, waiting for a fresh start. getting: it is on its way. */
-export const updates = { ready: false, getting: false };
+/** ready: a new version is on the phone, waiting for a fresh start. getting: it is on its way. checked: when this one was last found to be the newest. */
+export const updates = { ready: false, getting: false, checked: 0 };
 export const thisVersion = (): string => { if (!BUILT) return ''; const { date, time } = melbourne(Date.parse(BUILT)); return `${shortDate(date)}, ${sayTime(time)}`; };
+
+/** When that was, on Melbourne's clock, if it was in the last hour. */
+export const checkedAt = (): string => (updates.checked && Date.now() - updates.checked < 60 * 60_000 ? sayTime(melbourne(updates.checked).time) : '');
 
 /** changed: called when one has started to arrive, and when it is ready. */
 let changed = () => {};
@@ -25,7 +28,7 @@ async function find(): Promise<boolean | null> {
   if (updates.ready) return true;
   if (!reg || !navigator.onLine) return null;
   asked = Date.now(); const r = await within(reg, 8000); await within(r.update(), 8000);
-  const next = r.installing ?? r.waiting; if (!next) return updates.ready;
+  const next = r.installing ?? r.waiting; if (!next) { if (!updates.ready) updates.checked = Date.now(); return updates.ready; }
   updates.getting = true; changed();
   return within(new Promise<boolean>((yes, no) => { const at = () => { if (next.state === 'activated') { updates.ready = true; yes(true); } else if (next.state === 'redundant') no(new Error('failed')); }; next.addEventListener('statechange', at); at(); }), 60_000);
 }

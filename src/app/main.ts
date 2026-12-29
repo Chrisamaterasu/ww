@@ -22,7 +22,9 @@ import { heard, named, planner, plannerSheet, startPlanner, untouched } from './
 import { prepare, still } from './image.ts';
 import { keepOnly, picture } from './pictures.ts';
 import { dress, hop, onNow, whenUp } from './backdrop.ts';
-import { settled, startSwiping } from './swipe.ts';
+import { gallery, gallerySheet } from './gallery.ts';
+import { love, onlyLoved, setOnly } from './loved.ts';
+import { freshenBar, putUp, settled, showBar, startSwiping } from './swipe.ts';
 import * as pool from './pool.ts';
 import { justUpdated, look as lookForNew, lookNowAndThen, restart, updates, watch } from './updates.ts';
 import { demo } from './no-demo.ts';
@@ -74,6 +76,7 @@ function sheetFor(s: Snapshot): sheets.Sheet | null {
     case 'add': return add.addSheet(s);
     case 'settings': return sheets.settingsSheet(s);
     case 'planner': return s.planner ? plannerSheet() : null;
+    case 'gallery': return gallerySheet(s);
     case 'scenes': return pool.poolSheet(s);
     case 'scene': return pool.sceneSheet(s, p.id!);
     case 'photos': return pool.adding.files.length ? pool.addingSheet(s) : pool.poolSheet(s);
@@ -165,6 +168,7 @@ async function fillIn(boxes: HTMLElement[]): Promise<void> {
   }
 }
 
+const ABSENT = "That one isn't on this phone yet. Try again when you're online.";
 let toastTimer = 0; toastBox.dataset.kept = '';
 /** A message sits inside the open sheet when there is one, since nothing outside it can be tapped, and never on top of its buttons. */
 function seat(): void {
@@ -275,7 +279,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
     if ((await act({ action: 'opening', opening: { note, ...(d.upload ? { upload: d.upload } : d.keep && { keep: true }) } })).ok) { save('note-draft', null); done(); setTimeout(() => toast('Saved. It will be there when WW is opened.'), 60); }
   },
   'opening-clear': async () => { const done = closer(); if (confirm('Delete your note and its photo?') && (await act({ action: 'opening', opening: null })).ok) { save('note-draft', null); done(); setTimeout(() => toast('Deleted'), 60); } },
-  settings: () => openSheet('settings'), me: () => { for (const k of ['own', 'more-vibes', 'moods']) delete app.forms[k]; openSheet('me'); },
+  settings: () => { openSheet('settings'); void lookForNew().then(() => { if (stillOn('settings')) draw(); }); }, me: () => { for (const k of ['own', 'more-vibes', 'moods']) delete app.forms[k]; openSheet('me'); },
   'mood-more': () => { doing.me!('', document.body); app.forms.moods = ''; draw(); },
   'mood-open': () => { if (app.forms.moods === undefined) app.forms.moods = ''; else delete app.forms.moods; draw(); },
   'mood-set': v => { app.forms.moods = v; draw(); },
@@ -285,7 +289,12 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   week: v => { const b = $('.weeks'); b.scrollBy({ left: +v * b.clientWidth, behavior: calm.matches ? 'instant' : 'smooth' }); },
   peek: v => { peek.ahead = Math.min(settings.today.daysAhead, Math.max(0, peek.ahead + +v)); draw(); },
   'home-show': v => { const gone = away(); save('away', gone.includes(v) ? gone.filter(x => x !== v) : [...gone, v]); draw(); },
-  theme: async v => { await loadTheme(v); draw(); },
+  theme: async v => { const only = onlyLoved(); setOnly(false); await loadTheme(v); draw(); if (only) toast("The theme's own pictures are showing now. Your favourites are still kept."); }, // someone picking a theme wants to see it
+  gallery: () => { gallery.group = ''; openSheet('gallery'); },
+  'gallery-show': v => { gallery.group = v; draw(); },
+  'pick-scene': async v => { if (await putUp(v)) { closeSheet(); scrollTo({ top: 0 }); showBar(); } else toast(ABSENT); },
+  love: v => { if (!gallery.group && place().sheet === 'gallery') gallery.group = document.querySelector<HTMLElement>('.groups [aria-pressed=true]')?.dataset.v ?? ''; const on = love(v); draw(); freshenBar(); if (place().sheet !== 'gallery') toast(on ? 'Kept in your favourites.' : 'Taken out of your favourites.'); },
+  'only-loved': v => { setOnly(!!v); save('swiped', null); draw(); },
   mix: v => { save('mix', !!v); draw(); },
   tone: v => { pickTone(v); draw(); },
 
@@ -537,7 +546,7 @@ addEventListener('click', e => {
     return;
   }
   if (e.target === dialog) closeSheet();
-  else if ((e.target as Element).closest('.home-top, .page-top')) hop(calm.matches);
+  else if ((e.target as Element).closest('.home-top, .page-top')) { hop(calm.matches); showBar(); }
 });
 dialog.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
 dialog.addEventListener('close', () => closeSheet()); // some browsers close it themselves the second time Escape or Back is used
@@ -602,7 +611,7 @@ onPair.push(() => { save('note-draft', null); lastRead = 0; });
 app.repaint = draw;
 let before: string | undefined; // however "how it works" is closed, it has been seen
 startAtHome(); onMove(() => { const now = place().sheet; if (before === 'welcome' && now !== before) save('welcomed', true); before = now; draw(); });
-watch(news); whenUp(settled); startSwiping(() => toast("That one isn't on this phone yet. Try again when you're online."));
+watch(news); whenUp(settled); startSwiping(() => toast(ABSENT));
 await loadTheme();
 draw();
 if (justUpdated()) toast('WW is now the newest version.');

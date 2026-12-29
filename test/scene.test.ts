@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { belongs, beside, choose, moment, outfit, ownLights, ring, sun, TRIPS } from '../src/core/scene.ts';
+import { belongs, beside, choose, chooseLoved, freshNow, moment, outfit, ownLights, ring, sun, trail, TRIPS } from '../src/core/scene.ts';
 import { readable } from '../src/app/photo.ts';
 import { shade } from '../src/app/shade.ts';
 import { instant, minutes } from '../src/core/dates.ts';
@@ -123,4 +123,20 @@ test('the shade makes every place behind the words safe, wherever they are, and 
 });
 test('a calm picture gets no shade at all', () => {
   const d = new Uint8ClampedArray(100 * 60 * 4).fill(20); assert.ok(shade(d, 100, 60, [[10, 10, 60, 12]], 'light').map.every(t => t === 0));
+});
+
+test('new pictures come first when swiping on, and going back still leads to the one before', () => {
+  assert.deepEqual(trail(['a', 'b', 'c', 'd'], 'b', []), ['b', 'c', 'd', 'a']);
+  const way = trail(['a', 'b', 'c', 'd'], 'b', ['d', 'x']); assert.deepEqual(way, ['b', 'd', 'x', 'c', 'a']); assert.equal(beside(way, 'b', -1), 'a'); assert.equal(beside(way, 'd', -1), 'b');
+  assert.deepEqual(trail(['a', 'b'], 'z', ['b']), ['z', 'b', 'a'], 'one from outside the round leads into it'); assert.deepEqual(trail(['a', 'b'], 'a', ['a', 'b']), ['a', 'b'], 'the one that is up is not next as well');
+  const own = (id: string, light: 'dawn' | 'day' | 'dusk' | 'night', look = 'village'): ScenePhoto => ({ ...photo(id, 'day'), set: { look, light } }), list = [own('m', 'day', 'meadow'), photo('p', 'day'), own('v', 'day'), own('late', 'night'), photo('n', 'night')];
+  assert.deepEqual(freshNow(list, 'day', 'village'), ['v', 'm', 'p'], "the theme's own first, and only what suits now"); assert.deepEqual(freshNow(list, 'night', TRIPS), ['n', 'late']); assert.deepEqual(freshNow(list, 'day', TRIPS)[0], 'p');
+});
+
+test('favourites only: they take turns by the light, whichever theme they are from, and one alone stays up', () => {
+  const own = (id: string, light: 'dawn' | 'day' | 'dusk' | 'night', look = 'village'): ScenePhoto => ({ ...photo(id, 'day'), set: { look, light } });
+  const s: Scenes = { off: ['rested'], photos: [own('v', 'day'), own('m', 'dusk', 'meadow'), photo('p', 'any'), own('rested', 'day'), own('other', 'day')] }, year = (loved: string[]) => { const day = new Set<string>(), night = new Set<string>(); let last = '', again = 0; for (let d = 1; d <= 30; d++) for (const t of ['10:00', '14:00', '21:00']) { const id = chooseLoved(s, drawn, loved, at(`2026-06-${String(d).padStart(2, '0')}`, t))!; (t === '21:00' ? night : day).add(id); if (id === last) again++; last = id; } return { day: [...day].sort(), night: [...night].sort(), again }; };
+  const some = year(['v', 'm', 'p', 'rested']); assert.deepEqual(some.day, ['p', 'v']); assert.deepEqual(some.night, ['m', 'p']);
+  assert.deepEqual(year(['v']), { day: ['v'], night: ['v'], again: 89 }, 'one alone, day and night'); assert.deepEqual(year(['one', 'v']).night, ['one'], 'a drawn one goes with any light');
+  assert.equal(chooseLoved(s, drawn, [], at('2026-06-01', '10:00')), undefined); assert.equal(chooseLoved(s, drawn, ['rested', 'gone', 'from another theme'], at('2026-06-01', '10:00')), undefined, 'none left to show: back to the usual');
 });
