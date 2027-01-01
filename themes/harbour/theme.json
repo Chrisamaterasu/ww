@@ -1,6 +1,7 @@
 {
   "name": "Harbour",
   "about": "Simple drawings by the sea",
+  "simple": true,
   "extends": "storybook",
   "browserColour": { "light": "#9ccbd9", "dark": "#0d1230" },
   "scenes": [{ "id": "lighthouse", "name": "The lighthouse" }, { "id": "boxes", "name": "Bathing boxes" }, { "id": "coast", "name": "Long beach" }, { "id": "lake", "name": "Mountain lake" }],

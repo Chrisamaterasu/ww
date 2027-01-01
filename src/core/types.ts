@@ -78,7 +78,7 @@ export interface ScenePhoto { id: string; owner: PersonId; when: When; ink: 'dar
 /** What has been said by hand about a picture that moves, where working it out on the phone would get it wrong. Places are hundredths of its width and height.
  * a and b: where each of the two of them is. air: what floats in it. party: its sky is for fireworks. still: parts that never move, or ground that there isn't any of, when it is all clouds.
  * wet: a line around its water, corner by corner. fall: the corners of a box around a waterfall. moon: where the moon is. low: how far down the sky goes. */
-export interface Living { a?: Place; b?: Place; air?: Air; party?: true; still?: Still[]; wet?: Place[]; fall?: [...Place, ...Place]; moon?: Place; low?: number }
+export interface Living { a?: Place; b?: Place; air?: Air; party?: true; still?: Still[]; wet?: Place[]; fall?: [...Place, ...Place]; moon?: Place; low?: number; /** What to keep in sight when the sides are trimmed, in hundredths across. */ see?: number }
 export type Place = [x: number, y: number];
 export const AIRS = ['fireflies', 'lanterns', 'petals', 'glints', 'dusk', 'sparkles', 'starlight', 'snow', 'butterflies', 'indoors', 'bubbles'] as const, STILLS = ['sky', 'water', 'lights', 'ground'] as const;
 export type Air = (typeof AIRS)[number];

@@ -1,8 +1,8 @@
 // Settings, Look, "Pictures at the top": the shared pool, one picture up close, and adding photos.
 import settings from '../settings.json' with { type: 'json' };
 import type { Light, PictureSet, ScenePhoto, Snapshot, When } from '../core/types.ts';
-import { belongs, ownLights, TRIPS } from '../core/scene.ts';
-import { hill, onNow, pairFile, sceneFile } from './backdrop.ts';
+import { belongs, TRIPS } from '../core/scene.ts';
+import { drawings, hill, onNow, pairFile, sceneFile } from './backdrop.ts';
 import { choice, other, toggle } from './bits.ts';
 import { html, type Safe } from './html.ts';
 import { randomId } from './api.ts';
@@ -23,7 +23,7 @@ const tile = (id: string, name: string, inside: Safe, off: boolean, now: boolean
 
 export function poolSheet(s: Snapshot): Sheet {
   const drawn = theme.scenes, off = new Set(s.scenes.off), on = onNow(s).id, room = settings.scenes.most - s.scenes.photos.length;
-  const up = s.scenes.photos.filter(p => !off.has(p.id)), rest = s.scenes.photos.filter(p => off.has(p.id)), own = up.filter(p => !p.set), sets = up.filter(p => p.set).sort((a, b) => ORDER.indexOf(a.set!.light) - ORDER.indexOf(b.set!.light)), rests = ownLights(s.scenes, theme.id).length;
+  const up = s.scenes.photos.filter(p => !off.has(p.id)), rest = s.scenes.photos.filter(p => off.has(p.id)), own = up.filter(p => !p.set), sets = up.filter(p => p.set).sort((a, b) => ORDER.indexOf(a.set!.light) - ORDER.indexOf(b.set!.light));
   const tiles = (list: ScenePhoto[], name: (p: ScenePhoto) => string) => html`<div class="scene-tiles">${list.map(p => tile(p.id, name(p), html`<span class="picture" data-picture="${p.id}" data-keep="1"></span>`, off.has(p.id), p.id === on))}</div>`;
   const named = (p: ScenePhoto) => (p.set ? `${lookName(p.set.look)}, ${LIGHTS[p.set.light].toLowerCase()}` : WHEN[p.when]), here = sets.filter(p => p.set!.look === theme.id), elsewhere = sets.filter(p => p.set!.look !== theme.id);
   return {
@@ -33,7 +33,7 @@ export function poolSheet(s: Snapshot): Sheet {
         : html`<p class="hint">That's ${settings.scenes.most} photos, which is all that fits. Take one out to add another.</p>`}
       ${own.length > 0 && html`<h3>${lookName(TRIPS)}</h3>${tiles(own, p => WHEN[p.when])}`}
       ${here.length > 0 && html`<h3>${lookName(theme.id)}</h3>${tiles(here, p => LIGHTS[p.set!.light])}`}
-      <h3>Drawn</h3>${rests > 0 && html`<p class="hint">${rests === 4 ? "These rest while the theme's own pictures are on." : "These rest at the times when the theme has its own picture."}</p>`}<div class="scene-tiles">${drawn.map(d => tile(d.id, d.name, html`<picture><source srcset="${sceneFile(d.id, 'night')}" media="(prefers-color-scheme: dark)"><img class="picture" src="${sceneFile(d.id, 'day')}" alt=""></picture>`, off.has(d.id), d.id === on))}</div>
+      ${drawings(s).length > 0 && html`<h3>Drawn</h3><div class="scene-tiles">${drawn.map(d => tile(d.id, d.name, html`<picture><source srcset="${sceneFile(d.id, 'night')}" media="(prefers-color-scheme: dark)"><img class="picture" src="${sceneFile(d.id, 'day')}" alt=""></picture>`, off.has(d.id), d.id === on))}</div>`}
       ${elsewhere.length > 0 && html`<h3>In the other themes</h3>${tiles(elsewhere, named)}`}
       ${rest.length > 0 && html`<h3>Switched off</h3>${tiles(rest, named)}`}`,
   };

@@ -22,7 +22,9 @@ export function battery(b: BatteryView): Safe {
   return html`<span class="battery" data-word="${b.word}"><span class="cell" aria-hidden="true">${CHARGE.map((_, i) => i + 1).map(n => html`<i class="${n <= bars ? 'on' : ''}"></i>`)}</span><span>${batteryText(b)}</span></span>`;
 }
 
-export const typeId = (e: Entry, date = e.startDate) => `type-${e.type === 'oncall' && isWeekend(date) ? 'weekend-oncall' : e.type}`;
+/** A few everyday things have a picture of their own, known by how their name starts. */
+const PICTURED: [RegExp, string][] = [[/^brunch\b/i, 'type-brunch'], [/^(breakfast|lunch|dinner)\b/i, 'type-meal'], [/^pilates\b/i, 'type-pilates'], [/^puzzl/i, 'type-puzzle']];
+export const typeId = (e: Entry, date = e.startDate) => (['social', 'exercise', 'recharge'].includes(e.type) && e.title && PICTURED.find(([like]) => like.test(e.title!))?.[1]) || `type-${e.type === 'oncall' && isWeekend(date) ? 'weekend-oncall' : e.type}`;
 export const typeIcon = (e: Entry, date = e.startDate): Safe => html`<span class="type-icon">${icon(typeId(e, date))}</span>`;
 
 export function ownerTag(s: Snapshot, o: Owner): Safe {

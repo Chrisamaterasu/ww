@@ -11,7 +11,7 @@
   "atLeast": { "clinic": 4 },
   "levels": { "light": 1, "steady": 3, "busy": 4, "flat": 5 },
   "levelWords": { "free": "Free", "light": "Light", "steady": "Steady", "busy": "Busy", "flat": "Flat out", "leave": "Leave", "away": "Away" },
-  "home": { "ask": "One-tap mood buttons", "kind": "A few kind words", "today": "Today's timetable", "week": "The week", "fun": "How was your day?" },
+  "home": { "ask": "One-tap mood buttons", "today": "Today's timetable", "week": "The week", "fun": "How was your day?" },
   "today": { "rows": 6, "daysAhead": 6 },
   "overnightCountsAfter": "06:00",
   "evening": {
@@ -36,7 +36,7 @@
     "away": { "title": "Off adventuring", "under": "Away", "short": "Away" },
     "appointment": { "title": "Grown-up errand", "under": "Appointment", "short": "Appt" },
     "exercise": { "title": "Earning the snacks", "under": "Exercise", "short": "Exercise" },
-    "social": { "title": "Out and about", "under": "Social", "short": "Out" },
+    "social": { "title": "Out and about", "under": "Seeing friends", "named": "Social", "short": "Out" },
     "driving": { "title": "Family taxi", "under": "Driving family", "short": "Driving" },
     "kids": { "title": "Small person logistics", "under": "Kids' activity", "short": "Kids" },
     "gaming": { "title": "Gone questing", "under": "Gaming", "short": "Gaming" },
@@ -50,7 +50,7 @@
       { "type": "work", "label": "Work" },
       { "type": "appointment", "label": "Appointment" },
       { "type": "exercise", "label": "Exercise" },
-      { "type": "social", "label": "Social" },
+      { "type": "social", "label": "Seeing friends" },
       { "type": "driving", "label": "Driving family" },
       { "type": "kids", "label": "Kids' activity" },
       { "type": "gaming", "label": "Gaming" },
@@ -59,6 +59,15 @@
       { "type": "away", "label": "Away" },
       { "type": "other", "label": "Something else" }
     ],
+    "quick": [
+      { "id": "brunch", "type": "social", "label": "Brunch", "icon": "type-brunch", "times": ["09:30", "10:00", "10:30", "11:00", "11:30"] },
+      { "id": "lunch", "type": "social", "label": "Lunch", "icon": "type-meal", "times": ["12:00", "12:30", "13:00", "13:30"] },
+      { "id": "dinner", "type": "social", "label": "Dinner", "icon": "type-meal", "times": ["17:00", "18:00", "18:30", "19:00", "19:30"] },
+      { "id": "gym", "type": "exercise", "label": "Gym", "icon": "type-exercise", "times": ["06:30", "09:00", "17:30", "18:30"] },
+      { "id": "pilates", "type": "exercise", "label": "Pilates", "icon": "type-pilates", "times": ["06:30", "09:00", "17:30", "18:30"] },
+      { "id": "puzzles", "type": "recharge", "label": "Puzzles", "icon": "type-puzzle", "times": ["10:00", "14:00", "19:00", "20:00"] }
+    ],
+    "last": ["driving", "kids"],
     "startsAllDay": ["work", "away", "leave", "ward", "oncall", "weekend-work", "weekend-oncall"],
     "startTimes": {
       "default": ["09:00", "12:00", "15:00", "18:00", "19:30"],

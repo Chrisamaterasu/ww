@@ -1,3 +1,4 @@
+// Not on the home page since 1 January 2027: the gold words on the picture say enough. Kept so that they can come back.
 // A few kind words for each day. The same ones on both phones, and none comes round again for more than a year.
 import { daysBetween } from '../core/dates.ts';
 

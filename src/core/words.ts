@@ -11,10 +11,12 @@ const kindOn = (e: Entry, date: string): EntryType => (e.type === 'oncall' && is
 export const shortLabel = (e: Entry, theme: Labels = {}, date = e.startDate) =>
   e.translated?.title || e.title || (theme[kindOn(e, date)]?.short ?? settings.labels[kindOn(e, date)].short);
 
+/** What kind of thing it is, in plain words. Something out with a name of its own isn't always with friends, so it says what it always has. */
+const plainly = (e: Entry, usual: string): string => (e.type === 'social' && e.title && !/\p{Script=Han}/u.test(usual) ? settings.labels.social.named : usual);
 export function labelsFor(e: Entry, theme: Labels = {}, date = e.startDate): { title: string; under: string } {
   const type = kindOn(e, date);
   const base = settings.labels[type], over = theme[type];
-  const plain = over?.under ?? base.under;
+  const plain = plainly(e, over?.under ?? base.under);
   // An entry in someone's own words keeps them; the plain meaning goes underneath.
   const title = e.translated?.title || e.title || (e.brief ? plain : over?.title ?? base.title);
   const under = [e.brief ? '' : plain, e.site].filter(Boolean).join(/\p{Script=Han}/u.test(plain) ? '，' : ', ');

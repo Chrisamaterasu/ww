@@ -19,6 +19,8 @@ export interface Draft {
   face?: 'start' | 'end';
   /** Every plan there was when the panel was opened. */
   known?: Set<string>;
+  /** Which of the quick ones it began as. */
+  quick?: string;
   /** The words on a day that this gives a time to. */
   said?: string;
 }
@@ -61,11 +63,18 @@ export function startAt(t: string): void {
   d.allDay = false; d.start = t;
 }
 
-/** Each person's own order: what they have used most on this phone, then the order the back end suggests. */
+/** The ones at the top of the list: a tap gives a plan its kind, its name and likely times all at once. */
+const QUICK = settings.add.quick, quickOf = (d: Draft) => QUICK.find(q => q.id === d.quick);
+export function pickQuick(id: string): void {
+  const q = QUICK.find(x => x.id === id); if (!q) return;
+  pickType(q.type as EntryType); draft.quick = id; if (!draft.said) draft.title = q.label;
+}
+/** Each person's own order: what they have used most on this phone, then the order the back end suggests, with the seldom used ones after that. */
 export function typeOrder(s: Snapshot): EntryType[] {
   const used = recall<Record<string, number>>('used') ?? {}, all = settings.add.choices.map(c => c.type as EntryType);
   const start = [...new Set([...(s.people[s.me].order ?? []).filter(t => all.includes(t)), ...all])];
-  return start.map((t, i) => [t, i] as const).sort(([x, i], [y, j]) => (used[y] ?? 0) - (used[x] ?? 0) || i - j).map(([t]) => t);
+  const late = (t: EntryType) => (used[t] ? 0 : t === 'other' ? 2 : settings.add.last.includes(t) ? 1 : 0);
+  return start.sort((x, y) => late(x) - late(y)).map((t, i) => [t, i] as const).sort(([x, i], [y, j]) => (used[y] ?? 0) - (used[x] ?? 0) || i - j).map(([t]) => t);
 }
 export function countUse(type: EntryType): void {
   const used = recall<Record<string, number>>('used') ?? {};
@@ -75,12 +84,14 @@ export function countUse(type: EntryType): void {
 /** Names used before for each kind of plan, newest first, to tap instead of type. Kept on this phone only, and never a hidden plan's. */
 const usedNames = (): Record<string, string[]> => recall<Record<string, string[]>>('names') ?? {};
 export function keepName(type: EntryType, title: string): void {
-  const t = title.trim(), all = usedNames(); if (t) save('names', { ...all, [type]: [t, ...(all[type] ?? []).filter(x => x !== t)].slice(0, settings.add.namesKept) });
+  const t = title.trim(), all = usedNames(); if (t && !QUICK.some(q => q.label === t)) save('names', { ...all, [type]: [t, ...(all[type] ?? []).filter(x => x !== t)].slice(0, settings.add.namesKept) });
 }
 export function dropName(title: string | undefined): void { if (title) save('names', Object.fromEntries(Object.entries(usedNames()).map(([k, list]) => [k, list.filter(x => x !== title.trim())]))); }
 export const named = (v: string): void => { draft.title = draft.title === v ? '' : v; };
 onPair.push(() => save('names', null));
 
+/** Back to the whole list. A name that only came from a quick one goes with it. */
+export function unpick(): void { if (draft.title === quickOf(draft)?.label) draft.title = ''; delete draft.type; delete draft.quick; }
 export function pickType(type: EntryType): void {
   draft.type = type;
   if (draft.id) return; // changing what it is leaves its time alone
@@ -114,11 +125,11 @@ const label = (t: EntryType) => settings.add.choices.find(c => c.type === t)?.la
 
 export function addSheet(s: Snapshot): Sheet {
   if (!draft.type) return {
-    title: draft.forward ? 'Something to look forward to' : 'What is it?',
-    body: html`${!draft.forward && daysRow(s, draft.date === s.today ? '' : draft.date)}<div class="types">${typeOrder(s).map(t => html`<button class="type-choice" data-do="pick-type" data-v="${t}">${icon(`type-${t}`)}<span>${label(t)}</span></button>`)}</div>${!draft.forward && html`<button class="link-row" data-do="add-forward">${icon('ui-star')}<span>Something to look forward to<small>It gets a countdown at the top of both your phones</small></span>${icon('ui-right')}</button>`}`,
+    title: draft.forward ? 'Something to look forward to' : 'Add a plan',
+    body: html`${!draft.forward && daysRow(s, draft.date === s.today ? '' : draft.date)}<div class="types">${QUICK.map(q => html`<button class="type-choice" data-do="pick-quick" data-v="${q.id}">${icon(q.icon)}<span>${q.label}</span></button>`)}${typeOrder(s).map(t => html`<button class="type-choice" data-do="pick-type" data-v="${t}">${icon(`type-${t}`)}<span>${label(t)}</span></button>`)}</div>${!draft.forward && html`<button class="link-row" data-do="add-forward">${icon('ui-star')}<span>Something to look forward to<small>It gets a countdown at the top of both your phones</small></span>${icon('ui-right')}</button>`}`,
   };
   const d = draft, kinds = s.people[s.me].workKinds ?? [], times = settings.add.startTimes as Record<string, string[]>;
-  const starts = times[d.type!] ?? times.default!, customStart = !!d.start && !starts.includes(d.start);
+  const starts = quickOf(d)?.times ?? times[d.type!] ?? times.default!, customStart = !!d.start && !starts.includes(d.start);
   const dates = range(s.today, 8), far = !dates.includes(d.date);
   const ends = d.start ? [60, 120, 180].map(n => clock(minutes(d.start!) + n)) : [];
   const customEnd = !!d.end && !ends.includes(d.end), finish = (t: string) => `${sayTime(t)}${!d.until && t <= d.start! ? ' next day' : ''}`;
@@ -128,7 +139,7 @@ export function addSheet(s: Snapshot): Sheet {
   const before = usedNames()[d.type!]?.slice(0, settings.add.namesShown) ?? [];
   const monday = mondayOf(s.today), weeks: [Scope, string, string][] = [['one', 'This one', 'Save this one'], ['later', 'This and later', 'Save this and later'], ['all', 'All of them', 'Save all of them']];
   return {
-    title: d.said && d.type === 'other' ? d.said : label(d.type!),
+    title: d.said && d.type === 'other' ? d.said : quickOf(d)?.label ?? label(d.type!),
     body: html`<button class="back" data-do="pick-type" data-v="">${icon('ui-left')}${d.said ? 'Say what kind it is' : 'Something different'}</button>
       ${d.repeating && html`<h3>Which weeks</h3><div class="segments">${weeks.map(([v, t]) => choice('scope', v, t, d.scope === v, 'segment'))}</div>`}
       ${kinds.includes(d.type!) && html`<div class="choices">${kinds.map(k => choice('pick-type', k, settings.labels[k].under, d.type === k))}</div>`}

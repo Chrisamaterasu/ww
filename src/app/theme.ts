@@ -6,14 +6,14 @@ import { current, recall, save } from './state.ts';
 import { html, type Safe } from './html.ts';
 
 interface Theme { name: string; about?: string; labels: Labels; scenes: { id: string; name: string }[]; skies: Record<Light, string>; stickers: { id: string; label: string; in?: string }[]; browserColour: { light: string; dark: string }; extends?: string; own?: string[] }
-export const theme = { id: '', name: '', labels: {} as Labels, stickers: [] as Theme['stickers'], scenes: [] as Theme['scenes'], skies: {} as Theme['skies'], all: [] as { id: string; name: string; about?: string; first?: boolean; picture: string }[], extends: undefined as string | undefined, own: undefined as string[] | undefined, browserColour: { light: '', dark: '' } };
+export const theme = { id: '', name: '', labels: {} as Labels, stickers: [] as Theme['stickers'], scenes: [] as Theme['scenes'], skies: {} as Theme['skies'], all: [] as { id: string; name: string; about?: string; first?: boolean; simple?: true; picture: string }[], extends: undefined as string | undefined, own: undefined as string[] | undefined, browserColour: { light: '', dark: '' } };
 /** Where one of the theme's files is. What it doesn't have itself comes from the theme it builds on. */
 export const at = (file: string, t: Pick<Theme, 'extends' | 'own'> = theme, id = theme.id) => `themes/${t.extends && !t.own?.includes(file) ? t.extends : id}/${file}`;
 
 export async function loadTheme(id?: string): Promise<void> {
   if (!theme.all.length) theme.all = await (await fetch('themes/themes.json')).json();
   const wanted = id ?? recall<string>('theme') ?? '';
-  const pick = theme.all.find(t => t.id === wanted) ?? theme.all.find(t => t.first)!;
+  const pick = theme.all.find(t => t.id === wanted && !t.simple) ?? theme.all.find(t => t.first)!; // one of the simple ones picked long ago gives way to the painted pictures
   const base = `themes/${pick.id}/`;
   const info = await (await fetch(`${base}theme.json`)).json() as Theme;
   const [symbols] = await Promise.all([

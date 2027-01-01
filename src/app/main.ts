@@ -10,7 +10,7 @@ import { html, paint, type Safe } from './html.ts';
 import { icon, loadTheme, theme } from './theme.ts';
 import { pick as pickTone } from './tone.ts';
 import { closer, closeSheet, goTo, leaveFor, onMove, openSheet, place, startAtHome } from './nav.ts';
-import { away, home, plans, WEEKS } from './home.ts';
+import { away, home, plans, thisPage, WEEKS } from './home.ts';
 import { peek, timetableMark } from './timetable.ts';
 import { entryRow, find, onDay, routine } from './bits.ts';
 import * as sheets from './sheets.ts';
@@ -53,7 +53,7 @@ function draw(): void {
   if (!s) { paint(root, html`<main class="waiting scene"><p>${app.offline ? "Can't reach it just now. Try again in a moment." : 'Opening...'}</p>${app.offline && html`<button class="small-button" data-do="refresh">Try again</button>`}</main>`, 'waiting'); return; }
   paint(root, html`${at.view === 'home' ? home(s) : plans(s, (e, d) => entryRow(s, e, d, routine(s, e, d)), onDay)}
     <nav class="bar" aria-label="Main"><button data-do="go" data-v="home" aria-current="${at.view === 'home' ? 'page' : 'false'}">${icon('ui-home')}<span>Home</span></button>
-      <button class="add" data-do="add" data-v="${s.today}" aria-label="Add a plan">${icon('ui-plus')}</button>
+      <button class="add" data-do="add" data-v="${s.today}"><span class="plus">${icon('ui-plus')}</span><span>Add a plan</span></button>
       <button data-do="go" data-v="plans" aria-current="${at.view === 'plans' ? 'page' : 'false'}">${icon('ui-list')}<span>Plans</span></button></nav>`, at.view);
   drawSheet(s);
   ago(); weekName(); void pictures(); dress(s); scene = onNow(s).id;
@@ -63,7 +63,8 @@ function draw(): void {
 function sheetFor(s: Snapshot): sheets.Sheet | null {
   const { sheet, p = {} } = place();
   switch (sheet) {
-    case 'day': return sheets.daySheet(s, p.date!);
+    case 'day': return sheets.daySheet(s, p.date!, !!p.card);
+    case 'see': return sheets.seeSheet(s, p.id!, p.from);
     case 'busy': return sheets.busySheet(s);
     case 'days': return daysSheet(s);
     case 'entry': return sheets.entrySheet(s, p.id!, p.date!);
@@ -142,12 +143,15 @@ async function latest(): Promise<void> {
   if (got) startAgain(); else toast(got === null ? "Couldn't check just now. Try again when you're online." : 'You have the latest version.');
 }
 
+/** Days that already have today's page in front, so that a redraw never pulls anyone back from the week they swiped to. */
+const begun = new WeakMap<Element, string>();
 function weekName(): void {
   const box = document.querySelector<HTMLElement>('.weeks'); if (!box) return;
+  const s = current(); if (s && begun.get(box) !== s.today && box.clientWidth) { begun.set(box, s.today); box.scrollLeft = thisPage(s) * box.clientWidth; }
   const i = Math.round(box.scrollLeft / box.clientWidth), page = box.children[i] as HTMLElement | undefined;
   if (page) $('#week-title').textContent = page.dataset.title!;
   const [back, on] = document.querySelectorAll<HTMLButtonElement>('.week .pager button');
-  back!.disabled = i <= 0; on!.disabled = i >= WEEKS - 1;
+  back!.disabled = i <= 0; on!.disabled = i >= box.children.length - 1;
 }
 
 const stills = new Map<string, string>();
@@ -269,7 +273,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   intro: () => openSheet('welcome'),
   'intro-step': v => openSheet('welcome', { step: v }),
   letter: () => openSheet('letter'),
-  'letter-read': () => { save('noted', true); if (sheets.needsWelcome()) openSheet('welcome'); else closeSheet(); },
+  'letter-read': () => { save('noted', sheets.noteKey(current()!)); if (sheets.needsWelcome()) openSheet('welcome'); else closeSheet(); },
   // What has been typed is kept on this phone until it is saved, so a stray tap or a phone call loses nothing.
   opening: () => { const s = current()!; Object.assign(sheets.openingDraft, { upload: undefined, keep: true, problem: undefined, working: false, look: false }); app.forms.opening = recall<string>('note-draft') ?? s.opening?.note ?? ''; openSheet('opening'); },
   'opening-look': () => { sheets.openingDraft.look = !sheets.openingDraft.look; draw(); $('.sheet-body').scrollTop = 0; },
@@ -285,6 +289,9 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   'mood-set': v => { app.forms.moods = v; draw(); },
   'mood-picture': v => feeling(f => { if (f.sticker === v) delete f.sticker; else { f.sticker = v; delete f.how; } }),
   day: v => { delete app.forms.own; delete app.forms.said; openSheet('day', { date: v }); },
+  // The other person's card: their day, with the note to them at the top.
+  them: () => { delete app.forms.own; delete app.forms.said; openSheet('day', { date: current()!.today, card: '1' }); },
+  see: v => openSheet('see', { id: v, from: place().sheet ?? '' }),
   entry: v => { const [id, date] = v.split('|'); openSheet('entry', { id: id!, date: date! }); },
   week: v => { const b = $('.weeks'); b.scrollBy({ left: +v * b.clientWidth, behavior: calm.matches ? 'instant' : 'smooth' }); },
   peek: v => { peek.ahead = Math.min(settings.today.daysAhead, Math.max(0, peek.ahead + +v)); draw(); },
@@ -386,7 +393,8 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   add: v => { add.startAdd(v); openSheet('add'); },
   'add-forward': () => { add.startAdd(current()!.today, true); openSheet('add'); },
   edit: v => { const s = current(), e = s && find(s, v); if (e) { add.startEdit(s, e); openSheet('add'); } },
-  'pick-type': v => { if (v) add.pickType(v as EntryType); else delete add.draft.type; draw(); $('.sheet-body').scrollTop = 0; },
+  'pick-quick': v => { add.pickQuick(v); draw(); $('.sheet-body').scrollTop = 0; },
+  'pick-type': v => { if (v) { delete add.draft.quick; add.pickType(v as EntryType); } else add.unpick(); draw(); $('.sheet-body').scrollTop = 0; },
   'pick-day': v => { add.moveTo(v); draw(); },
   'pick-start': v => { delete add.draft.face; add.startAt(v); draw(); },
   'pick-face': v => { const d = add.draft, which = v as 'start' | 'end'; if (d.face === which) delete d.face; else d.face = which; draw(); document.querySelector('.clock')?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'instant' : 'smooth' }); },
@@ -435,7 +443,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   },
   'pick-sticker': v => { const d = sheets.funDraft; d.sticker = d.sticker === v && !d.upload && !d.again ? undefined : v; d.upload = d.again = undefined; draw(); },
   'sticker-section': v => { const d = sheets.funDraft; d.section = d.section === v ? '' : v; draw(); },
-  record: () => { back.sure = ''; back.problem = false; openSheet('record'); return lookBack(); },
+  record: v => { back.sure = ''; back.problem = false; openSheet('record'); return lookBack(v || undefined); },
   'record-month': v => lookBack(v),
   'forget-ask': v => { back.sure = v; draw(); },
   forget: async v => { const r = await act({ action: 'forget', date: v }, 'Removed'); took(r); draw(); },

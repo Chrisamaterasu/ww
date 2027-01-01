@@ -9,14 +9,14 @@ import { html, type Safe } from './html.ts';
 import { calm, motion, type Motion } from './living/living.ts';
 import { away, eveningOf, eveningChip, WEEKS, weekTitle } from './home.ts';
 import { plannerRow } from './planner.ts';
-import { recordRow } from './record.ts';
+import { back, recordRow } from './record.ts';
 import { fillChoices, fills, fillsOf, saidRows, vibes } from './say.ts';
 import { moodPictures, moreTile, needSign, sign } from './signs.ts';
 import { palette, picked, seenTone, type Tone } from './tone.ts';
 import { due, hill, onNow, pairFile, sceneFile } from './backdrop.ts';
-import { moment, ownNow, TRIPS } from '../core/scene.ts';
+import { moment, ownNow, TRIPS, scramble } from '../core/scene.ts';
 import { icon, inChinese, labels, lookName, mixing, sticker, theme } from './theme.ts';
-import { app, pending, recall } from './state.ts';
+import { app, pending, recall, save } from './state.ts';
 import { demo } from './no-demo.ts';
 import { checkedAt, thisVersion, updates } from './updates.ts';
 import { unmet } from './loved.ts';
@@ -35,7 +35,7 @@ const couple = (s: Snapshot) => html`<h3>The characters</h3>
       <div class="scene-tiles couples">${(Object.entries(settings.couple) as [Couple, string][]).map(([v, name]) => html`<button type="button" class="scene-tile" data-do="couple" data-v="${v}" aria-pressed="${String(s.prefs.couple === v)}"><span class="framed whole"><img class="pair" src="${pairFile({ ...s.prefs, couple: v }, 'day')}" alt=""></span><span><b>${name}</b>${s.prefs.couple === v && html`<small>In use</small>`}</span></button>`)}</div>
       ${wardrobe(s, 'hair', 'hair')}${wardrobe(s, 'wears', 'clothes')}
       <p class="hint">${/iPhone|iPad/.test(navigator.userAgent) ? 'Only changes what you see, here and in the widget.' : 'Only changes what you see.'}</p>`;
-/** Themes with pictures of their own come first, each shown by the one it would put at the top just now. The rest are the simple drawings. */
+/** Themes with pictures of their own come first, each shown by the one it would put at the top just now. One without any is only offered while there are no pictures at all. */
 /** Half the strong colour, half the soft one. */
 const dab = (strong: string, pale: string): Safe => html`<svg class="dab" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="${pale}"/><path fill="${strong}" d="M34.100 5.900A20 20 0 0 0 5.900 34.100Z"/></svg>`;
 function tones(): Safe {
@@ -45,25 +45,31 @@ function tones(): Safe {
       <p class="hint">${on === 'picture' ? 'The picture at the top colours everything, so it changes through the day.' : on === 'theme' ? 'Plain colours that stay the same all day.' : 'Stays this colour whichever picture is up.'}</p>`;
 }
 function themes(s: Snapshot): Safe {
-  const { light, turn } = moment(Date.now()), own = new Map(theme.all.map(t => { const list = ownNow(s.scenes, t.id, light); return [t.id, list[turn % list.length]] as const; }));
-  const seen = theme.all.filter(t => t.id !== TRIPS || own.get(t.id)), painted = seen.filter(t => own.get(t.id)), plain = seen.filter(t => !own.get(t.id)), on = onNow(s, due(s)), now = lookName(theme.id); // a swipe can lead to another theme's, which would sit oddly under this one's name
+  const { light, turn } = moment(Date.now()), own = new Map(theme.all.map(t => { const now = ownNow(s.scenes, t.id, light), list = now.length ? now : s.scenes.photos.filter(p => p.set?.look === t.id && !s.scenes.off.includes(p.id)); return [t.id, list[turn % list.length]] as const; }));
+  const seen = theme.all.filter(t => !t.simple), painted = seen.some(t => own.get(t.id)) ? seen.filter(t => own.get(t.id) || t.id === theme.id || t.id === TRIPS) : seen, on = onNow(s, due(s)), now = lookName(theme.id); // a swipe can lead to another theme's, which would sit oddly under this one's name
   const tiles = (list: typeof seen) => html`<div class="scene-tiles looks">${list.map(t => { const p = own.get(t.id), { name } = lookName(t.id); return html`<button type="button" class="scene-tile" data-do="theme" data-v="${t.id}" aria-pressed="${String(theme.id === t.id)}">${p ? html`<span class="picture" data-picture="${p.id}" data-keep="1"></span>` : html`<img class="picture" src="${t.picture}${light}.svg" alt="">`}<span><b>${name}</b>${theme.id === t.id && html`<small>In use</small>`}</span></button>`; })}</div>`;
   return html`<section class="themes"><h3>Theme</h3>
       <div class="look-now"><div class="framed">${on.photo ? html`<span class="picture" data-picture="${on.photo.id}" data-keep="1"></span>` : html`<img class="picture" src="${sceneFile(on.id, on.light)}" alt="">`}${on.photo && !on.photo.solo && hill(on.photo.ground)}${!on.photo?.solo && html`<img class="pair" src="${pairFile(s.prefs, on.pose)}" alt="">`}</div><p class="look-name" role="status"><b>${now.name}</b>${now.about && html` ${now.about}`}</p></div>
       ${tones()}
       <h4>Pictures</h4><p class="hint">Tap one to put its pictures at the top. They change with the time of day. Only this phone changes.</p>
-      ${painted.length > 0 && tiles(painted)}${plain.length > 0 && html`${painted.length > 0 && html`<h4>Simple drawings</h4>`}${tiles(plain)}`}
+      ${tiles(painted)}
       ${theme.id !== TRIPS && own.get(TRIPS) && toggle('mix', mixing() ? '' : '1', 'Mix in our trips and photos', mixing(), `They take turns with ${now.name}.`)}</section>`;
 }
 export const isMine = (s: Snapshot, e: Entry) => !e.outside && (e.owner === s.me || e.owner === 'both');
 
-export function daySheet(s: Snapshot, date: string): Sheet {
+/** One of the day's pictures as big as the screen allows. */
+export function seeSheet(s: Snapshot, id: string, from = ''): Sheet {
+  const who = ([other(s.me), s.me] as const).find(w => s.fun[w]?.picture === id), f = who && s.fun[who];
+  return { title: !who ? 'Picture' : who === s.me ? 'Your picture' : `${s.people[who].name}'s picture`, body: html`<span class="picture whole" data-picture="${id}"></span>${f?.phrase && html`<p class="phrase seen">${f.phrase}</p>`}`, foot: html`<button class="main-button" data-do="${from === 'record' ? 'record' : 'close'}" data-v="${from === 'record' ? back.now?.month ?? '' : ''}">${from === 'record' ? 'Back to Looking back' : 'Done'}</button>` };
+}
+/** card: opened from the other person's card, where the note to them is kept. */
+export function daySheet(s: Snapshot, date: string, card = false): Sheet {
   const you = other(s.me), list = onDay(s, date), mine = s.days[s.me][date], made = s.why?.[s.me]?.[date] ?? [], said = made.find(w => app.forms.said === `${date}|${w}`), name = date === s.today ? 'today' : dayName(date);
   const f = date === s.today ? s.feelings[you] : null, power = date === s.today ? s.battery[you] : null;
   const row = (who: PersonId, l?: DayLevel) => l && html`<div class="day-person" data-who="${who}"><b>${who === s.me ? 'You' : s.people[who].name}</b>${levelChip(l, true, s.people[who].levels)}${eveningChip(eveningOf(s, who, date), true)}${who === you && power && battery(power)}</div>`, words = saidRows(s, date);
   return {
     title: relativeDate(date, s.today),
-    body: html`${(date === s.today || relativeDate(date, s.today) === 'Tomorrow') && html`<p class="sub">${longDate(date)}</p>`}
+    body: html`${card && s.host && html`<button class="link-row" data-do="opening">${icon('ui-pencil')}<span>${s.opening ? `Your note to ${s.people[you].name}` : `Write ${s.people[you].name} a note`}<small>It's the first thing ${s.people[you].name} sees the next time WW is opened</small></span>${icon('ui-right')}</button>`}${(date === s.today || relativeDate(date, s.today) === 'Tomorrow') && html`<p class="sub">${longDate(date)}</p>`}
       ${f && (f.vibe || feelingText(f)) && html`<p class="said"><span>${s.people[you].name}</span>${f.vibe || feelingText(f, s.words)}${f.vibe && feelingText(f) && html`<small>${feelingText(f, s.words)}</small>`}</p>`}
       ${charging(f).length > 0 && html`<p class="chip recharge">${icon('type-recharge')}<span>${charging(f).join(', ')}</span></p>`}
       <div class="day-people">${row(you, s.days[you][date])}${row(s.me, mine)}</div>
@@ -253,7 +259,13 @@ export function letterSheet(s: Snapshot): Sheet | null {
     foot: html`<button class="main-button" data-do="letter-read">${needsWelcome() ? 'Come on in' : 'Close'}</button>` } : null;
 }
 /** Shown until the button under it is tapped. That is remembered on this phone only, so nobody is told it was read. */
-export const needsLetter = (s: Snapshot) => !!s.opening && !s.host && recall<boolean>('noted') !== true;
+export const noteKey = (s: Snapshot): string => String(scramble(`${s.opening?.note ?? ''}|${s.opening?.picture ?? ''}`));
+/** A new note is shown even to someone who has read an earlier one. Before 2 January 2027 only "read one" was remembered: that counts for the note that is there now. */
+export function needsLetter(s: Snapshot): boolean {
+  if (!s.opening || s.host) return false;
+  const read = recall<string | boolean>('noted'); if (read === true) { save('noted', noteKey(s)); return false; }
+  return read !== noteKey(s);
+}
 
 export const openingDraft: { upload?: string; keep?: boolean; problem?: string; working?: boolean; look?: boolean } = {};
 export function openingSheet(s: Snapshot): Sheet | null {

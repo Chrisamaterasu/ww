@@ -8,7 +8,6 @@ import { battery, levelChip, levelKey, mainThing, other, typeIcon, typeId } from
 import { plannerButton, plannerRow } from './planner.ts';
 import { recordRow } from './record.ts';
 import { daysRow } from './days.ts';
-import { kindWords } from './kind.ts';
 import { calendarRow } from './sheets.ts';
 import { recall } from './state.ts';
 import { fills, fillsOf, saidOf, saidRows, weekFills, weekSays } from './say.ts';
@@ -52,7 +51,7 @@ function card(s: Snapshot, who: PersonId): Safe {
   const mine = who === s.me, f = s.feelings[who], text = feelingText(f, s.words), face = feelingSticker(f);
   const today = s.days[who][s.today], thing = mainThing(s, s.today, who), power = s.battery[who];
   const words = thing && labelsFor(thing, labels(), s.today), made = fills(fillsOf(s, who, s.today)), says = f?.vibe || text;
-  return html`<button class="person" data-who="${who}" data-do="${mine ? 'me' : 'day'}" data-v="${mine ? '' : s.today}">
+  return html`<button class="person" data-who="${who}" data-do="${mine ? 'me' : 'them'}">
     <span class="person-top"><span class="person-name">${mine ? 'You' : s.people[who].name}</span>${mine && html`<span class="pencil">${icon('ui-pencil')}<span class="sr">Change how you are going</span></span>`}</span>
     <span class="mood ${says ? 'felt' : ''}">${says
       ? html`${face ? sticker(face) : html`<span class="big-icon">${icon('ui-wave')}</span>`}<span class="feeling">${says}</span>${f?.vibe && text && html`<small>${text}</small>`}${made}`
@@ -63,27 +62,35 @@ function card(s: Snapshot, who: PersonId): Safe {
   </button>`;
 }
 
+/** A swipe's worth of days at a time. Today always comes first; the days already gone this week are one swipe back. */
+function pages(s: Snapshot): { title: string; dates: string[] }[] {
+  const monday = mondayOf(s.today), last = addDays(monday, WEEKS * 7 - 1), gone = daysBetween(monday, s.today), out: { title: string; dates: string[] }[] = [];
+  if (gone) out.push({ title: 'Earlier this week', dates: range(monday, gone) });
+  for (let from = s.today; from <= last; from = addDays(from, 7)) out.push({ title: from === s.today ? 'The week ahead' : `From ${shortDate(from)}`, dates: range(from, Math.min(7, daysBetween(from, last) + 1)) });
+  return out;
+}
+/** Which of them starts with today. */
+export const thisPage = (s: Snapshot): number => (s.today === mondayOf(s.today) ? 0 : 1);
 function week(s: Snapshot): Safe {
-  const first = mondayOf(s.today), order = [other(s.me), s.me];
-  return html`<section class="panel week" aria-label="How busy the week is">
-    <div class="panel-top"><h2 id="week-title">${weekTitle(0, first)}</h2>
-      <span class="pager"><button class="round" data-do="week" data-v="-1" aria-label="Earlier week">${icon('ui-left')}</button><button class="round" data-do="week" data-v="1" aria-label="Later week">${icon('ui-right')}</button></span></div>
-    <div class="weeks" data-scroll="weeks" tabindex="-1">${Array.from({ length: WEEKS }, (_, i) => {
-      const monday = addDays(first, i * 7), dates = range(monday, 7);
-      return html`<div class="one-week" data-title="${weekTitle(i, monday)}">
-        <div class="days" aria-hidden="true">${dates.map(d => html`<span class="${d === s.today ? 'today' : ''}">${dayShort(d)}<b>${dayNumber(d)}</b></span>`)}</div>
-        ${order.map(who => html`<div class="row-top"><h3 class="row-name" data-who="${who}">${who === s.me ? 'You' : s.people[who].name}</h3>${weekSays(s, who, monday)}</div>
+  const order = [other(s.me), s.me], all = pages(s);
+  return html`<section class="panel week" aria-label="How busy the days ahead are">
+    <div class="panel-top"><h2 id="week-title">${all[thisPage(s)]!.title}</h2>
+      <span class="pager"><button class="round" data-do="week" data-v="-1" aria-label="Earlier days">${icon('ui-left')}</button><button class="round" data-do="week" data-v="1" aria-label="Later days">${icon('ui-right')}</button></span></div>
+    <div class="weeks" data-scroll="weeks" tabindex="-1">${all.map(({ title, dates }) => html`<div class="one-week" data-title="${title}">
+        <div class="days" aria-hidden="true">${dates.map(d => html`<span class="${d === s.today ? 'today' : ''}">${d === s.today ? 'Today' : dayShort(d)}<b>${dayNumber(d)}</b></span>`)}</div>
+        ${order.map(who => html`<div class="row-top"><h3 class="row-name" data-who="${who}">${who === s.me ? 'You' : s.people[who].name}</h3>${weekSays(s, who, mondayOf(dates[0]!))}</div>
           <div class="heat">${dates.map(d => {
             const l = s.days[who][d], own = s.people[who].levels, made = s.why?.[who]?.[d], lit = s.keen.match && d === s.today, eve = eveningOf(s, who, d);
             return html`<button data-do="day" data-v="${d}" data-level="${levelKey(l)}" class="${lit ? 'lit' : ''}" aria-label="${who === s.me ? 'You' : s.people[who].name}, ${longDate(d)}: ${l ? dayWords(l, own) : 'not saved on this phone'}${made && `, ${made.join(', then ')}`}${eve && `, ${eveningName(eve)}`}" ${made ? 'data-made=""' : ''}>${l ? html`${icon(`level-${levelKey(l)}`)}<span>${dayWord(l, own)}</span>${eve && eveningIcon(eve)}` : html`<span>?</span>`}</button>`;
-          })}</div>${weekFills(s, who, dates)}`)}</div>`;
-    })}</div>
+          })}</div>${weekFills(s, who, dates)}`)}</div>`)}</div>
     <p class="eve-key"><span class="evening"><span class="eve">${icon('ui-moon')}</span>Evening free</span><span class="evening"><span class="eve taken">${icon('type-social')}</span>Evening plans</span></p>
   </section>`;
 }
 
-export function funContent(f: FunView): Safe {
-  return html`${f.picture ? html`<span class="picture" data-picture="${f.picture}"></span>` : f.sticker ? sticker(f.sticker, true) : ''}${f.phrase && html`<span class="phrase">${f.phrase}</span>`}`;
+/** see: a tap on the picture opens it at full size. Left out where the whole tile already does something else. */
+export function funContent(f: FunView, see = false): Safe {
+  const shown = html`<span class="picture" data-picture="${f.picture}"></span>`;
+  return html`${f.picture ? see ? html`<button type="button" class="see" data-do="see" data-v="${f.picture}" aria-label="See this picture bigger">${shown}</button>` : shown : f.sticker ? sticker(f.sticker, true) : ''}${f.phrase && html`<span class="phrase">${f.phrase}</span>`}`;
 }
 
 function fun(s: Snapshot): Safe {
@@ -91,7 +98,7 @@ function fun(s: Snapshot): Safe {
   const three = ['sunny', 'juggling', 'little-win'].map(id => sticker(id));
   return html`<section class="panel fun"><h2>How was your day?</h2>
     <div class="fun-tiles">
-      ${theirs && html`<div class="tile" data-who="${you}"><span class="tile-name">${s.people[you].name}</span>${funContent(theirs)}</div>`}
+      ${theirs && html`<div class="tile" data-who="${you}"><span class="tile-name">${s.people[you].name}</span>${funContent(theirs, true)}</div>`}
       <button class="tile ${mine ? '' : 'empty'}" data-who="${s.me}" data-do="fun">${mine
         ? html`<span class="tile-name">You</span>${funContent(mine)}`
         : html`<span class="peek">${three}</span><span class="phrase">A sticker, a word or a picture</span>`}</button>
@@ -105,14 +112,12 @@ const again = html`<button class="round again" data-do="refresh">${icon('ui-refr
 export function home(s: Snapshot): Safe {
   const gone = away(), on = (part: keyof typeof settings.home) => !gone.includes(part);
   return html`<header class="scene home-top"><div class="top-line">
-      ${again}
-      <span class="top-right">${demo.badge()}${plannerButton(s)}<button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></span></div>
+      <span class="top-right">${demo.badge()}${plannerButton(s)}<button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button>${again}</span></div>
       ${countdown(s)}</header>
     <main class="home">
       ${s.keen.match && html`<p class="both-keen">${icon('ui-star')}You're both keen tonight!</p>`}
       <div class="people">${card(s, other(s.me))}${card(s, s.me)}</div>
       ${on('ask') && askMood(s)}
-      ${on('kind') && html`<p class="kind">${kindWords(s.today)}</p>`}
       ${on('today') && timetablePanel(s)}
       ${on('week') && week(s)}
       ${on('fun') && fun(s)}

@@ -1,7 +1,7 @@
 // "Pick a picture": every picture in small, a group at a time, to put one up with a tap or give it a heart. Only ever about this phone.
 import type { Light, ScenePhoto, Snapshot } from '../core/types.ts';
 import { TRIPS } from '../core/scene.ts';
-import { onNow, sceneFile } from './backdrop.ts';
+import { drawings, onNow, sceneFile } from './backdrop.ts';
 import { choice, toggle } from './bits.ts';
 import { html, type Safe } from './html.ts';
 import { loved, onlyLoved, unmet } from './loved.ts';
@@ -21,7 +21,7 @@ export const heart = (id: string, on: boolean, name: string): Safe =>
 export const gallery = { group: '' };
 interface Group { id: string; name: string; list: string[] }
 function groups(s: Snapshot): Group[] {
-  const off = new Set(s.scenes.off), up = s.scenes.photos.filter(p => !off.has(p.id)), drawn = theme.scenes.filter(x => !off.has(x.id)).map(x => x.id), have = new Set([...up.map(p => p.id), ...drawn]);
+  const off = new Set(s.scenes.off), up = s.scenes.photos.filter(p => !off.has(p.id)), drawn = drawings(s).filter(id => !off.has(id)), have = new Set([...up.map(p => p.id), ...drawn]);
   const ids = (l: ScenePhoto[]) => l.map(p => p.id), timed = (l: ScenePhoto[]) => ids([...l].sort((a, b) => ORDER.indexOf(a.set!.light) - ORDER.indexOf(b.set!.light)));
   const looks = theme.all.map(t => t.id).sort((a, b) => +(b === theme.id) - +(a === theme.id)).map(id => ({ id, name: lookName(id).name, list: id === TRIPS ? ids(up.filter(p => !p.set)) : timed(up.filter(p => p.set?.look === id)) }));
   return [{ id: 'loved', name: 'Favourites', list: loved().filter(id => have.has(id)) }, { id: 'new', name: 'New', list: ids(unmet(s)) }, ...looks, { id: 'drawn', name: 'Drawn', list: drawn }].filter(g => g.list.length > 0);

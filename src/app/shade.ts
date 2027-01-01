@@ -1,6 +1,7 @@
 // Keeps the countdown readable on any picture. It looks at what is behind each word, and lays a soft shade over only the patches
 // that need one. Worked out on the phone each time the words, the picture or the screen change, so any title fits any picture.
 import settings from '../settings.json' with { type: 'json' };
+import { crop } from './crop.ts';
 import { blend, DEEP, fine, light, mean, need, PALE, type RGB } from './photo.ts';
 
 type Box = [x: number, y: number, width: number, height: number];
@@ -50,7 +51,7 @@ export function shadeWords(box: HTMLElement, layer: HTMLElement): void {
   if (done.get(layer) === key) return;
   done.set(layer, key);
   const copy = document.createElement('canvas'), g = copy.getContext('2d', { willReadFrequently: true })!; copy.width = w; copy.height = h;
-  const { width: W, height: H } = settings.scenes, s = Math.max(w / W, h / H); g.drawImage(view, (w - W * s) / 2, h - H * s, W * s, H * s); // the same crop as the page: filled, and held at the bottom
+  const { k, x: left, y: up } = crop(w, h, +(layer.dataset.mid ?? 0.5)), { width: W, height: H } = settings.scenes; g.drawImage(view, left, up, W * k, H * k);
   const { nx, ny, over, map } = shade(g.getImageData(0, 0, w, h).data, w, h, lines, ink, dim, gold);
   canvas.width = nx; canvas.height = ny;
   const p = new ImageData(nx, ny); map.forEach((t, i) => p.data.set([...over, t * 255], i * 4)); canvas.getContext('2d')!.putImageData(p, 0, 0);

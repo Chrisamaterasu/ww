@@ -66,7 +66,7 @@ test('no visual values outside the theme folder', () => {
   for (const f of readdirSync(new URL('src/app/', root), { recursive: true }).map(f => String(f).replaceAll('\\', '/')).filter(f => f.endsWith('.ts') && f !== 'living/draw.ts'))
     assert.doesNotMatch(read(`src/app/${f}`).replace(/&#\$?\{?/g, '').replace(/'#[\w-]+'|"#[\w-]+"|\$\('#[^']+'\)|`#\$/g, ''), colour, f);
   const known = modes('storybook').light;
-  assert.deepEqual([...new Set([...css.matchAll(/var\(--([\w-]+)/g)].map(m => m[1]!))].filter(k => !(k in known) && !k.startsWith('safe-')), []);
+  assert.deepEqual([...new Set([...css.matchAll(/var\(--([\w-]+)/g)].map(m => m[1]!))].filter(k => !(k in known) && !k.startsWith('safe-') && !['up', 'gone', 'fade'].includes(k)), []); // those three say how far the picture has drawn in
 });
 
 test('every symbol the app asks for exists', () => {

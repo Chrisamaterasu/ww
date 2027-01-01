@@ -1,4 +1,4 @@
-// The small timetable on the home screen: one column each, one short line per plan, shared plans across both.
+// The small timetable on the home screen: one list in the order of the clock, each plan in the colour of whoever it belongs to.
 import settings from '../settings.json' with { type: 'json' };
 import type { PersonId, Snapshot } from '../core/types.ts';
 import { addDays, longDate, melbourne, shortTime } from '../core/dates.ts';
@@ -26,18 +26,18 @@ export function timetableMark(s: Snapshot): string {
 const nameOf = (s: Snapshot, who: PersonId) => (who === s.me ? 'You' : s.people[who].name);
 const words = (x: Slot, date: string) => [shortLabel(x.entry, labels(), date), x.entry.site, x.tail].filter(Boolean) as string[];
 
-function slot(x: Slot, date: string): Safe {
-  const [what, ...more] = words(x, date);
-  return html`<span class="slot ${x.done ? 'done' : ''}" data-who="${x.entry.owner}">${typeIcon(x.entry, date)}<span class="slot-text"><b>${what}</b>${more.map(m => html` <small>${m}</small>`)}</span>${x.entry.hidden && icon('ui-hidden')}</span>`;
+/** One plan on a line of its own: whose it is at the end, so nobody has to remember which side is whose. */
+function slot(s: Snapshot, x: Slot, date: string): Safe {
+  const [what, ...more] = words(x, date), { owner } = x.entry;
+  return html`<span class="slot ${x.done ? 'done' : ''}" data-who="${owner}">${typeIcon(x.entry, date)}<span class="slot-text"><b>${what}</b>${more.map(m => html` <small>${m}</small>`)}</span>${x.entry.hidden && icon('ui-hidden')}<span class="whose">${owner === 'both' ? 'Together' : nameOf(s, owner)}</span></span>`;
 }
 
 export function timetablePanel(s: Snapshot): Safe {
   const { date, rows: all, now: started, more, idle, evening } = read(s), order = [other(s.me), s.me];
-  // What each has put on the day in their own words comes first. A row that was only there to say "Nothing on" isn't needed as well.
-  const said = order.some(who => saidOf(s, who, date).length), rows = said ? all.filter(r => r.a.length || r.b.length || r.both.length) : all, now = started < 0 ? started : started - (all.length - rows.length);
+  // A row that was only there to say "Nothing on" isn't needed in one list: that has a line of its own at the end.
+  const rows = all.filter(r => r.a.length || r.b.length || r.both.length), said = order.filter(who => saidOf(s, who, date).length), now = started < 0 ? started : Math.max(0, started - (all.length - rows.length)), free = idle.filter(who => !said.includes(who));
   const title = peek.ahead === 0 ? 'Today' : peek.ahead === 1 ? 'Tomorrow' : longDate(date), known = s.days[s.me][date];
-  const nothing = html`<span class="nothing">Nothing on</span>`, quiet = said ? -1 : rows.findIndex(r => !r.at && !r.both.length), line = now >= 0 && rows.some(r => r.at) && html`<span class="now-line"><i></i></span>`;
-  const open = html`<span class="open-mark">${icon('ui-moon')}Open for both of you</span>`;
+  const line = now >= 0 && rows.some(r => r.at) && html`<span class="now-line"><i></i></span>`;
 
   const at = (r: { at: string }) => (r.at ? shortTime(r.at, inChinese()) : inChinese() ? '全天' : 'All day'); // whatever describes a plan is in the reader's language
 
@@ -45,20 +45,19 @@ export function timetablePanel(s: Snapshot): Safe {
   const list = (who: PersonId) => [...saidOf(s, who, date), ...rows.flatMap(r => [...r[who], ...r.both].map(x => [r.at && at(r), ...words(x, date)].filter(Boolean).join(' ')))].join('; ') || 'nothing on';
   const spoken = known ? `${title}. ${order.map(who => `${nameOf(s, who)}: ${list(who)}`).join('. ')}.${evening ? ' The evening is open for both of you.' : ''}` : `${title}. Needs a connection.`;
 
-  const grid = html`<span></span>${order.map(who => html`<span class="col-name" data-who="${who}">${nameOf(s, who)}</span>`)}
-    ${said && html`<span class="at"></span>${order.map(who => { const own = saidOf(s, who, date); return html`<span class="slots">${own.length ? html`<span class="slot filled" data-who="${who}">${sticker(signFor(own[0]!))}<span class="slot-text"><b>${own.join(', ')}</b></span></span>` : idle.includes(who) && nothing}</span>`; })}`}
-    ${rows.map((r, i) => html`${i === now && line}<span class="at">${at(r)}</span>${r.both.length
-      ? html`<span class="slots wide">${r.both.map(x => slot(x, date))}</span>`
-      : order.map(who => html`<span class="slots">${r[who].map(x => slot(x, date))}${i === quiet && idle.includes(who) && nothing}</span>`)}`)}
+  const own = (who: PersonId) => html`<span class="slot filled" data-who="${who}">${sticker(signFor(saidOf(s, who, date)[0]!))}<span class="slot-text"><b>${saidOf(s, who, date).join(', ')}</b></span><span class="whose">${nameOf(s, who)}</span></span>`;
+  const grid = html`${said.length > 0 && html`<span class="at"></span><span class="slots">${said.map(own)}</span>`}
+    ${rows.map((r, i) => html`${i === now && line}<span class="at">${at(r)}</span><span class="slots">${[...r.both, ...order.flatMap(who => r[who])].map(x => slot(s, x, date))}</span>`)}
     ${now >= rows.length && line}
-    ${evening && html`<span class="at">Evening</span><span class="slots wide">${open}</span>`}
-    ${more > 0 && html`<span></span><span class="slots wide nothing">and ${more} more</span>`}`;
+    ${evening && html`<span class="at">Evening</span><span class="slots"><span class="slot open-slot">${icon('ui-moon')}<span class="slot-text"><b>Free for both of you</b></span></span></span>`}
+    ${free.length === 1 && html`<span></span><span class="nothing">${free[0] === s.me ? 'You have nothing on' : `${nameOf(s, free[0]!)} has nothing on`}</span>`}
+    ${more > 0 && html`<span></span><span class="nothing">and ${more} more</span>`}`;
 
   return html`<section class="panel day-plan" aria-label="Timetable">
     <div class="panel-top"><h2>${title}</h2><span class="pager">
       <button class="round" data-do="peek" data-v="-1" aria-label="Day before"${peek.ahead <= 0 && html` disabled`}>${icon('ui-left')}</button>
       <button class="round" data-do="peek" data-v="1" aria-label="Day after"${peek.ahead >= settings.today.daysAhead && html` disabled`}>${icon('ui-right')}</button></span></div>
-    <button class="timetable ${known && (rows.length || said) ? '' : 'plain'}" data-do="day" data-v="${date}" aria-label="${spoken}">${!known ? html`<span class="nothing">Needs a connection</span>`
-      : rows.length || said ? grid : html`<span class="nothing">Nothing on for either of you</span>`}</button>
+    <button class="timetable ${known && (rows.length || said.length) ? '' : 'plain'}" data-do="day" data-v="${date}" aria-label="${spoken}">${!known ? html`<span class="nothing">Needs a connection</span>`
+      : rows.length || said.length ? grid : html`<span class="nothing">Nothing on for either of you</span>`}</button>
   </section>`;
 }

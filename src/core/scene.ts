@@ -87,7 +87,7 @@ export function chooseLoved(scenes: Scenes, drawn: string[], loved: string[], no
 export function choose(scenes: Scenes, drawn: string[], { light, turn }: Pick<Moment, 'light' | 'turn'>, theme = '', mix = true, look = 12): string {
   const off = new Set(scenes.off), shared = mix && theme !== TRIPS ? scenes.photos.filter(p => !p.set && !off.has(p.id) && suits(p, light, theme)).map(p => p.id) : [], made = ownNow(scenes, theme, light).map(p => p.id);
   const own = made.length ? made : drawn.filter(id => !off.has(id)), split = own.length > 0 && shared.length > own.length;
-  const all = split ? (turn % 2 ? shared : own) : [...shared, ...own], pool = all.length ? all : drawn, nth = split ? Math.floor(turn / 2) : turn; // with everything switched off, there is still a picture
+  const all = split ? (turn % 2 ? shared : own) : [...shared, ...own], pool = all.length ? all : drawn.length ? drawn : scenes.photos.filter(p => !off.has(p.id)).map(p => p.id), nth = split ? Math.floor(turn / 2) : turn; // with everything switched off, there is still a picture
   // Two of them simply take turns. With more, a new round never starts with the one that ended the last.
   const shuffled = (round: number) => [...pool].sort((x, y) => scramble(x + round) - scramble(y + round) || (x < y ? -1 : 1));
   const round = pool.length > 2 ? Math.floor(nth / pool.length) : 0, order = shuffled(round), i = nth % pool.length;

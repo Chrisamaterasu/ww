@@ -2,7 +2,7 @@
 // It changes this phone only, and only for a while (see onNow): after that the pictures go back to taking turns.
 import type { Snapshot } from '../core/types.ts';
 import { beside, freshNow, ring, trail } from '../core/scene.ts';
-import { box, build, onNow, onTop, take, type Made } from './backdrop.ts';
+import { box, build, drawings, onNow, onTop, take, type Made } from './backdrop.ts';
 import { heart, pictureName } from './gallery.ts';
 import { html } from './html.ts';
 import { loved, meet, onlyLoved, unmet } from './loved.ts';
@@ -17,7 +17,7 @@ let drag: Drag | null = null, ending: (() => void) | null = null, moved = -1000,
 /** The way through the pictures. It is worked out once and kept, since one that has just been new would otherwise move while someone is swiping past it. */
 let way = { for: '', ids: [] as string[] };
 function around(s: Snapshot, by: number): string {
-  const now = onNow(s), only = onlyLoved(), drawn = theme.scenes.map(x => x.id), all = ring(s.scenes, drawn, now.time, theme.id), whole = [...new Set([...all, ...s.scenes.photos.map(p => p.id), ...drawn])].filter(id => !s.scenes.off.includes(id)), hearts = only ? loved().filter(id => whole.includes(id)) : [];
+  const now = onNow(s), only = onlyLoved(), drawn = drawings(s), all = ring(s.scenes, drawn, now.time, theme.id), whole = [...new Set([...all, ...s.scenes.photos.map(p => p.id), ...drawn])].filter(id => !s.scenes.off.includes(id)), hearts = only ? loved().filter(id => whole.includes(id)) : [];
   const key = JSON.stringify([theme.id, now.time, now.turn, hearts, all]);
   if (way.for !== key || !way.ids.includes(now.id)) way = { for: key, ids: only ? trail(hearts, now.id, []) : trail(all, now.id, freshNow(unmet(s), now.time, theme.id)) };
   return beside(way.ids, now.id, by);

@@ -2,9 +2,11 @@
 import type { Light, Prefs, ScenePhoto, Snapshot } from '../core/types.ts';
 import { melbourne } from '../core/dates.ts';
 import { choose, chooseLoved, moment, outfit } from '../core/scene.ts';
+import { aim, crop, shift } from './crop.ts';
 import { html, type Safe } from './html.ts';
+import settings from '../settings.json' with { type: 'json' };
 import { DRAWN } from './living/drawn.ts';
-import { enliven, startLiving, wake, type Moving } from './living/living.ts';
+import { calm, doze, enliven, startLiving, wake, type Moving } from './living/living.ts';
 import { loved, onlyLoved } from './loved.ts';
 import { picture } from './pictures.ts';
 import { shadeWords } from './shade.ts';
@@ -31,8 +33,33 @@ export const whenUp = (f: () => void): void => { settled = f; };
 function make({ light, pair: them }: Now, photo?: ScenePhoto): HTMLElement {
   const layer = document.createElement('div'); layer.className = 'layer';
   layer.innerHTML = html`<img class="view" alt="" draggable="false"><canvas class="shade" width="1" height="1"></canvas>${photo && !photo.solo && hill(photo.ground)}${!photo?.solo && html`<img class="pair" src="${them}" alt="" draggable="false">`}`.text;
-  layer.dataset.ink = photo ? photo.ink : pale(light) ? 'light' : 'dark'; layer.dataset.sky = photo ? photo.sky : theme.skies[light]; return layer;
+  layer.dataset.ink = photo ? photo.ink : pale(light) ? 'light' : 'dark'; layer.dataset.sky = photo ? photo.sky : theme.skies[light];
+  const { mid, high } = aim(photo); layer.dataset.mid = String(mid); layer.dataset.high = String(high); frame(layer); return layer;
 }
+
+/** The picture at its full height, and how little of that is left when the page is scrolled: a strip with the buttons on it. */
+const size = { wide: 0, full: 0, strip: 0 };
+function measure(): void {
+  const head = box.parentElement, line = head?.querySelector<HTMLElement>('.top-line'); if (!head) return;
+  Object.assign(size, { wide: box.clientWidth, full: box.clientHeight, strip: line && head.matches('.home-top') ? Math.min(box.clientHeight, line.offsetTop * 2 + line.offsetHeight - (parseFloat(getComputedStyle(head).getPropertyValue('--safe-top')) || 0)) : box.clientHeight });
+}
+/** Shows the right part of one picture, for how far down the page is. */
+function frame(layer: HTMLElement): void {
+  const { wide, full, strip } = size; if (!wide || !full) return;
+  const mid = +layer.dataset.mid!, up = Math.max(0, Math.min(scrollY, full - strip)), { k, x: left, y: top } = crop(wide, full, mid), { width, height } = settings.scenes;
+  Object.assign(viewOf(layer).style, { left: `${left}px`, top: `${top}px`, width: `${width * k}px`, height: `${height * k}px` }); // all of it is there, past the edges too, for when it zooms out
+  if (!up) { layer.style.transform = ''; return; }
+  const { x, y, scale } = shift(wide, full, full - up, mid, +layer.dataset.high!); layer.style.transform = calm.matches ? `translateY(${-up / 2}px)` : `translate(${x}px, ${y}px) scale(${scale})`;
+}
+/** The picture draws in as the page is scrolled, and is there in full again at the top. Nothing on the page moves for it: the top is only covered up. */
+export function shrink(): void {
+  const head = box.parentElement; if (!head) return;
+  const up = Math.max(0, Math.min(scrollY, size.full - size.strip)), gone = size.full > size.strip ? up / (size.full - size.strip) : 0;
+  head.style.setProperty('--up', `${up}px`); head.style.setProperty('--gone', String(Math.round(gone * 1000) / 1000)); head.classList.toggle('drawn-in', gone > 0.45);
+  for (const layer of box.children) frame(layer as HTMLElement); doze(gone > 0.8);
+}
+let drawing = 0;
+addEventListener('scroll', () => { drawing ||= requestAnimationFrame(() => { drawing = 0; shrink(); }); }, { passive: true });
 const viewOf = (layer: HTMLElement) => layer.querySelector<HTMLImageElement>('.view')!;
 async function develop(layer: HTMLElement, src: string): Promise<void> {
   const view = viewOf(layer), pair = layer.querySelector<HTMLImageElement>('.pair'); view.src = src;
@@ -49,7 +76,7 @@ async function put(key: string, src: string, now: Now, what: Moving): Promise<vo
   if (key !== wanted && showing) return; // something newer is already on its way
   const old = [...box.children]; showing = key;
   if (old.length) layer.classList.add('fresh');
-  shadeWords(box, layer); box.append(layer); wear(layer); enliven(layer, what); settled();
+  box.append(layer); frame(layer); shadeWords(box, layer); wear(layer); enliven(layer, what); settled();
   if (view.naturalWidth && !(key.endsWith(' waiting') && seenTone())) follow(view); // a stand-in shown for a moment doesn't change the colours
   setTimeout(() => { for (const o of old) o.remove(); }, 900);
 }
@@ -60,7 +87,7 @@ function tint(): void {
 }
 
 /** A new title, a turned phone or a letter style that has just arrived all move the words. */
-const reshade = () => { if (top) shadeWords(box, top); wake(); };
+const reshade = () => { measure(); shrink(); if (top && !scrollY) shadeWords(box, top); wake(); };
 addEventListener('resize', reshade); void document.fonts?.ready.then(reshade);
 
 const HOLD = 2 * 60 * 60_000;
@@ -68,10 +95,12 @@ const HOLD = 2 * 60 * 60_000;
 function swiped(s: Snapshot, turn: number): string | undefined {
   const h = recall<{ id: string; theme: string; turn: number; at: number }>('swiped');
   if (!h || h.theme !== theme.id || (h.turn !== turn && Date.now() - h.at > HOLD) || s.scenes.off.includes(h.id)) return undefined;
-  return s.scenes.photos.some(p => p.id === h.id) || theme.scenes.some(x => x.id === h.id) ? h.id : undefined;
+  return s.scenes.photos.some(p => p.id === h.id) || drawings(s).includes(h.id) ? h.id : undefined;
 }
+/** The simple drawings, for when there is nothing painted to show. */
+export const drawings = (s: Snapshot): string[] => (s.scenes.photos.some(p => !s.scenes.off.includes(p.id)) ? [] : theme.scenes.map(x => x.id));
 /** What would be on by itself, without any swiping. */
-export const due = (s: Snapshot): string => { const drawn = theme.scenes.map(x => x.id), now = moment(Date.now()); return (onlyLoved() && chooseLoved(s.scenes, drawn, loved(), now)) || choose(s.scenes, drawn, now, theme.id, mixing() && !justPicked()); };
+export const due = (s: Snapshot): string => { const drawn = drawings(s), now = moment(Date.now()); return (onlyLoved() && chooseLoved(s.scenes, drawn, loved(), now)) || choose(s.scenes, drawn, now, theme.id, mixing() && !justPicked()); };
 /** What is on now, on this phone: a photo from the shared list, or a drawn one by its name. light goes with the picture, time with the sky outside. */
 export function onNow(s: Snapshot, asked?: string): { id: string; light: Light; time: Light; turn: number; pose: Light; photo?: ScenePhoto } {
   const now = moment(Date.now()), hand = asked ?? swiped(s, now.turn), id = hand ?? due(s), photo = s.scenes.photos.find(p => p.id === id);
@@ -104,7 +133,7 @@ function ahead(p: Prefs): void {
 export function dress(s: Snapshot): void {
   const head = document.querySelector<HTMLElement>('.home-top, .page-top'); if (!head) return;
   if (box.parentElement !== head) head.prepend(box);
-  tint(); ahead(s.prefs);
+  tint(); ahead(s.prefs); measure(); shrink();
   const now = dressed(s, onNow(s)), { id, photo, key, party } = now, drawn = theme.scenes.map(x => x.id), spare = drawn[now.turn % drawn.length]!;
   if (key === wanted && !(retry && Date.now() > retry)) { reshade(); return; }
   wanted = key; retry = 0;
@@ -115,7 +144,8 @@ export function dress(s: Snapshot): void {
     retry = Date.now() + 60_000; // offline and never seen: a drawn one stands in, and it tries again later
     return put(key, sceneFile(spare, now.light), { ...now, photo: undefined }, moving(`${key} spare`, spare, party));
   });
-  if (!showing) void put(`${key} waiting`, sceneFile(spare, now.light), { ...now, photo: undefined }, moving(`${key} spare`, spare, party));
+  // A slow first visit: the drawn one fills in only when the picture is taking its time.
+  if (!showing) setTimeout(() => { if (!showing && key === wanted) void put(`${key} waiting`, sceneFile(spare, now.light), { ...now, photo: undefined }, moving(`${key} spare`, spare, party)); }, 1500);
 }
 
 /** Tapping the picture makes the two of them hop. No reason. */

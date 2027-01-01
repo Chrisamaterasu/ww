@@ -2,6 +2,7 @@
 // Two see-through canvases go on top of the still picture, one behind the two of them and one in front. Nothing here changes the picture itself,
 // nothing is sent anywhere, and it all stops when the picture can't be seen, when a panel is open, or when the phone asks for less movement.
 import type { Living } from '../../core/types.ts';
+import { crop } from '../crop.ts';
 import settings from '../../settings.json' with { type: 'json' };
 import { wordBoxes } from '../shade.ts';
 import { recall, save } from '../state.ts';
@@ -78,11 +79,11 @@ export function setMotion(m: Motion): void { save('motion', m === 'magical' ? nu
 export function tidy(): void { if (stage) { stage.placed = []; stage.passing = []; count(stage); } }
 const count = (s: Stage) => { s.deep.canvas.dataset.placed = String(s.placed.length); };
 
-/** The same crop as the page: filled, and held at the bottom. */
+/** Laid over the picture exactly, whichever part of it shows. */
 function fit(s: Stage): void {
   const box = s.layer.parentElement; if (!box) return;
-  const w = box.clientWidth, h = box.clientHeight, sharp = Math.min(slow ? 1 : 2, devicePixelRatio || 1), { width: W, height: H } = settings.scenes, k = Math.max(w / W, h / H); if (!w || !h) return;
-  s.w = Math.round(w * sharp); s.h = Math.round(h * sharp); s.u = k * W / WIDE * sharp; s.x = (w - W * k) / 2 * sharp; s.y = (h - H * k) * sharp;
+  const w = box.clientWidth, h = box.clientHeight, sharp = Math.min(slow ? 1 : 2, devicePixelRatio || 1), { k, x, y } = crop(w, h, +(s.layer.dataset.mid ?? 0.5)); if (!w || !h) return;
+  s.w = Math.round(w * sharp); s.h = Math.round(h * sharp); s.u = k * settings.scenes.width / WIDE * sharp; s.x = x * sharp; s.y = y * sharp;
   for (const c of [s.deep.canvas, s.air.canvas, s.work.canvas, s.still]) { c.width = s.w; c.height = s.h; }
   s.still.getContext('2d')!.drawImage(s.view, s.x, s.y, WIDE * s.u, TALL * s.u); readWords(s);
 }
@@ -277,7 +278,10 @@ function paint(s: Stage, dt: number): void {
   s.passing = s.passing.filter(p => p.age < p.life);
 }
 
-const able = (s: Stage) => seen && !document.hidden && s.layer.isConnected && !document.querySelector('dialog[open]');
+let dozing = false;
+/** With only a strip of the picture left there is nothing to watch, so it rests. */
+export function doze(on: boolean): void { if (on !== dozing) { dozing = on; if (!on) wake(); } }
+const able = (s: Stage) => seen && !dozing && !document.hidden && s.layer.isConnected && !document.querySelector('dialog[open]');
 /** About thirty times a second, which is plenty for this and easy on the battery. A phone that finds it hard gets a slightly softer picture. */
 function frame(now: number): void {
   going = 0; const s = stage; if (!s || !able(s)) { last = 0; return; }
@@ -329,7 +333,7 @@ export function touch(x: number, y: number): void {
     let cx = ux, cy = uy; const rx = rand(22, 32), ry = rand(10, 15); add(s, 'air', 1.9, (g, t, dt) => { cx += 12 * dt; cy -= 8 * dt; cloud(g, cx, cy, rx * (0.9 + t * 0.45), ry * (0.9 + t * 0.35), 3, Math.sin(t * Math.PI) * 0.75); });
     for (const side of [1, -1]) { let bx = ux, by = uy; const vx = side * rand(22, 42), vy = rand(-26, -12), flap = rand(0, TURN), wings = pick(PAINT.wings); add(s, 'air', 2.3, (g, t, dt) => { bx += vx * dt; by += (vy + Math.sin(t * 16) * 14) * dt; butterfly(g, bx, by, 1.15, flap + t * 34, vx / 28, wings, Math.min(1, (1 - t) * 1.6)); }); } return;
   }
-  const from = `${x - box.x}px ${y - box.y}px`; s.layer.animate([{ scale: 1, transformOrigin: from }, { scale: 1.018, transformOrigin: from }, { scale: 1, transformOrigin: from }], { duration: 340, easing: 'ease-out' });
+  const from = `${x - box.x}px ${y - box.y}px`; if (!s.layer.style.transform) s.layer.animate([{ scale: 1, transformOrigin: from }, { scale: 1.018, transformOrigin: from }, { scale: 1, transformOrigin: from }], { duration: 340, easing: 'ease-out' });
   for (let n = 0; n < 13; n++) { const a = -Math.PI / 2 + rand(-1.25, 1.25), v = rand(36, 98), heart = n % 3 === 0; toss(s, heart ? 'heart' : 'star', ux, uy, Math.cos(a) * v, Math.sin(a) * v - 18, { colour: heart ? PAINT.tap[0] : PAINT.tap[1 + n % 2]!, size: heart ? rand(4.6, 7) : rand(3, 5), life: rand(0.75, 1.25) }); }
   const scatter: Mark | false = scene.air === 'snow' ? 'flake' : scene.air === 'petals' && 'petal';
   if (scatter) for (let n = 0; n < 10; n++) { const a = rand(0, TURN), v = rand(18, 58); toss(s, scatter, ux, uy, Math.cos(a) * v, Math.sin(a) * v - 16, { colour: scatter === 'flake' ? PAINT.white : pick(PAINT.petals), size: scatter === 'flake' ? rand(1.4, 2.6) : rand(3.4, 5), life: rand(0.9, 1.5), spin: 4 }); }

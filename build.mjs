@@ -7,12 +7,12 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const DEFAULT_THEME = 'storybook';
+export const DEFAULT_THEME = 'storybook', FIRST = 'travels';
 
-/** The order they are offered in. A phone that has never picked one gets DEFAULT_THEME. */
+/** The order they are offered in. A phone that has never picked one gets FIRST. The simple drawings are never offered: they stand in when no painted picture can be shown. */
 const ORDER = ['travels', 'meadow', 'village', 'crystal', 'garden', 'hearth', 'cove', 'rainbow', 'storybook', 'harbour'], place = id => (ORDER.indexOf(id) + 1 || 99);
 /** A theme may leave files out and borrow them from the theme it "extends". Nothing is copied: the theme lists the files it has, and the rest are fetched from the other one. */
-async function assembleThemes(out) {
+export async function assembleThemes(out) {
   const ids = (await readdir(path.join(here, 'themes'))).filter(d => existsSync(path.join(here, 'themes', d, 'theme.json')));
   ids.sort((a, b) => place(a) - place(b) || a.localeCompare(b));
   const list = [], infos = {};
@@ -21,12 +21,12 @@ async function assembleThemes(out) {
     let info = await read(id); const own = await filesIn(path.join(here, 'themes', id)), to = path.join(out, 'themes', id);
     await cp(path.join(here, 'themes', id), to, { recursive: true });
     if (info.extends) {
-      info = { ...await read(info.extends), ...info, own: own.filter(f => !/^theme\./.test(f)) };
+      info = { ...await read(info.extends), simple: undefined, ...info, own: own.filter(f => !/^theme\./.test(f)) };
       await writeFile(path.join(to, 'theme.css'), (await readFile(path.join(to, 'theme.css'), 'utf8')).replace(/url\("([^"]+)"\)/g, (all, f) => (own.includes(f) ? all : `url("../${info.extends}/${f}")`)));
     }
     await writeFile(path.join(to, 'theme.json'), JSON.stringify(info));
     const first = `scenes/${info.scenes[0].id}-`;
-    list.push({ id, name: info.name, about: info.about, ...(id === DEFAULT_THEME && { first: true }), picture: `themes/${!info.extends || own.includes(`${first}day.svg`) ? id : info.extends}/${first}` }); infos[id] = info;
+    list.push({ id, name: info.name, about: info.about, ...(id === FIRST && { first: true }), ...(info.simple && { simple: true }), picture: `themes/${!info.extends || own.includes(`${first}day.svg`) ? id : info.extends}/${first}` }); infos[id] = info;
   }
   await writeFile(path.join(out, 'themes/themes.json'), JSON.stringify(list));
   return infos;
