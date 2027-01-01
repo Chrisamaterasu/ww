@@ -19,6 +19,10 @@ export function guess(s: Snapshot, r: Request): Snapshot | null {
     }
     case 'levels': for (const [date, level] of Object.entries(r.levels)) { const d = t.days[me][date]; if (!d) continue; if (level) Object.assign(d, { level, set: true }); else delete d.set; }
       if (r.why) t.why = { ...(t.why ?? { a: {}, b: {} }), [me]: { ...t.why?.[me], ...r.why } }; return t;
+    case 'fun': { // a new picture only shows once it is up
+      const f = r.fun, [picture, ...more] = f?.pictures ?? []; if (f?.upload || f?.pictures?.some(x => x.startsWith('data:'))) return null;
+      t.fun[me] = f ? { ...(f.phrase && { phrase: f.phrase }), ...(picture ? { picture, ...(more.length && { more }) } : f.sticker && { sticker: f.sticker }) } : null; return t;
+    }
     case 'week': { const mine = { ...t.weeks?.[me] }; if (r.says) mine[r.monday] = r.says; else delete mine[r.monday]; t.weeks = { ...(t.weeks ?? { a: {}, b: {} }), [me]: mine }; return t; }
     case 'hide': for (const e of [...t.entries, ...t.later]) if (e.id.split('@')[0] === r.entryId.split('@')[0]) { if (r.hidden) e.hidden = true; else delete e.hidden; } return t;
     case 'calendar-stop': t.sharing = false; for (const k of ['entries', 'later'] as const) t[k] = t[k].filter(e => !(e.outside && e.owner === me)); return t;

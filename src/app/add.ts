@@ -1,12 +1,14 @@
 // Adding or changing a plan: what, when, who, save.
 import settings from '../settings.json' with { type: 'json' };
 import type { Entry, EntryDraft, EntryType, Scope, Snapshot } from '../core/types.ts';
-import { addDays, clock, dayNumber, dayShort, daysBetween, longDate, minutes, mondayOf, range, sayTime, shortDate } from '../core/dates.ts';
+import { addDays, clock, dayNumber, dayShort, daysBetween, longDate, minutes, mondayOf, range, relativeDate, sayTime, shortDate } from '../core/dates.ts';
 import { randomId } from './api.ts';
-import { choice, toggle } from './bits.ts';
+import { choice, other, toggle, typeIcon } from './bits.ts';
+import { hear, usualStarts } from '../core/heard.ts';
+import { timeText } from '../core/words.ts';
 import { html, type Safe } from './html.ts';
 import { icon, sticker } from './theme.ts';
-import { onPair, recall, save } from './state.ts';
+import { app, onPair, recall, save } from './state.ts';
 import type { Sheet } from './sheets.ts';
 import { daysRow } from './days.ts';
 
@@ -29,7 +31,7 @@ export interface Draft {
 export let draft: Draft = blank('');
 function blank(date: string): Draft { return { both: false, date, title: '', note: '', repeats: false, forward: false, more: false, scope: 'one', once: randomId() }; }
 
-export function startAdd(date: string, forward = false, any = false): void { draft = { ...blank(date), forward, both: forward, any }; }
+export function startAdd(date: string, forward = false, any = false): void { draft = { ...blank(date), forward, both: forward, any }; delete app.forms.line; line.both = line.at = line.tried = undefined; }
 /** From words already on a day: they are its name, and what kind it is can stay unsaid. */
 export function startSaid(date: string, said: string): void { draft = { ...blank(date), type: 'other', title: said.slice(0, settings.add.titleLimit), said, more: true }; }
 export function startEdit(s: Snapshot, e: Entry): void {
@@ -113,24 +115,59 @@ const face = (which: 'start' | 'end', t?: string): Safe => html`<div class="cloc
     ${t && html`<span class="part">Minutes past</span><div class="hours">${[...range6(i => two(i * 5)), ...range6(i => two(30 + i * 5))].map(m => choice('pick-minute', `${which}|${m}`, `:${m}`, t.slice(3) === m))}</div>`}</div>`;
 const range6 = <T>(f: (i: number) => T): T[] => [0, 1, 2, 3, 4, 5].map(f);
 
-export const ready = () => !!draft.type && (draft.allDay === true || !!draft.start);
-export function toEntry(s: Snapshot): EntryDraft {
-  const allDay = draft.allDay === true, usual = usualEnd({ ...draft, startDate: draft.date }), until = draft.until && (allDay || draft.end) ? draft.until : '';
+export const ready = (d = draft) => !!d.type && (d.allDay === true || !!d.start);
+export function toEntry(s: Snapshot, d = draft): EntryDraft {
+  const allDay = d.allDay === true, usual = usualEnd({ ...d, startDate: d.date }), until = d.until && (allDay || d.end) ? d.until : '';
   return {
-    type: draft.type!, owner: draft.both ? 'both' : s.me, title: draft.title, note: draft.note, allDay, startDate: draft.date,
+    type: d.type!, owner: d.both ? 'both' : s.me, title: d.title, note: d.note, allDay, startDate: d.date,
     endDate: until > usual ? until : usual,
-    start: allDay ? undefined : draft.start, end: allDay ? undefined : draft.end, repeats: draft.repeats, forward: draft.both && draft.forward,
+    start: allDay ? undefined : d.start, end: allDay ? undefined : d.end, repeats: d.repeats, forward: d.both && d.forward,
   };
 }
 
 const label = (t: EntryType) => settings.add.choices.find(c => c.type === t)?.label ?? settings.labels[t].under;
+
+// ---- one line, typed or said
+
+/** What was tapped on the card under the line, for the things the line didn't say. at: a time, or "day" for all of it. */
+export const line: { both?: boolean; at?: string; tried?: Draft } = {};
+const hears = (s: Snapshot) => hear(app.forms.line ?? '', { today: s.today, day: draft.date, partner: s.people[other(s.me)].name, kinds: s.people[s.me].workKinds });
+/** The plan the line makes. Nothing when it doesn't say what it is, or is for a day WW doesn't keep. */
+export function fromLine(s: Snapshot): Draft | null {
+  const h = hears(s); if (!h?.type || h.cant) return null;
+  const start = h.start ?? (!h.allDay && line.at !== 'day' ? line.at : undefined), allDay = h.allDay || (!start && line.at === 'day');
+  return { ...draft, type: h.type, quick: h.quick, title: h.title, date: h.date, until: h.until, both: line.both ?? h.both, repeats: h.repeats, allDay: allDay || (start ? false : undefined), start, end: h.end, more: true };
+}
+/** One name for every try at the same plan, so that one which did get there isn't added twice. A different plan gets its own, or it would be taken for a change to the first. */
+export function tryOf(d: Draft): Draft {
+  const was = line.tried, same = !was || was.title === d.title || (was.date === d.date && was.start === d.start);
+  return line.tried = { ...d, once: !was ? d.once : same ? was.once : randomId() };
+}
+/** Opens it up on the usual page, to change anything about it. */
+export function openUp(d: Draft): void { draft = line.tried ? tryOf(d) : { ...d }; }
+function lineCard(s: Snapshot): Safe {
+  const h = hears(s), d = fromLine(s);
+  if (!h) return html`<p class="hint">Say it with the microphone on your keyboard, or type it. You see the plan before it's added.</p>`;
+  if (h.cant) return html`<p class="hint">${h.cant === 'past' ? 'That day has already been. Which day is it for?' : 'That is over a year away, which is further than WW keeps.'}</p>`;
+  if (!d) return html`<p class="hint">What is it? A word is enough, like "dinner".</p>`;
+  const e = { ...toEntry(s, d), id: '' }, near = relativeDate(d.date, s.today), year = d.date.slice(0, 4) !== s.today.slice(0, 4) ? ` ${d.date.slice(0, 4)}` : '';
+  const when = `${near === longDate(d.date) ? '' : `${near}, `}${longDate(d.date)}${d.until ? ` to ${longDate(d.until)}` : ''}${year}`, name = d.title || label(d.type!);
+  return html`<section class="heard" aria-label="The plan so far">
+    <div class="entry-main">${typeIcon(e)}<span class="entry-text"><b>${name}</b><span class="under">${when}</span><span class="when">${ready(d) ? (d.allDay ? 'All day' : timeText(e)) : 'What time?'}${d.repeats && ', every week'}</span></span></div>
+    ${h.more && html`<p class="hint">One day at a time. Add the other day after this one.</p>`}
+    ${!h.start && !h.allDay && html`<div class="choices" role="group" aria-label="What time">${usualStarts(d.type!, d.quick, h.part).map(t => choice('line-at', t, sayTime(t), line.at === t))}${choice('line-at', 'day', 'All day', line.at === 'day')}</div>`}
+    <div class="segments">${choice('line-who', '', 'Just me', !d.both, 'segment')}${choice('line-who', 'both', 'Both of us', d.both, 'segment')}</div>
+    <div class="heard-foot"><button class="plain-button" data-do="line-change">Change</button><button class="main-button" data-do="line-add" ${ready(d) ? '' : 'disabled'}>${ready(d) ? 'Add it' : 'Pick a time'}</button></div>
+  </section>`;
+}
+const oneLine = (s: Snapshot) => html`<label class="field"><span>Type it or say it</span><input name="line" maxlength="120" value="${app.forms.line ?? ''}" placeholder="Dinner Saturday 7pm" autocomplete="off" enterkeyhint="done"></label><div class="heard-box" aria-live="polite">${lineCard(s)}</div>`;
 
 const tile = (act: string, picture: Safe, name: string) => html`<button class="type-choice tall" data-do="${act}">${picture}<span>${name}</span></button>`;
 const myDay = () => html`<h3>My day</h3><div class="my-day">${tile('me', sticker('sunny'), 'How I\'m going')}${tile('fun', icon('ui-picture'), 'Pictures')}${tile('busy-days', icon('level-busy'), 'How busy I am')}</div><h3>A plan</h3>`;
 export function addSheet(s: Snapshot): Sheet {
   if (!draft.type) return {
     title: draft.forward ? 'Something to look forward to' : draft.any ? 'Add or update' : 'Add a plan',
-    body: html`${draft.any ? myDay() : !draft.forward && draft.date !== s.today && html`<p class="sub">For ${longDate(draft.date)}</p>`}${!draft.forward && daysRow(s, draft.date === s.today ? '' : draft.date)}<div class="types">${QUICK.map(q => html`<button class="type-choice" data-do="pick-quick" data-v="${q.id}">${icon(q.icon)}<span>${q.label}</span></button>`)}${typeOrder(s).map(t => html`<button class="type-choice" data-do="pick-type" data-v="${t}">${icon(`type-${t}`)}<span>${label(t)}</span></button>`)}</div>${!draft.forward && html`<button class="link-row" data-do="add-forward">${icon('ui-star')}<span>Something to look forward to<small>It gets a countdown at the top of both your phones</small></span>${icon('ui-right')}</button>`}`,
+    body: html`${!draft.any && !draft.forward && draft.date !== s.today && html`<p class="sub">For ${longDate(draft.date)}</p>`}${!draft.forward && oneLine(s)}${draft.any && myDay()}${!draft.forward && daysRow(s, draft.date === s.today ? '' : draft.date)}<div class="types">${QUICK.map(q => html`<button class="type-choice" data-do="pick-quick" data-v="${q.id}">${icon(q.icon)}<span>${q.label}</span></button>`)}${typeOrder(s).map(t => html`<button class="type-choice" data-do="pick-type" data-v="${t}">${icon(`type-${t}`)}<span>${label(t)}</span></button>`)}</div>${!draft.forward && html`<button class="link-row" data-do="add-forward">${icon('ui-star')}<span>Something to look forward to<small>It gets a countdown at the top of both your phones</small></span>${icon('ui-right')}</button>`}`,
   };
   const d = draft, kinds = s.people[s.me].workKinds ?? [], times = settings.add.startTimes as Record<string, string[]>;
   const starts = quickOf(d)?.times ?? times[d.type!] ?? times.default!, customStart = !!d.start && !starts.includes(d.start);

@@ -9,7 +9,7 @@ import { plannerButton, plannerRow } from './planner.ts';
 import { recordRow } from './record.ts';
 import { daysRow } from './days.ts';
 import { calendarRow } from './sheets.ts';
-import { recall } from './state.ts';
+import { app, recall } from './state.ts';
 import { fills, fillsOf, saidOf, saidRows, weekFills, weekSays } from './say.ts';
 import { saying } from './saying.ts';
 import { moreTile } from './signs.ts';
@@ -127,6 +127,15 @@ export function home(s: Snapshot): Safe {
 
 export function plans(s: Snapshot, row: (e: Snapshot['entries'][number], d: string) => Safe, onDay: (s: Snapshot, d: string) => Snapshot['entries']): Safe {
   const first = mondayOf(s.today), soon = s.open.filter(d => daysBetween(s.today, d) < 14);
+  // Every plan again, in order. The month does most of the work, so this waits to be asked for.
+  const weeks = Array.from({ length: WEEKS }, (_, i) => {
+    const monday = addDays(first, i * 7);
+    const days = range(monday, 7).filter(d => d >= s.today).map(d => [d, onDay(s, d)] as const).filter(([d, l]) => l.length || saidOf(s, s.me, d).length || saidOf(s, other(s.me), d).length);
+    return days.length > 0 && html`<section class="plan-week"><h2>${weekTitle(i, monday)}</h2>
+      ${days.map(([d, list]) => html`<div class="plan-day"><h3><button data-do="day" data-v="${d}">${d === s.today ? 'Today' : longDate(d)}${s.open.includes(d) && html`<span class="open-mark">${icon('ui-moon')}open</span>`}</button></h3><ul>${saidRows(s, d)}${list.map(e => row(e, d))}</ul></div>`)}</section>`;
+  });
+  const later = s.later.length > 0 && html`<section class="plan-week"><h2>Later</h2>${s.later.map(e => html`<div class="plan-day"><h3>${longDate(e.startDate)}${e.startDate.slice(0, 4) !== s.today.slice(0, 4) && ` ${e.startDate.slice(0, 4)}`}</h3><ul>${row(e, e.startDate)}</ul></div>`)}</section>`;
+  const list = (weeks.some(Boolean) || !!later) && html`${weeks}${later}`, open = app.forms.list === '1';
   return html`<header class="scene page-top"><div class="top-line"><h1>Plans</h1><span class="top-right">${again}<button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></span></div></header>
     <main>
       ${monthPanel(s, row)}
@@ -135,12 +144,7 @@ export function plans(s: Snapshot, row: (e: Snapshot['entries'][number], d: stri
       ${calendarRow(s)}
       <button class="link-row" data-do="busy-days">${icon('level-busy')}<span>How busy are your days?</span>${icon('ui-right')}</button>
       ${soon.length > 0 && html`<section class="open-evenings"><h2>${icon('ui-moon')}Open evenings</h2><p>${soon.map(d => html`<button class="chip open" data-do="day" data-v="${d}">${d === s.today ? 'Tonight' : `${dayShort(d)} ${dayNumber(d)}`}</button>`)}</p></section>`}
-      ${Array.from({ length: WEEKS }, (_, i) => {
-        const monday = addDays(first, i * 7);
-        const days = range(monday, 7).filter(d => d >= s.today).map(d => [d, onDay(s, d)] as const).filter(([d, l]) => l.length || saidOf(s, s.me, d).length || saidOf(s, other(s.me), d).length);
-        return days.length > 0 && html`<section class="plan-week"><h2>${weekTitle(i, monday)}</h2>
-          ${days.map(([d, list]) => html`<div class="plan-day"><h3><button data-do="day" data-v="${d}">${d === s.today ? 'Today' : longDate(d)}${s.open.includes(d) && html`<span class="open-mark">${icon('ui-moon')}open</span>`}</button></h3><ul>${saidRows(s, d)}${list.map(e => row(e, d))}</ul></div>`)}</section>`;
-      })}
-      ${s.later.length > 0 && html`<section class="plan-week"><h2>Later</h2>${s.later.map(e => html`<div class="plan-day"><h3>${longDate(e.startDate)}${e.startDate.slice(0, 4) !== s.today.slice(0, 4) && ` ${e.startDate.slice(0, 4)}`}</h3><ul>${row(e, e.startDate)}</ul></div>`)}</section>`}
+      ${list !== false && html`<button class="link-row unfold" data-do="list" aria-expanded="${open ? 'true' : 'false'}">${icon('ui-list')}<span>${open ? 'Hide the list' : 'See everything as a list'}<small>All plans, in order</small></span>${icon('ui-right')}</button>`}
+      ${open && list}
     </main>`;
 }

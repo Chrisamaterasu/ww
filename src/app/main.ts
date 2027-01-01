@@ -15,6 +15,7 @@ import { pickDay, thisMonth, turnMonth } from '../core/month.ts';
 import { peek, timetableMark } from './timetable.ts';
 import { entryRow, find, onDay, routine } from './bits.ts';
 import * as sheets from './sheets.ts';
+import * as my from './myday.ts';
 import * as add from './add.ts';
 import { back, recordSheet, took } from './record.ts';
 import { faceOf, oursSheet, toggled, typedSay, weekSheet } from './say.ts';
@@ -70,8 +71,7 @@ function sheetFor(s: Snapshot): sheets.Sheet | null {
     case 'days': return daysSheet(s);
     case 'entry': return sheets.entrySheet(s, p.id!, p.date!);
     case 'delete': return sheets.deleteSheet(p.id!);
-    case 'me': return sheets.meSheet(s);
-    case 'fun': return sheets.funSheet(s);
+    case 'me': return my.mySheet(s);
     case 'record': return recordSheet(s);
     case 'ours': return oursSheet(s);
     case 'say-week': return weekSheet(s, p.date!);
@@ -97,7 +97,7 @@ function drawSheet(s: Snapshot): void {
     <div class="sheet-body" data-scroll="sheet">${it.body}</div>${it.foot && html`<div class="sheet-foot">${it.foot}</div>`}</div>`, name);
   if (!dialog.open) { dialog.showModal(); toastBox.classList.remove('up'); } // a message from before would cover part of the panel
   seat();
-  if (name !== shown) { $('.sheet-body').scrollTop = 0; $('#sheet-title').focus({ preventScroll: true }); }
+  if (name !== shown) { $('.sheet-body').scrollTop = 0; $('#sheet-title').focus({ preventScroll: true }); const at = place().p?.at; if (at) document.querySelector(`#at-${at}`)?.scrollIntoView({ block: 'start' }); }
   shown = name; dayInView();
 }
 /** The chosen day may be off to the right. Only when it changes, so that looking along the row is left alone. */
@@ -131,8 +131,9 @@ async function again(): Promise<void> {
 /** Has anything been tapped since the app was opened, or come back to? Until then it may start itself again without getting in the way. */
 let touched = false;
 for (const what of ['pointerdown', 'keydown']) addEventListener(what, () => { touched = true; }, true);
-const idle = () => !touched && !place().sheet && !pending();
-function startAgain(): void { if (!place().sheet) { restart(); return; } closeSheet(); setTimeout(restart, 80); }
+const idle = () => !touched && !place().sheet && !pending() && !my.fun.dirty && !my.fun.working;
+/** Closing My day may still have something to save, so that comes first. */
+function startAgain(): void { if (!place().sheet && !saving) { restart(); return; } closeSheet(); setTimeout(() => void Promise.resolve(saving).then(() => restart()), 80); }
 function news(): void {
   if (updates.ready && idle() && restart(true)) return;
   draw();
@@ -265,6 +266,59 @@ async function connect(link: Link): Promise<void> {
 /** The first time: the other person's note if there is one, then how things work. */
 function greet(): void { const s = current(); if (s && !place().sheet) { if (sheets.needsLetter(s)) openSheet('letter'); else if (sheets.needsWelcome()) openSheet('welcome'); } }
 
+async function savePlan(d: add.Draft, el: HTMLElement): Promise<void> {
+  const s = current()!, done = closer(); if (!add.ready(d)) return;
+  (el as HTMLButtonElement).disabled = true; el.textContent = 'Saving...';
+  const entry = add.toEntry(s, d), far = entry.startDate >= addDays(mondayOf(s.today), WEEKS * 7);
+  const put = () => send(d.id ? { action: 'edit', id: d.once, entryId: d.id, entry, was: d.was, scope: d.scope } : { action: 'add', id: d.once, entry });
+  let r = await put();
+  if (r.error === 'gone' && d.was) {
+    await refresh(); const now = current(), again = now && add.findAgain(now, d.was, d.known!);
+    if (again) { d.id = again.id; r = await put(); }
+  }
+  if (r.error === 'gone' && d.id) {
+    const open = stillOn('add') && add.draft === d; if (open) add.asNew(current()!);
+    toast(open ? 'That plan was deleted in the meantime. Save again to put it back.' : 'That plan was deleted in the meantime, so the change went with it.'); draw(); return;
+  }
+  tell(r, far ? 'Saved. Turn to its month in Plans to see it.' : 'Saved');
+  if (r.ok) { if (!d.id) add.countUse(entry.type); if (!find(s, d.id ?? '')?.hidden) add.keepName(entry.type, entry.title ?? ''); done(); }
+}
+
+/** A tap on the day's pictures, words or stickers. It saves itself, except when that would delete a picture for good: that waits until the page is left. */
+function onDayPage(change: (d: typeof my.fun) => void): unknown {
+  const s = current()!; if (my.fun.sending) { toast('One moment. Your picture is still going up.'); return; }
+  my.sync(s); change(my.fun); my.fun.dirty = true;
+  const lost = my.losing(s).length;
+  if (lost) { sure = false; draw(); if (my.fun.sticker) toast(my.warning(lost), undefined, html`<button data-do="keep-them">Keep ${lost > 1 ? 'them' : 'it'}</button>`); return; }
+  return saveDay();
+}
+let saving: Promise<void> | null = null, sure = false;
+/** go: even if a picture comes down with it. That holds for what is on the page at that moment, not for anything tapped afterwards. */
+function saveDay(go = false): Promise<void> { sure ||= go; return saving ??= sendDay().finally(() => { saving = null; sure = false; draw(); }); }
+async function sendDay(): Promise<void> {
+  const d = my.fun; let most = 0, told: string | undefined;
+  // Once more for anything tapped meanwhile. New pictures go one at a time: three at once could take longer than a slow connection is given, and any that got there stay there.
+  while (d.dirty) {
+    const s = current(); if (!s) return;
+    my.sync(s); if (!d.dirty) return; // it was for a day that is over
+    if (!sure && my.losing(s).length) { // a picture is waiting to come down, but the words need not wait with it
+      const up = s.fun[s.me], phrase = app.forms.phrase?.trim() ?? ''; if (phrase === (up?.phrase ?? '') || phrase === told) return;
+      told = phrase; const r = await send({ action: 'fun', fun: { ...(phrase && { phrase }), pictures: picturesOf(up) } }); if (!r.ok) { tell(r); return; }
+      continue;
+    }
+    sure = false;
+    const { fun, at } = my.toSend(), left = d.sticker ? 0 : d.pictures.filter(my.isNew).length; if (!fun && !s.fun[s.me]) { d.dirty = false; return; }
+    most = Math.max(most, left); d.dirty = false; if (left) { d.sending = most > 1 ? `Putting up ${most - left + 1} of ${most}...` : 'Putting it up...'; draw(); }
+    if (left) d.sent = { fresh: d.pictures[at]!, had: picturesOf(s.fun[s.me]) };
+    const r = await send({ action: 'fun', fun }), ids = r.ok && r.state ? picturesOf(r.state.fun[r.state.me]) : []; d.sending = undefined; if (r.ok) d.sent = undefined;
+    if (at >= 0 && r.ok && ids.length === fun!.pictures!.length) { const fresh = d.pictures[at]!, id = ids[fun!.pictures!.indexOf(fresh)]!; know(id, fresh); d.pictures = d.pictures.map(x => (x === fresh ? id : x)); if (left > 1) d.dirty = true; else { tell(r, d.after ?? "It's up"); d.after = undefined; } }
+    else if (!r.ok) { d.dirty = r.error !== 'gone' && r.error !== 'key'; tell(r); return; } // what is on the page stays there, to try again
+  }
+}
+
+/** Something on My day that didn't get through is tried again when the app is next looked at or back online. Never in the middle of typing. */
+function saveLeft(): void { const open = stillOn('me'); if (my.fun.dirty && !my.fun.working && current() && !(open && document.activeElement?.tagName === 'INPUT')) void saveDay(!open); }
+
 const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   pair: () => { const l = readPairingCode(app.forms.code ?? ''); if (l) return connect(l); problem = "That doesn't look like a whole pairing code. It starts with WW1."; draw(); },
   unpair: () => { if (confirm('Unpair this phone? You will need your pairing code to come back.')) { closeSheet(); pair(null); setTimeout(draw, 50); } },
@@ -285,7 +339,9 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
     if ((await act({ action: 'opening', opening: { note, ...(d.upload ? { upload: d.upload } : d.keep && { keep: true }) } })).ok) { save('note-draft', null); done(); setTimeout(() => toast('Saved. It will be there when WW is opened.'), 60); }
   },
   'opening-clear': async () => { const done = closer(); if (confirm('Delete your note and its photo?') && (await act({ action: 'opening', opening: null })).ok) { save('note-draft', null); done(); setTimeout(() => toast('Deleted'), 60); } },
-  settings: () => { openSheet('settings'); void lookForNew().then(() => { if (stillOn('settings')) draw(); }); }, me: () => { for (const k of ['own', 'more-vibes', 'moods']) delete app.forms[k]; openSheet('me'); },
+  settings: () => { openSheet('settings'); void lookForNew().then(() => { if (stillOn('settings')) draw(); }); }, me: () => { my.begin(current()!); openSheet('me'); },
+  fold: v => { const k = `fold-${v}`; if (app.forms[k]) delete app.forms[k]; else app.forms[k] = '1'; draw(); },
+  list: () => { if (app.forms.list) delete app.forms.list; else app.forms.list = '1'; draw(); },
   'mood-more': () => { doing.me!('', document.body); app.forms.moods = ''; draw(); },
   'mood-open': () => { if (app.forms.moods === undefined) app.forms.moods = ''; else delete app.forms.moods; draw(); },
   'mood-set': v => { app.forms.moods = v; draw(); },
@@ -412,23 +468,11 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   repeats: () => { add.draft.repeats = !add.draft.repeats; draw(); },
   more: () => { add.draft.more = true; draw(); },
   'add-named': v => { add.named(v); draw(); },
-  'save-entry': async (_, el) => {
-    const s = current()!, d = add.draft, done = closer(); if (!add.ready()) return;
-    (el as HTMLButtonElement).disabled = true; el.textContent = 'Saving...';
-    const entry = add.toEntry(s), far = entry.startDate >= addDays(mondayOf(s.today), WEEKS * 7);
-    const put = () => send(d.id ? { action: 'edit', id: d.once, entryId: d.id, entry, was: d.was, scope: d.scope } : { action: 'add', id: d.once, entry });
-    let r = await put();
-    if (r.error === 'gone' && d.was) {
-      await refresh(); const now = current(), again = now && add.findAgain(now, d.was, d.known!);
-      if (again) { d.id = again.id; r = await put(); }
-    }
-    if (r.error === 'gone' && d.id) {
-      const open = stillOn('add') && add.draft === d; if (open) add.asNew(current()!);
-      toast(open ? 'That plan was deleted in the meantime. Save again to put it back.' : 'That plan was deleted in the meantime, so the change went with it.'); draw(); return;
-    }
-    tell(r, far ? "Saved. It's at the end of Plans, under Later." : 'Saved');
-    if (r.ok) { if (!d.id) add.countUse(entry.type); if (!find(s, d.id ?? '')?.hidden) add.keepName(entry.type, entry.title ?? ''); done(); }
-  },
+  'save-entry': (_, el) => savePlan(add.draft, el),
+  'line-at': v => { add.line.at = add.line.at === v ? undefined : v; draw(); },
+  'line-who': v => { add.line.both = !!v; draw(); },
+  'line-change': () => { const d = add.fromLine(current()!); if (!d) return; add.openUp(d); draw(); $('.sheet-body').scrollTop = 0; },
+  'line-add': (_, el) => { const d = add.fromLine(current()!); return d && savePlan(add.tryOf(d), el); },
   delete: async v => {
     const [entryId, scope] = v.split('|');
     if (scope === 'ask') { openSheet('delete', { id: entryId! }); return; }
@@ -440,28 +484,21 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   },
   undo: v => { toastBox.classList.remove('up'); return act({ action: 'undo', token: v }, 'Back again'); },
 
-  fun: () => {
-    const s = current()!, f = s.fun[s.me]; if (sheets.funDraft.sending) return openSheet('fun'); // still on its way up
-    Object.assign(sheets.funDraft, { sticker: f?.sticker, pictures: picturesOf(f), problem: undefined, working: false, sending: undefined, section: sheets.sectionOf(f?.sticker) });
-    app.forms.phrase = f?.phrase ?? ''; openSheet('fun');
-  },
-  'pick-sticker': v => {
-    const d = sheets.funDraft; if (d.sending) return;
-    const had = !d.sticker && d.pictures.length; d.sticker = d.sticker === v ? undefined : v; draw();
-    if (had) toast(`The sticker goes up in place of your ${had > 1 ? 'pictures' : 'picture'}. Tap it again to swap back.`);
-  },
-  'drop-picture': v => { if (!sheets.funDraft.sending) sheets.funDraft.pictures.splice(+v, 1); draw(); },
-  'sticker-section': v => { const d = sheets.funDraft; d.section = d.section === v ? '' : v; draw(); },
+  // The same page, opened where the pictures are.
+  fun: () => { my.begin(current()!); openSheet('me', { at: 'pictures' }); },
+  'pick-sticker': v => onDayPage(d => { d.sticker = d.sticker === v ? undefined : v; }),
+  'drop-picture': v => onDayPage(d => { d.pictures = d.pictures.filter((_, i) => i !== +v); }),
+  'keep-them': () => { toastBox.classList.remove('up'); if (my.losing(current()!).length) return onDayPage(() => my.keepThem(current()!)); },
+  'sticker-section': v => { const d = my.fun; d.section = d.section === v ? '' : v; draw(); },
   record: v => { back.sure = ''; back.problem = false; openSheet('record'); return lookBack(v || undefined); },
   'record-month': v => lookBack(v),
   'forget-ask': v => { back.sure = v; draw(); },
   forget: async v => { const r = await act({ action: 'forget', date: v }, 'Removed'); took(r); draw(); },
-  'pick-ours': v => { 
-    const d = sheets.funDraft, aside = !!d.sticker, has = d.pictures.includes(v); if (d.sending) return; d.sticker = undefined;
+  'pick-ours': v => onDayPage(d => {
+    const aside = !!d.sticker, has = d.pictures.includes(v); d.sticker = undefined;
     if (has && !aside) d.pictures = d.pictures.filter(x => x !== v); else if (!has && d.pictures.length >= settings.fun.picturesMost) toast(FULL); else if (!has) d.pictures = [...d.pictures, v];
-    draw();
-  },
-  'pick-line': v => { app.forms.phrase = app.forms.phrase === v ? '' : v; draw(); },
+  }),
+  'pick-line': v => onDayPage(() => { app.forms.phrase = app.forms.phrase === v ? '' : v; }),
   ours: () => { for (const k of Object.keys(app.forms)) if (/^(lines|part)$|^(word|say|level)-/.test(k)) delete app.forms[k]; openSheet('ours'); },
   'ours-part': v => { app.forms.part = v; draw(); },
   'ours-save': async () => {
@@ -471,25 +508,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
     const say = typedSay(s); if (say && !(await act({ action: 'say', say })).ok) return;
     done(); setTimeout(() => toast('Saved'), 60);
   },
-  'fun-save': async () => {
-    const d = sheets.funDraft, phrase = app.forms.phrase?.trim(), done = closer();
-    if (d.sending) return;
-    const isNew = (x: string) => x.startsWith('data:'), many = d.sticker ? 0 : d.pictures.filter(isNew).length, say = phrase ? { phrase } : {};
-    if (!d.sticker && !d.pictures.length && !phrase) { if (current()!.fun[current()!.me]) return doing['fun-clear']!('', document.body); closeSheet(); return; }
-    d.sending = 'Putting it up...'; draw();
-    let r: Reply | undefined;
-    // New pictures go one at a time: three at once could take longer than a slow connection is given, and any that got there stay there.
-    for (let n = 1; n <= many; n++) {
-      if (many > 1) { d.sending = `Putting up ${n} of ${many}...`; draw(); }
-      const at = d.pictures.findIndex(isNew), now = d.pictures.filter((x, i) => i === at || !isNew(x));
-      r = await send({ action: 'fun', fun: { ...say, pictures: now } });
-      const ids = r.ok && r.state ? picturesOf(r.state.fun[r.state.me]) : []; if (!r.ok || ids.length !== now.length) break;
-      const id = ids[now.indexOf(d.pictures[at]!)]!; know(id, d.pictures[at]!); d.pictures[at] = id;
-    }
-    r ??= await send({ action: 'fun', fun: { ...say, ...(d.sticker ? { sticker: d.sticker } : d.pictures.length && { pictures: d.pictures }) } });
-    d.sending = undefined; tell(r, "It's up"); if (r.ok) done();
-  },
-  'fun-clear': async () => { const done = closer(); if ((await act({ action: 'fun', fun: null }, 'Taken down')).ok) done(); },
+  'fun-clear': () => { my.fun.dirty = false; return act({ action: 'fun', fun: null }, 'Taken down'); },
   keep: v => { const [pictureId, on] = v.split('|'); return act({ action: 'keep', pictureId: pictureId!, keep: !!on }); },
 
   scenes: () => { if (pool.adding.sent) return openSheet('photos'); pool.adding.files = []; openSheet('scenes'); }, // while photos are still being saved, this shows how far along they are
@@ -524,7 +543,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
 
   planner: () => { startPlanner(); openSheet('planner'); return readPlanner(); },
   'plan-words': v => { planner.open = v; draw(); },
-  'see-plans': () => leaveFor('plans'),
+  'see-plans': () => { app.forms.list = '1'; return leaveFor('plans'); },
   approve: async v => {
     const change = planner.changes.find(c => c.id === v);
     if (change) return carry([v], { action: 'approve', items: [{ id: v }] }, change.now ? 'Updating...' : 'Removing...', change.now ? 'Updated in your plans' : 'Taken out of your plans', true);
@@ -587,6 +606,7 @@ addEventListener('input', e => {
   const i = e.target as HTMLInputElement;
   if (chosen(i)) return;
   if (i.name === 'add-title') add.draft.title = i.value; else if (i.name === 'add-note') add.draft.note = i.value; else if (i.name) app.forms[i.name] = i.value;
+  if (i.name === 'phrase') my.fun.dirty = true; else if (i.name === 'line') draw();
   if (i.name === 'opening') { save('note-draft', i.value); for (const b of document.querySelectorAll<HTMLButtonElement>('.sheet-foot button')) b.disabled = !i.value.trim() && !document.querySelector('.sheet-body .preview'); }
 });
 document.addEventListener('keydown', e => {
@@ -607,11 +627,15 @@ async function picked(i: HTMLInputElement): Promise<void> {
     const r = await prepare(files[0]); d.working = false; if ('data' in r) d.upload = r.data; else d.problem = r.problem;
     draw(); return;
   }
-  const f = sheets.funDraft; if (f.sending) return;
-  f.working = true; f.problem = f.sticker = undefined; draw();
-  const room = settings.fun.picturesMost - f.pictures.length; if (files.length > room) toast(FULL);
-  for (const file of files.slice(0, room)) { const r = await prepare(file); if ('data' in r) f.pictures = [...f.pictures, r.data]; else f.problem = r.problem; }
-  f.working = false; draw();
+  const f = my.fun; if (f.sending) return;
+  my.sync(current()!); f.working = true; f.problem = undefined; draw();
+  const room = settings.fun.picturesMost - f.pictures.length;
+  if (room < 1) { f.working = false; f.sticker = undefined; f.dirty = true; toast(FULL); return saveDay(); } // they come back into view, to choose one to take out
+  f.after = files.length > room ? `${FULL} The rest were left out.` : undefined;
+  let got = 0;
+  for (const file of files.slice(0, room)) { const r = await prepare(file); if ('data' in r) { f.pictures = [...f.pictures, r.data]; got++; } else f.problem = r.problem; }
+  f.working = false; if (!got) { draw(); return; }
+  f.sticker = undefined; f.dirty = true; return saveDay(true);
 }
 // The screen may be redrawn while the photo picker is open, so this keeps hold of the box that opened it.
 let picker: HTMLInputElement | null = null;
@@ -619,7 +643,7 @@ addEventListener('click', e => {
   const i = e.target as HTMLInputElement;
   if (i.dataset?.file && i !== picker) { picker = i; i.addEventListener('change', ev => { ev.stopPropagation(); void picked(i); }); }
 }, true);
-addEventListener('change', e => { const i = e.target as HTMLInputElement; if (i.dataset.file) void picked(i); else chosen(i); });
+addEventListener('change', e => { const i = e.target as HTMLInputElement; if (i.dataset.file) void picked(i); else if (i.name === 'phrase') void saveDay(); else chosen(i); });
 /** A date from the phone's own wheel. Some phones say so at every step, some only at the end, so both are listened for. */
 function chosen(i: HTMLInputElement): boolean {
   const d = add.draft; if (!/^add-(date|until)$/.test(i.name)) return false;
@@ -631,20 +655,23 @@ function chosen(i: HTMLInputElement): boolean {
 }
 let settle = 0;
 addEventListener('scroll', e => { if ((e.target as Element).classList?.contains('weeks')) { clearTimeout(settle); settle = window.setTimeout(weekName, 60); } }, true);
-document.addEventListener('visibilitychange', () => { touched = false; if (document.hidden) { peek.ahead = 0; thisMonth(); } else if (updates.ready && idle() && restart(true)) return; else { lookNowAndThen(); if (current() && !place().sheet) draw(); void refresh().then(greet).then(glance); } });
-addEventListener('online', () => void refresh());
+/** My day, left open since yesterday. */
+const oldDay = () => stillOn('me') && my.fun.day !== current()?.today;
+document.addEventListener('visibilitychange', () => { touched = false; if (document.hidden) { peek.ahead = 0; thisMonth(); if (!place().sheet) delete app.forms.list; else if (stillOn('me') && my.fun.dirty) void saveDay(); } else if (updates.ready && idle() && restart(true)) return; else { lookNowAndThen(); if (current() && (!place().sheet || oldDay())) draw(); void refresh().then(greet).then(glance).then(saveLeft); } });
+addEventListener('online', () => void refresh().then(saveLeft));
 addEventListener('offline', () => { app.offline = true; draw(); });
 setInterval(() => {
   ago();
   const s = current(); // the "now" line moves on by itself, but never while someone is in the middle of something
   if (s && !document.hidden && !place().sheet) { if (timetableMark(s) !== mark || onNow(s).id !== scene) draw(); else dress(s); }
+  else if (s && !document.hidden && oldDay()) draw();
 }, 20_000);
-setInterval(() => { if (!document.hidden) { void refresh(); lookNowAndThen(); } }, 5 * 60_000);
+setInterval(() => { if (!document.hidden) { void refresh().then(saveLeft); lookNowAndThen(); } }, 5 * 60_000);
 
 onPair.push(() => { save('note-draft', null); lastRead = 0; });
 app.repaint = draw;
 let before: string | undefined; // however "how it works" is closed, it has been seen
-startAtHome(); onMove(() => { const now = place().sheet; if (before === 'welcome' && now !== before) save('welcomed', true); before = now; draw(); });
+startAtHome(); onMove(() => { const now = place().sheet; if (before === 'welcome' && now !== before) save('welcomed', true); const left = before === 'me' && now !== before; before = now; draw(); if (!left) return; if (toastBox.querySelector('[data-do=keep-them]')) toastBox.classList.remove('up'); if (my.fun.dirty) void saveDay(true); });
 watch(news); whenUp(settled); startSwiping(() => toast(ABSENT));
 await loadTheme();
 draw();

@@ -1,21 +1,20 @@
 // Everything that slides up from the bottom.
 import settings from '../settings.json' with { type: 'json' };
-import type { BatteryMode, Couple, DayLevel, Entry, Feeling, Level, Need, PersonId, Snapshot } from '../core/types.ts';
+import type { Couple, DayLevel, Entry, Level, PersonId, Snapshot } from '../core/types.ts';
 import { addDays, dateZh, dayName, dayNumber, dayShort, longDate, mondayOf, range, relativeDate, shortDate } from '../core/dates.ts';
-import { batteryText, charging, dayWord, feelingText, labelsFor, picturesOf, timeText } from '../core/words.ts';
+import { charging, dayWord, feelingText, labelsFor, picturesOf, timeText } from '../core/words.ts';
 import { covers, LEVELS } from '../core/week.ts';
-import { battery, CHARGE, choice, entryRow, find, levelChip, levelKey, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
+import { battery, choice, entryRow, find, levelChip, levelKey, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
 import { calm, motion, type Motion } from './living/living.ts';
 import { away, eveningOf, eveningChip, WEEKS, weekTitle } from './home.ts';
 import { plannerRow } from './planner.ts';
 import { back, recordRow } from './record.ts';
-import { fillChoices, fills, fillsOf, saidRows, vibes } from './say.ts';
-import { moodPictures, moreTile, needSign, sign } from './signs.ts';
+import { fillChoices, fills, saidRows } from './say.ts';
 import { palette, picked, seenTone, type Tone } from './tone.ts';
 import { due, hill, onNow, pairFile, sceneFile } from './backdrop.ts';
 import { moment, ownNow, TRIPS, scramble } from '../core/scene.ts';
-import { icon, inChinese, labels, lookName, mixing, sticker, theme } from './theme.ts';
+import { icon, inChinese, labels, lookName, mixing, theme } from './theme.ts';
 import { app, pending, recall, save } from './state.ts';
 import { demo } from './no-demo.ts';
 import { checkedAt, thisVersion, updates } from './updates.ts';
@@ -142,65 +141,6 @@ export function deleteSheet(id: string): Sheet {
     foot: html`<button class="plain-button" data-do="delete" data-v="${id}|all">All of them</button><button class="plain-button" data-do="delete" data-v="${id}|later">This and later ones</button><button class="main-button" data-do="delete" data-v="${id}|one">Just this one</button>` };
 }
 
-export function meSheet(s: Snapshot): Sheet {
-  const f: Feeling = s.feelings[s.me] ?? {}, b = s.battery[s.me], mode = s.prefs.battery, fs = settings.feelings;
-  const chosen = charging(f), own = chosen.filter(r => !fs.recharge.includes(r));
-  const writing = app.forms.rechargeOpen === '1', moods = app.forms.moods;
-  return {
-    title: 'How are you going?',
-    body: html`<p class="sub">All optional. ${s.people[other(s.me)].name} sees what you choose here. It clears at midnight and stays in Looking back.</p>
-      <h3>How's today?</h3>
-      <div class="faces">${fs.how.map(h => choice('how', h.id, html`${sticker(h.sticker)}<span>${h.label}</span>`, !f.sticker && f.how === h.id, 'face'))}${moreTile('mood-open', f.sticker, moods !== undefined)}</div>
-      ${moods !== undefined && moodPictures(f.sticker, moods)}
-      ${vibes(s)}
-      <h3>What I need</h3>
-      <div class="signs">${fs.needs.map(n => sign('need', n.id, s.words[n.id as Need] ?? n.label, !!f.needs?.includes(n.id as never), needSign(n.id)))}${sign('im-okay', '', "I'm okay", !!f.imOkay, needSign('okay'))}</div>
-      <h3>Recharging with</h3>
-      <div class="signs">${[...fs.recharge, ...own].map(r => sign('recharge', r, r, chosen.includes(r)))}</div>
-      <div class="extras"><button type="button" class="extra" data-do="recharge-own" aria-expanded="${writing ? 'true' : 'false'}">${icon('ui-pencil')}My own words</button></div>
-      ${writing && html`<div class="inline-form"><input id="own-recharge" name="recharge" maxlength="${fs.rechargeLimit}" placeholder="Long bath, loud music" aria-label="Recharging with, in your own words" value="${app.forms.recharge ?? ''}" enterkeyhint="done"><button class="small-button" data-do="recharge-save">Save</button></div>`}
-      <h3>Tiredness battery</h3>
-      ${mode !== 'hidden' && html`<div class="big-battery" data-word="${b?.word ?? ''}" role="group" aria-label="How charged are you?">${CHARGE.map((w, i) =>
-          html`<button type="button" class="${b && i <= CHARGE.indexOf(b.word) ? 'on' : ''} ${b?.guess ? 'guessed' : ''}" data-do="battery" data-v="${w}" aria-label="${batteryText({ word: w, percent: 0, guess: false })}" aria-pressed="${b && !b.guess && b.word === w ? 'true' : 'false'}"></button>`)}</div>
-        <p class="battery-words"><small>Very tired</small><b>${b ? batteryText(b) : ''}</b><small>Charged</small></p>
-        <p class="hint">${b?.guess ? `A guess from your last seven days. ${s.people[other(s.me)].name} sees it too. Tap the battery to correct it, or choose Hidden.` : b ? 'Just for today. Tap the same spot to take it back.' : 'Tap the battery if you want to show it.'}</p>`}
-      <div class="segments" role="group" aria-label="Battery shows">${([['auto', 'Automatic'], ['manual', 'Only if I set it'], ['hidden', 'Hidden']] as [BatteryMode, string][]).map(([m, l]) => choice('battery-mode', m, l, mode === m, 'segment'))}</div>
-      <h3>Tonight</h3>
-      ${s.keen.match ? html`<p class="both-keen">${icon('ui-star')}You're both keen tonight!</p>`
-        : toggle('keen', s.keen.mine ? '' : '1', 'Keen for something tonight', s.keen.mine, `Stays private. It only shows if ${s.people[other(s.me)].name} taps it too.`)}
-      <h3>Your day</h3>
-      <button class="link-row" data-do="day" data-v="${s.today}"><span>See today's plans</span>${icon('ui-right')}</button>`,
-    foot: html`${s.feelings[s.me] && html`<button class="plain-button" data-do="clear-feeling">Clear</button>`}<button class="main-button" data-do="done">Done</button>`,
-  };
-}
-
-/** pictures: in order, each a new one or the id of one that is up or kept. A sticker goes up in their place, so picking one only sets them aside. section: which further set of stickers is open. sending: how far along they are. */
-export const funDraft: { sticker?: string; pictures: string[]; problem?: string; working?: boolean; section?: string; sending?: string } = { pictures: [] };
-export const sectionOf = (id?: string) => theme.stickers.find(x => x.id === id)?.in ?? '';
-export function funSheet(s: Snapshot): Sheet {
-  const limit = settings.fun.phraseLimit, text = app.forms.phrase ?? '', ours = s.pictures.filter(p => p.keep), recent = s.pictures.filter(p => !p.keep);
-  const [[, first], ...rest] = settings.fun.sections as [[string, string], ...[string, string][]], set = (id: string) => theme.stickers.filter(x => (x.in ?? '') === id);
-  const grid = (list: typeof theme.stickers, few = '') => html`<div class="stickers ${few}">${list.map(x => choice('pick-sticker', x.id, html`${sticker(x.id)}<span>${x.label}</span>`, funDraft.sticker === x.id, 'pick'))}</div>`;
-  const up = funDraft.sticker ? [] : funDraft.pictures, most = settings.fun.picturesMost;
-  return {
-    title: 'How was your day?',
-    body: html`<h3>Pictures</h3>
-      ${up.length > 0 && html`<div class="preview ${up.length > 1 ? 'several' : ''}">${up.map((x, i) => html`<span class="shot">${x.startsWith('data:') ? html`<img src="${x}" alt="Your picture">` : html`<span class="picture" data-picture="${x}"></span>`}<button type="button" class="round" data-do="drop-picture" data-v="${i}" aria-label="Take ${up.length > 1 ? `picture ${i + 1}` : 'this picture'} out">${icon('ui-close')}</button></span>`)}</div>`}
-      ${up.length < most ? html`<label class="file-button">${icon('ui-picture')}<span>${up.length ? `Add another (${up.length} of ${most})` : 'Add a picture or GIF'}</span><input type="file" accept="image/*" multiple data-file="fun"></label>${!up.length && html`<p class="hint">One is plenty. Up to three fit.</p>`}` : html`<p class="hint">That's all three. Take one out to swap it.</p>`}
-      ${funDraft.working && html`<p class="hint">Getting it ready...</p>`}
-      ${funDraft.problem && html`<p class="problem" role="alert">${funDraft.problem}</p>`}
-      <label class="field"><span>A word or a few</span><input name="phrase" maxlength="${limit}" value="${text}" placeholder="In your own words" enterkeyhint="done" autocomplete="off"></label>
-      ${ours.length > 0 && html`<h3>Ours</h3><div class="stickers ours">${ours.map(p => html`<button type="button" class="choice pick" data-do="pick-ours" data-v="${p.id}" aria-label="One of our kept pictures, from ${shortDate(p.date)}" aria-pressed="${up.includes(p.id) ? 'true' : 'false'}"><span class="picture" data-picture="${p.id}"></span></button>`)}</div>`}
-      <h3>${first}</h3>${grid(set(''), 'few')}
-      <h3>More kinds of day</h3>
-      <div class="sections">${rest.filter(([id]) => set(id).length).map(([id, name]) => html`<button type="button" class="section" data-do="sticker-section" data-v="${id}" aria-expanded="${funDraft.section === id ? 'true' : 'false'}">${sticker(set(id)[0]!.id)}<span>${name}</span>${icon('ui-down')}</button>${funDraft.section === id && html`<div class="section-open">${grid(set(id))}</div>`}`)}</div>
-      <h3>Ready-made words</h3>
-      <div class="choices lines">${s.lines.map(l => choice('pick-line', l, l, text === l))}<button type="button" class="choice quiet" data-do="ours">${icon('ui-pencil')}Change these</button></div>
-      ${s.pictures.length > 0 && html`<h3>Earlier pictures</h3><p class="hint">Every picture stays in Looking back. Make one a sticker and you can both use it again.</p>
-        <div class="gallery" data-scroll="gallery">${[...recent, ...ours].map(p => html`<figure data-who="${p.owner}"><span class="picture" data-picture="${p.id}"></span><figcaption>${p.owner === s.me ? 'You' : s.people[p.owner].name}, ${shortDate(p.date)}</figcaption>${choice('keep', `${p.id}|${p.keep ? '' : '1'}`, p.keep ? 'A sticker' : 'Make a sticker', p.keep)}</figure>`)}</div>`}`,
-    foot: html`${s.fun[s.me] && html`<button class="plain-button" data-do="fun-clear" ${funDraft.sending ? 'disabled' : ''}>Take it down</button>`}<button class="main-button" data-do="fun-save" ${funDraft.sending || funDraft.working ? 'disabled' : ''}>${funDraft.sending || 'Put it up'}</button>`,
-  };
-}
 
 /** The bits that make it theirs: own one-tap lines, and own names for what someone needs. */
 export const onIPhone = () => /iPhone|iPad/.test(navigator.userAgent);

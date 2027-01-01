@@ -26,11 +26,11 @@ const VIBES = settings.feelings.vibes as Record<How, string[]>, HOWS = Object.ke
 /** Which face a line belongs with, so that picking the line first picks the face too. */
 export const faceOf = (vibe: string): How | undefined => HOWS.find(h => VIBES[h].includes(vibe));
 /** A few at a time, different ones each day. "More" shows the lot. */
-export function vibes(s: Snapshot): Safe {
+export function vibes(s: Snapshot, bare = false): Safe {
   const f = s.feelings[s.me], set = setOf(f?.sticker), how = set ? settings.feelings.pictureMood[set as 'good'] as How : f?.how, all = how ? VIBES[how] : HOWS.flatMap(h => VIBES[h]), more = app.forms['more-vibes'] === '1', turn = dayNumber(s.today), step = how ? 1 : 7;
   const some = more ? all : Array.from({ length: 6 }, (_, i) => all[(turn + i * step) % all.length]!), mine = lists(s).vibes, shown = [...new Set([...(f?.vibe ? [f.vibe] : []), ...some, ...mine])];
   const own = ownWords('vibe', 'Hot chocolate and a dream', settings.feelings.vibeLimit);
-  return html`<h3>In a few words</h3><div class="signs wide">${shown.map(v => sign('vibe', v, v, f?.vibe === v))}</div>
+  return html`${!bare && html`<h3>In a few words</h3>`}<div class="signs wide">${shown.map(v => sign('vibe', v, v, f?.vibe === v))}</div>
     <div class="extras">${!more && html`<button type="button" class="extra" data-do="more-vibes">${icon('ui-down')}More like these</button>`}${own.button}</div>${own.box}`;
 }
 
