@@ -11,8 +11,13 @@ const kindOn = (e: Entry, date: string): EntryType => (e.type === 'oncall' && is
 export const shortLabel = (e: Entry, theme: Labels = {}, date = e.startDate) =>
   e.translated?.title || e.title || (theme[kindOn(e, date)]?.short ?? settings.labels[kindOn(e, date)].short);
 
-/** What kind of thing it is, in plain words. Something out with a name of its own isn't always with friends, so it says what it always has. */
-const plainly = (e: Entry, usual: string): string => (e.type === 'social' && e.title && !/\p{Script=Han}/u.test(usual) ? settings.labels.social.named : usual);
+/** What kind of thing it is, in plain words. A meal says which one, unless its name is only that already, and anything else out with a name of its own isn't always with friends. */
+function plainly(e: Entry, usual: string): string {
+  if (e.type !== 'social' || !e.title) return usual;
+  const zh = /\p{Script=Han}/u.test(usual), meal = Object.entries(settings.meals).find(([en]) => new RegExp(`\\b${en}\\b`, 'i').test(e.title!));
+  if (!meal) return zh ? usual : settings.labels.social.named;
+  const word = zh ? meal[1] : meal[0][0]!.toUpperCase() + meal[0].slice(1); return (e.translated?.title || e.title).trim().toLowerCase() === word.toLowerCase() ? '' : word;
+}
 export function labelsFor(e: Entry, theme: Labels = {}, date = e.startDate): { title: string; under: string } {
   const type = kindOn(e, date);
   const base = settings.labels[type], over = theme[type];

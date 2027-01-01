@@ -4,7 +4,7 @@ import settings from '../src/settings.json' with { type: 'json' };
 import type { Entry, EntryType, Level } from '../src/core/types.ts';
 import { addDays } from '../src/core/dates.ts';
 import { batteryPercent, batteryWord, dayLevel, eveningPlan, eveningOpen, guessBattery, guessType, nextCountdown } from '../src/core/week.ts';
-import { batteryText, dayWords, feelingText, labelsFor, nthDay, timeText } from '../src/core/words.ts';
+import { batteryText, dayWords, feelingText, labelsFor, labelsZh, nthDay, timeText } from '../src/core/words.ts';
 
 const MON = '2026-06-15', SAT = '2026-06-20';
 let n = 0;
@@ -127,6 +127,9 @@ test('labels: fun title, plain meaning, theme override, own words', () => {
   assert.equal(labelsFor(e('ward'), { ward: { title: 'All hands' } }).title, 'All hands');
   assert.deepEqual(labelsFor(e('appointment', { title: 'Dentist' })), { title: 'Dentist', under: 'Appointment' });
   assert.deepEqual(labelsFor(e('appointment', { brief: true })), { title: 'Appointment', under: '' });
+  const out = (title?: string) => labelsFor(e('social', title ? { title } : {})).under;
+  assert.deepEqual([out('Dinner with Sam'), out('Fancy dinner'), out('Brunch'), out('dessert '), out('Big parade'), out(), out('Dinnerware sale')], ['Dinner', 'Dinner', '', '', 'Social', 'Seeing friends', 'Social'], 'a meal says which one, once');
+  assert.equal(labelsFor(e('social', { title: 'Lunch with Sam' }), labelsZh).under, '午餐');
 });
 
 test('feelings read as a sentence', () => {

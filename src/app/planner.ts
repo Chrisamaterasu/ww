@@ -64,7 +64,7 @@ export function plannerSheet(): { title: string; body: Safe; foot?: Safe } {
   };
   const row = (id: string, e: Entry, when: Safe | string, more: Safe | false, buttons: Safe) => {
     const { title, under } = labelsFor(e, labels());
-    return html`<li class="suggestion ${steps[id]?.said ? 'done' : ''}"><div class="suggestion-head">${typeIcon(e)}<span class="entry-text"><b>${title}</b><span class="under">${under}</span><span class="when">${when}</span>${e.note && html`<span class="under">${e.note}</span>`}</span></div>${more}${foot(id, buttons)}</li>`;
+    return html`<li class="suggestion ${steps[id]?.said ? 'done' : ''}"><div class="suggestion-head">${typeIcon(e)}<span class="entry-text"><b>${title}</b>${under && html`<span class="under">${under}</span>`}<span class="when">${when}</span>${e.note && html`<span class="under">${e.note}</span>`}</span></div>${more}${foot(id, buttons)}</li>`;
   };
   const changed = changes.map(({ id, was, now }) => row(id, { ...was, note: undefined }, now ? html`Was ${at(was)}<br>Now ${at(now)}` : html`${at(was)}<br>No longer in your planner`, false,
     html`<button class="small-button quiet" data-do="dismiss" data-v="${id}">Leave it</button><button class="small-button" data-do="approve" data-v="${id}">${now ? 'Update' : 'Remove'}</button>`));

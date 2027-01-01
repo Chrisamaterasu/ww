@@ -23,7 +23,7 @@ export function battery(b: BatteryView): Safe {
 }
 
 /** A few everyday things have a picture of their own, known by how their name starts. */
-const PICTURED: [RegExp, string][] = [[/^brunch\b/i, 'type-brunch'], [/^(breakfast|lunch|dinner)\b/i, 'type-meal'], [/^pilates\b/i, 'type-pilates'], [/^puzzl/i, 'type-puzzle']];
+const PICTURED: [RegExp, string][] = [[/^brunch\b/i, 'type-brunch'], [/^lunch\b/i, 'type-lunch'], [/^dessert/i, 'type-dessert'], [/^(breakfast|dinner)\b/i, 'type-meal'], [/^pilates\b/i, 'type-pilates'], [/^puzzl/i, 'type-puzzle']];
 export const typeId = (e: Entry, date = e.startDate) => (['social', 'exercise', 'recharge'].includes(e.type) && e.title && PICTURED.find(([like]) => like.test(e.title!))?.[1]) || `type-${e.type === 'oncall' && isWeekend(date) ? 'weekend-oncall' : e.type}`;
 export const typeIcon = (e: Entry, date = e.startDate): Safe => html`<span class="type-icon">${icon(typeId(e, date))}</span>`;
 
