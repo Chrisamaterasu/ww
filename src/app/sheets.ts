@@ -6,6 +6,7 @@ import { batteryText, charging, dayWord, feelingText, labelsFor, timeText } from
 import { covers, LEVELS } from '../core/week.ts';
 import { battery, CHARGE, choice, entryRow, find, levelChip, levelKey, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
+import { calm, motion, type Motion } from './living/living.ts';
 import { away, eveningOf, eveningChip, WEEKS, weekTitle } from './home.ts';
 import { plannerRow } from './planner.ts';
 import { recordRow } from './record.ts';
@@ -23,6 +24,11 @@ import { unmet } from './loved.ts';
 export interface Sheet { title: string; body: Safe; foot?: Safe }
 export const languages = (s: Snapshot) => html`<h3>Show me plans in</h3>
       <div class="choices">${([['en', 'English'], ['zh', '中文'], ['asis', 'As written']] as const).map(([v, t]) => choice('reads', v, t, (s.prefs.reads ?? 'asis') === v))}</div>`;
+const MOTIONS: [Motion, string][] = [['magical', 'Magical'], ['little', 'A little'], ['off', 'Keep them still']];
+/** How much the pictures at the top move on this phone. */
+const moves = () => html`<h3>Moving pictures</h3>
+      <div class="choices">${MOTIONS.map(([v, t]) => choice('motion', v, t, motion() === v))}</div>
+      <p class="hint">${calm.matches ? 'This phone asks for less movement, so they stay still for now. That is a setting of the phone itself, under Accessibility.' : "Tap the picture to see what happens: try the sky, the water, the ground and the two of you. The round arrow clears what you've planted. Only changes this phone."}</p>`;
 /** The ways to draw the two of them, and the hair and clothes of the second of them. */
 const wardrobe = (s: Snapshot, what: 'hair' | 'wears', word: string) => html`<div class="field across"><span id="${what}">${s.me === 'b' ? 'Your' : `${s.people.b.name}'s`} ${word}</span><div class="choices" role="group" aria-labelledby="${what}">${Object.entries(settings[what]).map(([v, name]) => choice(what, v, name, s.prefs[what] === v))}</div></div>`;
 const couple = (s: Snapshot) => html`<h3>The characters</h3>
@@ -216,6 +222,7 @@ export function settingsSheet(s: Snapshot): Sheet {
       ${themes(s)}
       <button class="link-row" data-do="gallery">${icon('ui-heart')}<span>Pick a picture<small>${howMany(s)}</small></span>${icon('ui-right')}</button>
       <button class="link-row" data-do="scenes">${icon('ui-picture')}<span>Pictures at the top<small>Add photos, or switch some off for both of you</small></span>${icon('ui-right')}</button>
+      ${moves()}
       ${couple(s)}
       <h3>On your home page</h3>
       ${Object.entries(settings.home).map(([k, name]) => toggle('home-show', k, name, !away().includes(k)))}

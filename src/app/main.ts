@@ -24,14 +24,14 @@ import { keepOnly, picture } from './pictures.ts';
 import { dress, hop, onNow, whenUp } from './backdrop.ts';
 import { gallery, gallerySheet } from './gallery.ts';
 import { love, onlyLoved, setOnly } from './loved.ts';
-import { freshenBar, putUp, settled, showBar, startSwiping } from './swipe.ts';
+import { calm, motion, setMotion, tidy, touch, type Motion } from './living/living.ts';
+import { freshenBar, putUp, settled, showBar, startSwiping, tapBar } from './swipe.ts';
 import * as pool from './pool.ts';
 import { justUpdated, look as lookForNew, lookNowAndThen, restart, updates, watch } from './updates.ts';
 import { demo } from './no-demo.ts';
 
 const $ = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const root = $('#app'), dialog = $<HTMLDialogElement>('#sheet'), sheetRoot = $('#sheet-root'), toastBox = $('#toast');
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---- drawing
 
@@ -264,7 +264,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   unpair: () => { if (confirm('Unpair this phone? You will need your pairing code to come back.')) { closeSheet(); pair(null); setTimeout(draw, 50); } },
   // Used only by the made-up-data demo, which offers its codes as buttons.
   'pair-with': v => { const l = readPairingCode(v); if (l) return connect(l); },
-  refresh: again, update: latest, close: closeSheet, go: v => goTo(v as 'home' | 'plans'),
+  refresh: () => { tidy(); return again(); }, motion: v => { setMotion(v as Motion); draw(); }, update: latest, close: closeSheet, go: v => goTo(v as 'home' | 'plans'),
   welcomed: () => { save('welcomed', true); closeSheet(); },
   intro: () => openSheet('welcome'),
   'intro-step': v => openSheet('welcome', { step: v }),
@@ -546,7 +546,7 @@ addEventListener('click', e => {
     return;
   }
   if (e.target === dialog) closeSheet();
-  else if ((e.target as Element).closest('.home-top, .page-top')) { hop(calm.matches); showBar(); }
+  else if ((e.target as Element).closest('.home-top, .page-top')) { hop(calm.matches); touch((e as MouseEvent).clientX, (e as MouseEvent).clientY); tapBar(e.timeStamp, calm.matches || motion() === 'off'); }
 });
 dialog.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
 dialog.addEventListener('close', () => closeSheet()); // some browsers close it themselves the second time Escape or Back is used

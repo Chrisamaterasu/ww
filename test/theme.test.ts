@@ -62,7 +62,8 @@ test('no visual values outside the theme folder', () => {
   assert.deepEqual([...css.matchAll(/font-family:\s*([^;}]+)/g)].map(m => m[1]!.trim()).filter(f => !f.startsWith('var(')), []);
   // 1px hides text for screen readers; 16px stops iPhones zooming into a text box.
   assert.deepEqual([...css.matchAll(/\b[\d.]+px/g)].map(m => m[0]).filter(x => x !== '1px' && x !== '16px'), []);
-  for (const f of readdirSync(new URL('src/app/', root)).filter(f => f.endsWith('.ts')))
+  // The small drawings for the moving pictures are made by code, so their colours live with them, as in any other drawing.
+  for (const f of readdirSync(new URL('src/app/', root), { recursive: true }).map(f => String(f).replaceAll('\\', '/')).filter(f => f.endsWith('.ts') && f !== 'living/draw.ts'))
     assert.doesNotMatch(read(`src/app/${f}`).replace(/&#\$?\{?/g, '').replace(/'#[\w-]+'|"#[\w-]+"|\$\('#[^']+'\)|`#\$/g, ''), colour, f);
   const known = modes('storybook').light;
   assert.deepEqual([...new Set([...css.matchAll(/var\(--([\w-]+)/g)].map(m => m[1]!))].filter(k => !(k in known) && !k.startsWith('safe-')), []);
@@ -71,6 +72,6 @@ test('no visual values outside the theme folder', () => {
 test('every symbol the app asks for exists', () => {
   const have = new Set([...read('themes/storybook/symbols.svg').matchAll(/id="([\w-]+)"/g)].map(m => m[1]!));
   const asked = new Set<string>([...Object.keys(settings.labels).map(k => `type-${k}`), ...['free', 'light', 'steady', 'busy', 'flat', 'leave', 'away'].map(k => `level-${k}`)]);
-  for (const f of readdirSync(new URL('src/app/', root))) for (const m of read(`src/app/${f}`).matchAll(/icon\('([\w-]+)'\)/g)) asked.add(m[1]!);
+  for (const f of readdirSync(new URL('src/app/', root), { recursive: true }).map(String).filter(f => f.endsWith('.ts'))) for (const m of read(`src/app/${f}`).matchAll(/icon\('([\w-]+)'\)/g)) asked.add(m[1]!);
   assert.deepEqual([...asked].filter(k => !have.has(k)), []);
 });

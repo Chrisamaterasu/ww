@@ -74,7 +74,15 @@ export type When = 'day' | 'night' | 'any';
 /** ink: whether dark or light words read best on it. ground and sky: colours taken from the photo itself. solo: picture already shows the couple, so WW hides the overlay characters. words: a line that goes with it, and what that means in English. */
 /** What a look is called here, when that differs from its own name. From the back end, so that private names stay private. */
 export interface LookName { name: string; about?: string }
-export interface ScenePhoto { id: string; owner: PersonId; when: When; ink: 'dark' | 'light'; ground: string; sky: string; set?: PictureSet; solo?: true; words?: string; means?: string }
+export interface ScenePhoto { id: string; owner: PersonId; when: When; ink: 'dark' | 'light'; ground: string; sky: string; set?: PictureSet; solo?: true; words?: string; means?: string; live?: Living }
+/** What has been said by hand about a picture that moves, where working it out on the phone would get it wrong. Places are hundredths of its width and height.
+ * a and b: where each of the two of them is. air: what floats in it. party: its sky is for fireworks. still: parts that never move, or ground that there isn't any of, when it is all clouds.
+ * wet: a line around its water, corner by corner. fall: the corners of a box around a waterfall. moon: where the moon is. low: how far down the sky goes. */
+export interface Living { a?: Place; b?: Place; air?: Air; party?: true; still?: Still[]; wet?: Place[]; fall?: [...Place, ...Place]; moon?: Place; low?: number }
+export type Place = [x: number, y: number];
+export const AIRS = ['fireflies', 'lanterns', 'petals', 'glints', 'dusk', 'sparkles', 'starlight', 'snow', 'butterflies', 'indoors', 'bubbles'] as const, STILLS = ['sky', 'water', 'lights', 'ground'] as const;
+export type Air = (typeof AIRS)[number];
+export type Still = (typeof STILLS)[number];
 /** A picture that belongs to one look and one time of day, where it takes the place of the drawn ones. */
 export interface PictureSet { look: string; light: Light }
 export interface Scenes { off: string[]; photos: ScenePhoto[] }

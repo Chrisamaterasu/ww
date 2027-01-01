@@ -30,7 +30,8 @@ export function shade(d: Uint8ClampedArray, w: number, h: number, lines: Box[], 
   return { nx, ny, over, map };
 }
 
-function wordBoxes(head: Element): DOMRect[] {
+/** Where the big words on the picture are, line by line. */
+export function wordBoxes(head: Element): DOMRect[] {
   const out: DOMRect[] = [];
   for (const e of head.querySelectorAll('.count, .count-words, .saying, h1')) {
     const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
@@ -42,7 +43,7 @@ function wordBoxes(head: Element): DOMRect[] {
 const done = new WeakMap<Element, string>();
 /** Shades one picture layer for the words now on the screen. Does nothing if neither has changed. */
 export function shadeWords(box: HTMLElement, layer: HTMLElement): void {
-  const head = box.parentElement, view = layer.querySelector<HTMLImageElement>('.view'), canvas = layer.querySelector('canvas'); if (!head || !view || !canvas) return;
+  const head = box.parentElement, view = layer.querySelector<HTMLImageElement>('.view'), canvas = layer.querySelector<HTMLCanvasElement>('.shade'); if (!head || !view || !canvas) return;
   const at = box.getBoundingClientRect(), w = Math.round(at.width), h = Math.round(at.height); if (!w || !h || !view.complete || !view.naturalWidth) return;
   const ink = layer.dataset.ink === 'dark' ? 'dark' : 'light', dim = ink === 'dark' ? parseFloat(getComputedStyle(head).getPropertyValue('--scene-dim')) || 1 : 1;
   const lines = wordBoxes(head).map(r => [r.x - at.x, r.y - at.y, r.width, r.height].map(Math.round) as Box), gold = !!head.querySelector('.saying'), key = JSON.stringify([view.src.slice(-60), view.src.length, ink, dim, gold, w, h, lines]);

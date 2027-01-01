@@ -43,6 +43,14 @@ export function showBar(): void {
   if (held) bar.querySelector<HTMLElement>('.heart')?.focus({ preventScroll: true });
   bar.classList.remove('going'); clearTimeout(going); going = window.setTimeout(() => { bar.classList.add('going'); going = window.setTimeout(() => bar.remove(), 300); }, 6000);
 }
+let waiting = 0, tapped = -8001;
+/** A tap on the picture. One on its own brings the bar, after a moment. Several are someone playing, so it goes, and stays away: otherwise it would come up right under a finger, and the next tap would open something.
+ * at: when, in milliseconds. still: nothing in the picture moves, so there is nothing to wait for. */
+export function tapBar(at: number, still: boolean): void {
+  const again = at - tapped < 8000; tapped = at; clearTimeout(waiting); if (still) { showBar(); return; }
+  if (!again) waiting = window.setTimeout(() => { if (document.querySelector('dialog[open]')) return; showBar(); bar.style.pointerEvents = 'none'; window.setTimeout(() => { bar.style.pointerEvents = ''; }, 350); }, 1100);
+  else if (bar.isConnected && !bar.contains(document.activeElement)) { clearTimeout(going); bar.classList.add('going'); going = window.setTimeout(() => bar.remove(), 300); }
+}
 /** After a heart has been given or taken back somewhere else. */
 export const freshenBar = (): void => { if (bar.isConnected) showBar(); };
 /** Puts one up by hand. Nothing changes until it is certain that the picture is on this phone. */
