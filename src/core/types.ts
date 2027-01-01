@@ -61,9 +61,10 @@ export type BatteryWord = 'charged' | 'good' | 'average' | 'tired' | 'very-tired
 export type BatteryMode = 'auto' | 'manual' | 'hidden';
 export interface BatteryView { word: BatteryWord; percent: number; guess: boolean }
 
-export interface FunView { sticker?: string; phrase?: string; picture?: string }
-/** "again" puts a kept picture back up. */
-export interface FunDraft { sticker?: string; phrase?: string; upload?: string; again?: string }
+/** more: any pictures after the first. */
+export interface FunView { sticker?: string; phrase?: string; picture?: string; more?: string[] }
+/** pictures: in order, each a new one or the id of one that is already up or kept. "upload" and "again" are how a page from before 2 Jan 2027 sends its one. */
+export interface FunDraft { sticker?: string; phrase?: string; pictures?: string[]; upload?: string; again?: string }
 /** What one of them showed on a day that is over. Never whether they were keen, and never a guess. */
 export interface DayNote { feeling?: Feeling; battery?: BatteryWord; fun?: FunView; why?: string[] }
 export interface PastDay { date: string; a?: DayNote; b?: DayNote }

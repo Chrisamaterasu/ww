@@ -18,6 +18,8 @@ async function use<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDB
 }
 
 export const ready = (id: string) => seen.get(id);
+/** One that was sent from here needn't be fetched back. */
+export const know = (id: string, data: string): void => { seen.set(id, data); };
 /** Empty when it cannot be fetched just now. */
 export function picture(id: string, keep = false): Promise<string> {
   const have = seen.get(id); if (have) return Promise.resolve(have);

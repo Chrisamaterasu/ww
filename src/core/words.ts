@@ -67,6 +67,8 @@ export function feelingText(f: Feeling | null, own: OwnWords = {}): string {
   return text && text[0]!.toUpperCase() + text.slice(1);
 }
 
+/** Everything someone put up that day, in order. */
+export const picturesOf = (f: { picture?: string; more?: string[] } | null | undefined): string[] => (f?.picture ? [f.picture, ...(f.more ?? [])] : []);
 export const feelingSticker = (f: Feeling | null) => f?.sticker ?? settings.feelings.how.find(h => h.id === f?.how)?.sticker;
 
 export function batteryText(b: BatteryView): string {

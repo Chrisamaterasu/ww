@@ -2,7 +2,7 @@
 import settings from '../settings.json' with { type: 'json' };
 import type { BatteryMode, Couple, DayLevel, Entry, Feeling, Level, Need, PersonId, Snapshot } from '../core/types.ts';
 import { addDays, dateZh, dayName, dayNumber, dayShort, longDate, mondayOf, range, relativeDate, shortDate } from '../core/dates.ts';
-import { batteryText, charging, dayWord, feelingText, labelsFor, timeText } from '../core/words.ts';
+import { batteryText, charging, dayWord, feelingText, labelsFor, picturesOf, timeText } from '../core/words.ts';
 import { covers, LEVELS } from '../core/week.ts';
 import { battery, CHARGE, choice, entryRow, find, levelChip, levelKey, onDay, other, ownerTag, toggle, typeIcon } from './bits.ts';
 import { html, type Safe } from './html.ts';
@@ -57,10 +57,11 @@ function themes(s: Snapshot): Safe {
 }
 export const isMine = (s: Snapshot, e: Entry) => !e.outside && (e.owner === s.me || e.owner === 'both');
 
-/** One of the day's pictures as big as the screen allows. */
+/** The day's pictures as big as the screen allows: the one that was tapped, then any others that went up with it. */
 export function seeSheet(s: Snapshot, id: string, from = ''): Sheet {
-  const who = ([other(s.me), s.me] as const).find(w => s.fun[w]?.picture === id), f = who && s.fun[who];
-  return { title: !who ? 'Picture' : who === s.me ? 'Your picture' : `${s.people[who].name}'s picture`, body: html`<span class="picture whole" data-picture="${id}"></span>${f?.phrase && html`<p class="phrase seen">${f.phrase}</p>`}`, foot: html`<button class="main-button" data-do="${from === 'record' ? 'record' : 'close'}" data-v="${from === 'record' ? back.now?.month ?? '' : ''}">${from === 'record' ? 'Back to Looking back' : 'Done'}</button>` };
+  const who = ([other(s.me), s.me] as const).find(w => picturesOf(s.fun[w]).includes(id)), f = who ? s.fun[who] : back.now?.days.flatMap(d => [d.a?.fun, d.b?.fun]).find(x => picturesOf(x).includes(id));
+  const all = picturesOf(f), at = Math.max(0, all.indexOf(id)), several = all.length > 1 ? 's' : '';
+  return { title: !who ? `Picture${several}` : who === s.me ? `Your picture${several}` : `${s.people[who].name}'s picture${several}`, body: html`${(all.length ? [...all.slice(at), ...all.slice(0, at)] : [id]).map(x => html`<span class="picture whole" data-picture="${x}"></span>`)}${f?.phrase && html`<p class="phrase seen">${f.phrase}</p>`}`, foot: html`<button class="main-button" data-do="${from === 'record' ? 'record' : 'close'}" data-v="${from === 'record' ? back.now?.month ?? '' : ''}">${from === 'record' ? 'Back to Looking back' : 'Done'}</button>` };
 }
 /** card: opened from the other person's card, where the note to them is kept. */
 export function daySheet(s: Snapshot, date: string, card = false): Sheet {
@@ -173,28 +174,29 @@ export function meSheet(s: Snapshot): Sheet {
   };
 }
 
-/** section: which further set of stickers is open. */
-export const funDraft: { sticker?: string; upload?: string; again?: string; problem?: string; working?: boolean; section?: string } = {};
+/** pictures: in order, each a new one or the id of one that is up or kept. A sticker goes up in their place, so picking one only sets them aside. section: which further set of stickers is open. sending: how far along they are. */
+export const funDraft: { sticker?: string; pictures: string[]; problem?: string; working?: boolean; section?: string; sending?: string } = { pictures: [] };
 export const sectionOf = (id?: string) => theme.stickers.find(x => x.id === id)?.in ?? '';
 export function funSheet(s: Snapshot): Sheet {
   const limit = settings.fun.phraseLimit, text = app.forms.phrase ?? '', ours = s.pictures.filter(p => p.keep), recent = s.pictures.filter(p => !p.keep);
   const [[, first], ...rest] = settings.fun.sections as [[string, string], ...[string, string][]], set = (id: string) => theme.stickers.filter(x => (x.in ?? '') === id);
-  const grid = (list: typeof theme.stickers, few = '') => html`<div class="stickers ${few}">${list.map(x => choice('pick-sticker', x.id, html`${sticker(x.id)}<span>${x.label}</span>`, funDraft.sticker === x.id && !funDraft.upload && !funDraft.again, 'pick'))}</div>`;
+  const grid = (list: typeof theme.stickers, few = '') => html`<div class="stickers ${few}">${list.map(x => choice('pick-sticker', x.id, html`${sticker(x.id)}<span>${x.label}</span>`, funDraft.sticker === x.id, 'pick'))}</div>`;
+  const up = funDraft.sticker ? [] : funDraft.pictures, most = settings.fun.picturesMost;
   return {
     title: 'How was your day?',
-    body: html`${ours.length > 0 && html`<h3>Ours</h3><div class="stickers ours">${ours.map(p => html`<button type="button" class="choice pick" data-do="pick-ours" data-v="${p.id}" aria-label="One of our kept pictures, from ${shortDate(p.date)}" aria-pressed="${funDraft.again === p.id ? 'true' : 'false'}"><span class="picture" data-picture="${p.id}"></span></button>`)}</div>`}
+    body: html`${ours.length > 0 && html`<h3>Ours</h3><div class="stickers ours">${ours.map(p => html`<button type="button" class="choice pick" data-do="pick-ours" data-v="${p.id}" aria-label="One of our kept pictures, from ${shortDate(p.date)}" aria-pressed="${up.includes(p.id) ? 'true' : 'false'}"><span class="picture" data-picture="${p.id}"></span></button>`)}</div>`}
       <h3>${first}</h3>${grid(set(''), 'few')}
       <h3>More kinds of day</h3>
       <div class="sections">${rest.filter(([id]) => set(id).length).map(([id, name]) => html`<button type="button" class="section" data-do="sticker-section" data-v="${id}" aria-expanded="${funDraft.section === id ? 'true' : 'false'}">${sticker(set(id)[0]!.id)}<span>${name}</span>${icon('ui-down')}</button>${funDraft.section === id && html`<div class="section-open">${grid(set(id))}</div>`}`)}</div>
       <label class="field"><span>A word or a few</span><input name="phrase" maxlength="${limit}" value="${text}" placeholder="In your own words" enterkeyhint="done" autocomplete="off"></label>
       <div class="choices lines">${s.lines.map(l => choice('pick-line', l, l, text === l))}<button type="button" class="choice quiet" data-do="ours">${icon('ui-pencil')}Change these</button></div>
-      <label class="file-button">${icon('ui-picture')}<span>${funDraft.upload ? 'Choose a different picture' : 'Add a picture or GIF'}</span><input type="file" accept="image/*" data-file="fun"></label>
+      ${up.length > 0 && html`<div class="preview ${up.length > 1 ? 'several' : ''}">${up.map((x, i) => html`<span class="shot">${x.startsWith('data:') ? html`<img src="${x}" alt="Your picture">` : html`<span class="picture" data-picture="${x}"></span>`}<button type="button" class="round" data-do="drop-picture" data-v="${i}" aria-label="Take ${up.length > 1 ? `picture ${i + 1}` : 'this picture'} out">${icon('ui-close')}</button></span>`)}</div>`}
+      ${up.length < most ? html`<label class="file-button">${icon('ui-picture')}<span>${up.length ? `Add another (${up.length} of ${most})` : 'Add a picture or GIF'}</span><input type="file" accept="image/*" multiple data-file="fun"></label>${!up.length && html`<p class="hint">One is plenty. Up to three fit.</p>`}` : html`<p class="hint">That's all three. Take one out to swap it.</p>`}
       ${funDraft.working && html`<p class="hint">Getting it ready...</p>`}
       ${funDraft.problem && html`<p class="problem" role="alert">${funDraft.problem}</p>`}
-      ${funDraft.upload && html`<div class="preview"><img src="${funDraft.upload}" alt="Your picture"></div>`}
       ${s.pictures.length > 0 && html`<h3>Pictures</h3><p class="hint">Every picture stays in Looking back. Make one a sticker and you can both use it again.</p>
         <div class="gallery" data-scroll="gallery">${[...recent, ...ours].map(p => html`<figure data-who="${p.owner}"><span class="picture" data-picture="${p.id}"></span><figcaption>${p.owner === s.me ? 'You' : s.people[p.owner].name}, ${shortDate(p.date)}</figcaption>${choice('keep', `${p.id}|${p.keep ? '' : '1'}`, p.keep ? 'A sticker' : 'Make a sticker', p.keep)}</figure>`)}</div>`}`,
-    foot: html`${s.fun[s.me] && html`<button class="plain-button" data-do="fun-clear">Take it down</button>`}<button class="main-button" data-do="fun-save">Put it up</button>`,
+    foot: html`${s.fun[s.me] && html`<button class="plain-button" data-do="fun-clear" ${funDraft.sending ? 'disabled' : ''}>Take it down</button>`}<button class="main-button" data-do="fun-save" ${funDraft.sending || funDraft.working ? 'disabled' : ''}>${funDraft.sending || 'Put it up'}</button>`,
   };
 }
 

@@ -3,7 +3,7 @@ import settings from '../settings.json' with { type: 'json' };
 import type { Entry, FunView, PersonId, Snapshot } from '../core/types.ts';
 import { addDays, dateZh, dayNumber, dayShort, daysBetween, longDate, melbourne, mondayOf, range, shortDate } from '../core/dates.ts';
 import { eveningPlan } from '../core/week.ts';
-import { charging, dayWord, dayWords, feelingSticker, feelingText, labelsFor, timeText } from '../core/words.ts';
+import { charging, dayWord, dayWords, feelingSticker, feelingText, labelsFor, picturesOf, timeText } from '../core/words.ts';
 import { battery, levelChip, levelKey, mainThing, other, typeIcon, typeId } from './bits.ts';
 import { plannerButton, plannerRow } from './planner.ts';
 import { recordRow } from './record.ts';
@@ -89,8 +89,8 @@ function week(s: Snapshot): Safe {
 
 /** see: a tap on the picture opens it at full size. Left out where the whole tile already does something else. */
 export function funContent(f: FunView, see = false): Safe {
-  const shown = html`<span class="picture" data-picture="${f.picture}"></span>`;
-  return html`${f.picture ? see ? html`<button type="button" class="see" data-do="see" data-v="${f.picture}" aria-label="See this picture bigger">${shown}</button>` : shown : f.sticker ? sticker(f.sticker, true) : ''}${f.phrase && html`<span class="phrase">${f.phrase}</span>`}`;
+  const all = picturesOf(f), shown = all.map((id, i) => { const one = html`<span class="picture" data-picture="${id}"></span>`; return see ? html`<button type="button" class="see" data-do="see" data-v="${id}" aria-label="See ${all.length > 1 ? `picture ${i + 1} of ${all.length}` : 'this picture'} bigger">${one}</button>` : one; });
+  return html`${all.length > 1 ? html`<span class="shots" data-n="${all.length}">${shown}</span>` : all.length ? shown : f.sticker ? sticker(f.sticker, true) : ''}${f.phrase && html`<span class="phrase">${f.phrase}</span>`}`;
 }
 
 function fun(s: Snapshot): Safe {

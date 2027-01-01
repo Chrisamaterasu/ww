@@ -1,7 +1,7 @@
 // Starts the app and connects every tap to what it does.
 import type { Failure, Feeling, How, Level, Need, Owner, Reply, Request, Scope, Snapshot, EntryType } from '../core/types.ts';
 import { addDays, agoText, dayName, isDate, mondayOf } from '../core/dates.ts';
-import { charging } from '../core/words.ts';
+import { charging, picturesOf } from '../core/words.ts';
 import { introSheet } from './intro.ts';
 import settings from '../settings.json' with { type: 'json' };
 import { readPairingCode, type Link } from './api.ts';
@@ -20,7 +20,7 @@ import { faceOf, oursSheet, toggled, typedSay, weekSheet } from './say.ts';
 import { days, daysSheet, startDays, tapDay, toSave } from './days.ts';
 import { heard, named, planner, plannerSheet, startPlanner, untouched } from './planner.ts';
 import { prepare, still } from './image.ts';
-import { keepOnly, picture } from './pictures.ts';
+import { keepOnly, know, picture } from './pictures.ts';
 import { dress, hop, onNow, whenUp } from './backdrop.ts';
 import { gallery, gallerySheet } from './gallery.ts';
 import { love, onlyLoved, setOnly } from './loved.ts';
@@ -172,6 +172,7 @@ async function fillIn(boxes: HTMLElement[]): Promise<void> {
   }
 }
 
+const FULL = 'Three pictures is the most for one day.';
 const ABSENT = "That one isn't on this phone yet. Try again when you're online.";
 let toastTimer = 0; toastBox.dataset.kept = '';
 /** A message sits inside the open sheet when there is one, since nothing outside it can be tapped, and never on top of its buttons. */
@@ -437,17 +438,26 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   undo: v => { toastBox.classList.remove('up'); return act({ action: 'undo', token: v }, 'Back again'); },
 
   fun: () => {
-    const s = current()!, f = s.fun[s.me];
-    Object.assign(sheets.funDraft, { sticker: f?.sticker, again: s.pictures.find(p => p.keep && p.id === f?.picture)?.id, upload: undefined, problem: undefined, working: false, section: sheets.sectionOf(f?.sticker) });
+    const s = current()!, f = s.fun[s.me]; if (sheets.funDraft.sending) return openSheet('fun'); // still on its way up
+    Object.assign(sheets.funDraft, { sticker: f?.sticker, pictures: picturesOf(f), problem: undefined, working: false, sending: undefined, section: sheets.sectionOf(f?.sticker) });
     app.forms.phrase = f?.phrase ?? ''; openSheet('fun');
   },
-  'pick-sticker': v => { const d = sheets.funDraft; d.sticker = d.sticker === v && !d.upload && !d.again ? undefined : v; d.upload = d.again = undefined; draw(); },
+  'pick-sticker': v => {
+    const d = sheets.funDraft; if (d.sending) return;
+    const had = !d.sticker && d.pictures.length; d.sticker = d.sticker === v ? undefined : v; draw();
+    if (had) toast(`The sticker goes up in place of your ${had > 1 ? 'pictures' : 'picture'}. Tap it again to swap back.`);
+  },
+  'drop-picture': v => { if (!sheets.funDraft.sending) sheets.funDraft.pictures.splice(+v, 1); draw(); },
   'sticker-section': v => { const d = sheets.funDraft; d.section = d.section === v ? '' : v; draw(); },
   record: v => { back.sure = ''; back.problem = false; openSheet('record'); return lookBack(v || undefined); },
   'record-month': v => lookBack(v),
   'forget-ask': v => { back.sure = v; draw(); },
   forget: async v => { const r = await act({ action: 'forget', date: v }, 'Removed'); took(r); draw(); },
-  'pick-ours': v => { const d = sheets.funDraft; d.again = d.again === v ? undefined : v; d.upload = d.sticker = undefined; draw(); },
+  'pick-ours': v => { 
+    const d = sheets.funDraft, aside = !!d.sticker, has = d.pictures.includes(v); if (d.sending) return; d.sticker = undefined;
+    if (has && !aside) d.pictures = d.pictures.filter(x => x !== v); else if (!has && d.pictures.length >= settings.fun.picturesMost) toast(FULL); else if (!has) d.pictures = [...d.pictures, v];
+    draw();
+  },
   'pick-line': v => { app.forms.phrase = app.forms.phrase === v ? '' : v; draw(); },
   ours: () => { for (const k of Object.keys(app.forms)) if (/^(lines|part)$|^(word|say|level)-/.test(k)) delete app.forms[k]; openSheet('ours'); },
   'ours-part': v => { app.forms.part = v; draw(); },
@@ -460,9 +470,21 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   },
   'fun-save': async () => {
     const d = sheets.funDraft, phrase = app.forms.phrase?.trim(), done = closer();
-    if (!d.sticker && !d.upload && !d.again && !phrase) { closeSheet(); return; }
-    const r = await act({ action: 'fun', fun: { ...(phrase && { phrase }), ...(d.upload ? { upload: d.upload } : d.again ? { again: d.again } : d.sticker && { sticker: d.sticker }) } }, "It's up");
-    if (r.ok) done();
+    if (d.sending) return;
+    const isNew = (x: string) => x.startsWith('data:'), many = d.sticker ? 0 : d.pictures.filter(isNew).length, say = phrase ? { phrase } : {};
+    if (!d.sticker && !d.pictures.length && !phrase) { if (current()!.fun[current()!.me]) return doing['fun-clear']!('', document.body); closeSheet(); return; }
+    d.sending = 'Putting it up...'; draw();
+    let r: Reply | undefined;
+    // New pictures go one at a time: three at once could take longer than a slow connection is given, and any that got there stay there.
+    for (let n = 1; n <= many; n++) {
+      if (many > 1) { d.sending = `Putting up ${n} of ${many}...`; draw(); }
+      const at = d.pictures.findIndex(isNew), now = d.pictures.filter((x, i) => i === at || !isNew(x));
+      r = await send({ action: 'fun', fun: { ...say, pictures: now } });
+      const ids = r.ok && r.state ? picturesOf(r.state.fun[r.state.me]) : []; if (!r.ok || ids.length !== now.length) break;
+      const id = ids[now.indexOf(d.pictures[at]!)]!; know(id, d.pictures[at]!); d.pictures[at] = id;
+    }
+    r ??= await send({ action: 'fun', fun: { ...say, ...(d.sticker ? { sticker: d.sticker } : d.pictures.length && { pictures: d.pictures }) } });
+    d.sending = undefined; tell(r, "It's up"); if (r.ok) done();
   },
   'fun-clear': async () => { const done = closer(); if ((await act({ action: 'fun', fun: null }, 'Taken down')).ok) done(); },
   keep: v => { const [pictureId, on] = v.split('|'); return act({ action: 'keep', pictureId: pictureId!, keep: !!on }); },
@@ -582,10 +604,11 @@ async function picked(i: HTMLInputElement): Promise<void> {
     const r = await prepare(files[0]); d.working = false; if ('data' in r) d.upload = r.data; else d.problem = r.problem;
     draw(); return;
   }
-  const f = sheets.funDraft; f.working = true; f.problem = undefined; draw();
-  const r = await prepare(files[0]); f.working = false;
-  if ('data' in r) { f.upload = r.data; f.sticker = f.again = undefined; } else f.problem = r.problem;
-  draw();
+  const f = sheets.funDraft; if (f.sending) return;
+  f.working = true; f.problem = f.sticker = undefined; draw();
+  const room = settings.fun.picturesMost - f.pictures.length; if (files.length > room) toast(FULL);
+  for (const file of files.slice(0, room)) { const r = await prepare(file); if ('data' in r) f.pictures = [...f.pictures, r.data]; else f.problem = r.problem; }
+  f.working = false; draw();
 }
 // The screen may be redrawn while the photo picker is open, so this keeps hold of the box that opened it.
 let picker: HTMLInputElement | null = null;
