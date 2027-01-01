@@ -5,7 +5,7 @@ import { addDays, clock, dayNumber, dayShort, daysBetween, longDate, minutes, mo
 import { randomId } from './api.ts';
 import { choice, toggle } from './bits.ts';
 import { html, type Safe } from './html.ts';
-import { icon } from './theme.ts';
+import { icon, sticker } from './theme.ts';
 import { onPair, recall, save } from './state.ts';
 import type { Sheet } from './sheets.ts';
 import { daysRow } from './days.ts';
@@ -21,13 +21,15 @@ export interface Draft {
   known?: Set<string>;
   /** Which of the quick ones it began as. */
   quick?: string;
+  /** Opened from the plus at the bottom, which is for everything and not just a plan. */
+  any?: boolean;
   /** The words on a day that this gives a time to. */
   said?: string;
 }
 export let draft: Draft = blank('');
 function blank(date: string): Draft { return { both: false, date, title: '', note: '', repeats: false, forward: false, more: false, scope: 'one', once: randomId() }; }
 
-export function startAdd(date: string, forward = false): void { draft = { ...blank(date), forward, both: forward }; }
+export function startAdd(date: string, forward = false, any = false): void { draft = { ...blank(date), forward, both: forward, any }; }
 /** From words already on a day: they are its name, and what kind it is can stay unsaid. */
 export function startSaid(date: string, said: string): void { draft = { ...blank(date), type: 'other', title: said.slice(0, settings.add.titleLimit), said, more: true }; }
 export function startEdit(s: Snapshot, e: Entry): void {
@@ -123,10 +125,12 @@ export function toEntry(s: Snapshot): EntryDraft {
 
 const label = (t: EntryType) => settings.add.choices.find(c => c.type === t)?.label ?? settings.labels[t].under;
 
+const tile = (act: string, picture: Safe, name: string) => html`<button class="type-choice tall" data-do="${act}">${picture}<span>${name}</span></button>`;
+const myDay = () => html`<h3>My day</h3><div class="my-day">${tile('me', sticker('sunny'), 'How I\'m going')}${tile('fun', icon('ui-picture'), 'Pictures')}${tile('busy-days', icon('level-busy'), 'How busy I am')}</div><h3>A plan</h3>`;
 export function addSheet(s: Snapshot): Sheet {
   if (!draft.type) return {
-    title: draft.forward ? 'Something to look forward to' : 'Add a plan',
-    body: html`${!draft.forward && daysRow(s, draft.date === s.today ? '' : draft.date)}<div class="types">${QUICK.map(q => html`<button class="type-choice" data-do="pick-quick" data-v="${q.id}">${icon(q.icon)}<span>${q.label}</span></button>`)}${typeOrder(s).map(t => html`<button class="type-choice" data-do="pick-type" data-v="${t}">${icon(`type-${t}`)}<span>${label(t)}</span></button>`)}</div>${!draft.forward && html`<button class="link-row" data-do="add-forward">${icon('ui-star')}<span>Something to look forward to<small>It gets a countdown at the top of both your phones</small></span>${icon('ui-right')}</button>`}`,
+    title: draft.forward ? 'Something to look forward to' : draft.any ? 'Add or update' : 'Add a plan',
+    body: html`${draft.any ? myDay() : !draft.forward && draft.date !== s.today && html`<p class="sub">For ${longDate(draft.date)}</p>`}${!draft.forward && daysRow(s, draft.date === s.today ? '' : draft.date)}<div class="types">${QUICK.map(q => html`<button class="type-choice" data-do="pick-quick" data-v="${q.id}">${icon(q.icon)}<span>${q.label}</span></button>`)}${typeOrder(s).map(t => html`<button class="type-choice" data-do="pick-type" data-v="${t}">${icon(`type-${t}`)}<span>${label(t)}</span></button>`)}</div>${!draft.forward && html`<button class="link-row" data-do="add-forward">${icon('ui-star')}<span>Something to look forward to<small>It gets a countdown at the top of both your phones</small></span>${icon('ui-right')}</button>`}`,
   };
   const d = draft, kinds = s.people[s.me].workKinds ?? [], times = settings.add.startTimes as Record<string, string[]>;
   const starts = quickOf(d)?.times ?? times[d.type!] ?? times.default!, customStart = !!d.start && !starts.includes(d.start);

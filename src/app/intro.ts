@@ -21,7 +21,7 @@ const screens: ((s: Snapshot) => { title: string; body: Safe })[] = [
       ${tip('ui-star', html`<b>Keen for something tonight</b> stays private unless you both tap it.`)}</ul>` }),
   () => ({ title: "What's on", body: html`<div aria-hidden="true"><div class="days">${WEEK.map(([d]) => html`<span>${d}</span>`)}</div>
       <div class="heat">${WEEK.map(([, l]) => html`<span class="square" data-level="${l}">${icon(`level-${l}`)}<span>${settings.levelWords[l]}</span></span>`)}</div></div>
-    <ul class="tips">${tip('ui-plus', html`Tap the <b>plus</b> to add a plan. It shows on both phones.`)}
+    <ul class="tips">${tip('ui-plus', html`Tap the <b>plus</b> to add a plan, a picture or how you're going. It shows on both phones.`)}
       ${tip('level-busy', html`The colours show how busy each day looks, worked out from your plans.`)}
       ${tip('ui-list', html`To set them yourself, or say what fills a day, go to <b>Plans</b>, then <b>How busy are your days?</b>`)}</ul>` }),
   s => ({ title: 'Yours to choose', body: html`<ul class="tips">${tip('ui-hidden', html`Any plan of yours can be hidden. Open it and choose <b>Hide this entry</b>.`)}

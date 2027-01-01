@@ -11,6 +11,7 @@ import { icon, loadTheme, theme } from './theme.ts';
 import { pick as pickTone } from './tone.ts';
 import { closer, closeSheet, goTo, leaveFor, onMove, openSheet, place, startAtHome } from './nav.ts';
 import { away, home, plans, thisPage, WEEKS } from './home.ts';
+import { pickDay, thisMonth, turnMonth } from '../core/month.ts';
 import { peek, timetableMark } from './timetable.ts';
 import { entryRow, find, onDay, routine } from './bits.ts';
 import * as sheets from './sheets.ts';
@@ -53,7 +54,7 @@ function draw(): void {
   if (!s) { paint(root, html`<main class="waiting scene"><p>${app.offline ? "Can't reach it just now. Try again in a moment." : 'Opening...'}</p>${app.offline && html`<button class="small-button" data-do="refresh">Try again</button>`}</main>`, 'waiting'); return; }
   paint(root, html`${at.view === 'home' ? home(s) : plans(s, (e, d) => entryRow(s, e, d, routine(s, e, d)), onDay)}
     <nav class="bar" aria-label="Main"><button data-do="go" data-v="home" aria-current="${at.view === 'home' ? 'page' : 'false'}">${icon('ui-home')}<span>Home</span></button>
-      <button class="add" data-do="add" data-v="${s.today}"><span class="plus">${icon('ui-plus')}</span><span>Add a plan</span></button>
+      <button class="add" data-do="add" data-v=""><span class="plus">${icon('ui-plus')}</span><span>Add</span></button>
       <button data-do="go" data-v="plans" aria-current="${at.view === 'plans' ? 'page' : 'false'}">${icon('ui-list')}<span>Plans</span></button></nav>`, at.view);
   drawSheet(s);
   ago(); weekName(); void pictures(); dress(s); scene = onNow(s).id;
@@ -296,6 +297,8 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   entry: v => { const [id, date] = v.split('|'); openSheet('entry', { id: id!, date: date! }); },
   week: v => { const b = $('.weeks'); b.scrollBy({ left: +v * b.clientWidth, behavior: calm.matches ? 'instant' : 'smooth' }); },
   peek: v => { peek.ahead = Math.min(settings.today.daysAhead, Math.max(0, peek.ahead + +v)); draw(); },
+  month: v => { turnMonth(current()!, +v); draw(); },
+  'month-day': v => { pickDay(current()!, v); draw(); },
   'home-show': v => { const gone = away(); save('away', gone.includes(v) ? gone.filter(x => x !== v) : [...gone, v]); draw(); },
   theme: async v => { const only = onlyLoved(); setOnly(false); await loadTheme(v); draw(); if (only) toast("The theme's own pictures are showing now. Your favourites are still kept."); }, // someone picking a theme wants to see it
   gallery: () => { gallery.group = ''; openSheet('gallery'); },
@@ -391,7 +394,7 @@ const doing: Record<string, (v: string, el: HTMLElement) => unknown> = {
   owner: v => { const [entryId, owner] = v.split('|'); return act({ action: 'owner', entryId: entryId!, owner: owner as Owner }, 'Saved'); },
   hide: v => { const [entryId, on] = v.split('|'); if (on) add.dropName(find(current()!, entryId!)?.title); return act({ action: 'hide', entryId: entryId!, hidden: !!on }, on ? 'Hidden' : 'Showing again'); },
 
-  add: v => { add.startAdd(v); openSheet('add'); },
+  add: v => { add.startAdd(v || current()!.today, false, !v); openSheet('add'); },
   'add-forward': () => { add.startAdd(current()!.today, true); openSheet('add'); },
   edit: v => { const s = current(), e = s && find(s, v); if (e) { add.startEdit(s, e); openSheet('add'); } },
   'pick-quick': v => { add.pickQuick(v); draw(); $('.sheet-body').scrollTop = 0; },
@@ -628,7 +631,7 @@ function chosen(i: HTMLInputElement): boolean {
 }
 let settle = 0;
 addEventListener('scroll', e => { if ((e.target as Element).classList?.contains('weeks')) { clearTimeout(settle); settle = window.setTimeout(weekName, 60); } }, true);
-document.addEventListener('visibilitychange', () => { touched = false; if (document.hidden) peek.ahead = 0; else if (updates.ready && idle() && restart(true)) return; else { lookNowAndThen(); if (current() && !place().sheet) draw(); void refresh().then(greet).then(glance); } });
+document.addEventListener('visibilitychange', () => { touched = false; if (document.hidden) { peek.ahead = 0; thisMonth(); } else if (updates.ready && idle() && restart(true)) return; else { lookNowAndThen(); if (current() && !place().sheet) draw(); void refresh().then(greet).then(glance); } });
 addEventListener('online', () => void refresh());
 addEventListener('offline', () => { app.offline = true; draw(); });
 setInterval(() => {

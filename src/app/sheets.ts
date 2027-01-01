@@ -184,17 +184,19 @@ export function funSheet(s: Snapshot): Sheet {
   const up = funDraft.sticker ? [] : funDraft.pictures, most = settings.fun.picturesMost;
   return {
     title: 'How was your day?',
-    body: html`${ours.length > 0 && html`<h3>Ours</h3><div class="stickers ours">${ours.map(p => html`<button type="button" class="choice pick" data-do="pick-ours" data-v="${p.id}" aria-label="One of our kept pictures, from ${shortDate(p.date)}" aria-pressed="${up.includes(p.id) ? 'true' : 'false'}"><span class="picture" data-picture="${p.id}"></span></button>`)}</div>`}
-      <h3>${first}</h3>${grid(set(''), 'few')}
-      <h3>More kinds of day</h3>
-      <div class="sections">${rest.filter(([id]) => set(id).length).map(([id, name]) => html`<button type="button" class="section" data-do="sticker-section" data-v="${id}" aria-expanded="${funDraft.section === id ? 'true' : 'false'}">${sticker(set(id)[0]!.id)}<span>${name}</span>${icon('ui-down')}</button>${funDraft.section === id && html`<div class="section-open">${grid(set(id))}</div>`}`)}</div>
-      <label class="field"><span>A word or a few</span><input name="phrase" maxlength="${limit}" value="${text}" placeholder="In your own words" enterkeyhint="done" autocomplete="off"></label>
-      <div class="choices lines">${s.lines.map(l => choice('pick-line', l, l, text === l))}<button type="button" class="choice quiet" data-do="ours">${icon('ui-pencil')}Change these</button></div>
+    body: html`<h3>Pictures</h3>
       ${up.length > 0 && html`<div class="preview ${up.length > 1 ? 'several' : ''}">${up.map((x, i) => html`<span class="shot">${x.startsWith('data:') ? html`<img src="${x}" alt="Your picture">` : html`<span class="picture" data-picture="${x}"></span>`}<button type="button" class="round" data-do="drop-picture" data-v="${i}" aria-label="Take ${up.length > 1 ? `picture ${i + 1}` : 'this picture'} out">${icon('ui-close')}</button></span>`)}</div>`}
       ${up.length < most ? html`<label class="file-button">${icon('ui-picture')}<span>${up.length ? `Add another (${up.length} of ${most})` : 'Add a picture or GIF'}</span><input type="file" accept="image/*" multiple data-file="fun"></label>${!up.length && html`<p class="hint">One is plenty. Up to three fit.</p>`}` : html`<p class="hint">That's all three. Take one out to swap it.</p>`}
       ${funDraft.working && html`<p class="hint">Getting it ready...</p>`}
       ${funDraft.problem && html`<p class="problem" role="alert">${funDraft.problem}</p>`}
-      ${s.pictures.length > 0 && html`<h3>Pictures</h3><p class="hint">Every picture stays in Looking back. Make one a sticker and you can both use it again.</p>
+      <label class="field"><span>A word or a few</span><input name="phrase" maxlength="${limit}" value="${text}" placeholder="In your own words" enterkeyhint="done" autocomplete="off"></label>
+      ${ours.length > 0 && html`<h3>Ours</h3><div class="stickers ours">${ours.map(p => html`<button type="button" class="choice pick" data-do="pick-ours" data-v="${p.id}" aria-label="One of our kept pictures, from ${shortDate(p.date)}" aria-pressed="${up.includes(p.id) ? 'true' : 'false'}"><span class="picture" data-picture="${p.id}"></span></button>`)}</div>`}
+      <h3>${first}</h3>${grid(set(''), 'few')}
+      <h3>More kinds of day</h3>
+      <div class="sections">${rest.filter(([id]) => set(id).length).map(([id, name]) => html`<button type="button" class="section" data-do="sticker-section" data-v="${id}" aria-expanded="${funDraft.section === id ? 'true' : 'false'}">${sticker(set(id)[0]!.id)}<span>${name}</span>${icon('ui-down')}</button>${funDraft.section === id && html`<div class="section-open">${grid(set(id))}</div>`}`)}</div>
+      <h3>Ready-made words</h3>
+      <div class="choices lines">${s.lines.map(l => choice('pick-line', l, l, text === l))}<button type="button" class="choice quiet" data-do="ours">${icon('ui-pencil')}Change these</button></div>
+      ${s.pictures.length > 0 && html`<h3>Earlier pictures</h3><p class="hint">Every picture stays in Looking back. Make one a sticker and you can both use it again.</p>
         <div class="gallery" data-scroll="gallery">${[...recent, ...ours].map(p => html`<figure data-who="${p.owner}"><span class="picture" data-picture="${p.id}"></span><figcaption>${p.owner === s.me ? 'You' : s.people[p.owner].name}, ${shortDate(p.date)}</figcaption>${choice('keep', `${p.id}|${p.keep ? '' : '1'}`, p.keep ? 'A sticker' : 'Make a sticker', p.keep)}</figure>`)}</div>`}`,
     foot: html`${s.fun[s.me] && html`<button class="plain-button" data-do="fun-clear" ${funDraft.sending ? 'disabled' : ''}>Take it down</button>`}<button class="main-button" data-do="fun-save" ${funDraft.sending || funDraft.working ? 'disabled' : ''}>${funDraft.sending || 'Put it up'}</button>`,
   };

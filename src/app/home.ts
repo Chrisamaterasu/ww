@@ -14,6 +14,7 @@ import { fills, fillsOf, saidOf, saidRows, weekFills, weekSays } from './say.ts'
 import { saying } from './saying.ts';
 import { moreTile } from './signs.ts';
 import { html, type Safe } from './html.ts';
+import { monthPanel } from './month.ts';
 import { timetablePanel } from './timetable.ts';
 import { icon, inChinese, labels, sticker, theme } from './theme.ts';
 import { demo } from './no-demo.ts';
@@ -128,6 +129,7 @@ export function plans(s: Snapshot, row: (e: Snapshot['entries'][number], d: stri
   const first = mondayOf(s.today), soon = s.open.filter(d => daysBetween(s.today, d) < 14);
   return html`<header class="scene page-top"><div class="top-line"><h1>Plans</h1><span class="top-right">${again}<button class="round" data-do="settings" aria-label="Settings">${icon('ui-gear')}</button></span></div></header>
     <main>
+      ${monthPanel(s, row)}
       ${plannerRow(s)}
       ${daysRow(s)}
       ${calendarRow(s)}

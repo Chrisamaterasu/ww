@@ -29,7 +29,7 @@ const words = (x: Slot, date: string) => [shortLabel(x.entry, labels(), date), x
 /** One plan on a line of its own: whose it is at the end, so nobody has to remember which side is whose. */
 function slot(s: Snapshot, x: Slot, date: string): Safe {
   const [what, ...more] = words(x, date), { owner } = x.entry;
-  return html`<span class="slot ${x.done ? 'done' : ''}" data-who="${owner}">${typeIcon(x.entry, date)}<span class="slot-text"><b>${what}</b>${more.map(m => html` <small>${m}</small>`)}</span>${x.entry.hidden && icon('ui-hidden')}<span class="whose">${owner === 'both' ? 'Together' : nameOf(s, owner)}</span></span>`;
+  return html`<button type="button" class="slot ${x.done ? 'done' : ''}" data-who="${owner}" data-do="entry" data-v="${x.entry.id}|${date}">${typeIcon(x.entry, date)}<span class="slot-text"><b>${what}</b>${more.map(m => html` <small>${m}</small>`)}</span>${x.entry.hidden && icon('ui-hidden')}<span class="whose">${owner === 'both' ? 'Together' : nameOf(s, owner)}</span></button>`;
 }
 
 export function timetablePanel(s: Snapshot): Safe {
@@ -57,7 +57,7 @@ export function timetablePanel(s: Snapshot): Safe {
     <div class="panel-top"><h2>${title}</h2><span class="pager">
       <button class="round" data-do="peek" data-v="-1" aria-label="Day before"${peek.ahead <= 0 && html` disabled`}>${icon('ui-left')}</button>
       <button class="round" data-do="peek" data-v="1" aria-label="Day after"${peek.ahead >= settings.today.daysAhead && html` disabled`}>${icon('ui-right')}</button></span></div>
-    <button class="timetable ${known && (rows.length || said.length) ? '' : 'plain'}" data-do="day" data-v="${date}" aria-label="${spoken}">${!known ? html`<span class="nothing">Needs a connection</span>`
-      : rows.length || said.length ? grid : html`<span class="nothing">Nothing on for either of you</span>`}</button>
+    <div class="timetable ${known && (rows.length || said.length) ? '' : 'plain'}"><button type="button" class="whole-day" data-do="day" data-v="${date}" aria-label="${spoken}"></button>${!known ? html`<span class="nothing">Needs a connection</span>`
+      : rows.length || said.length ? grid : html`<span class="nothing">Nothing on for either of you</span>`}</div>
   </section>`;
 }

@@ -154,6 +154,20 @@ main { padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gut
 .now-line { grid-column: 1 / -1; display: flex; align-items: center; height: var(--space-2); }
 .now-line::before { content: ""; width: var(--space-2); height: var(--space-2); border-radius: var(--round-pill); background: var(--accent); } .now-line i { flex: 1; height: calc(var(--edge) * 1.4); background: var(--accent); }
 
+/* A plan in the list opens itself. Anywhere else on it opens the day. */
+.timetable { position: relative; } .whole-day { position: absolute; inset: 0; border-radius: var(--round-m); } .timetable > :not(.whole-day) { position: relative; pointer-events: none; } .timetable button.slot { position: relative; pointer-events: auto; width: 100%; text-align: left; font: inherit; font-size: inherit; line-height: inherit; }
+.timetable button.slot::after { content: ""; position: absolute; inset: calc(var(--space-1) / -2) 0; }
+
+/* Month */
+.month { padding: var(--space-2) var(--space-2) var(--space-3); }
+.month-names, .month-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; } .month-names { font-size: var(--text-cell); color: var(--ink-soft); padding-bottom: var(--space-1); }
+.month-days button { min-width: 0; min-height: calc(var(--touch) * 1.05); display: grid; align-content: center; justify-items: center; gap: var(--space-1); border-radius: var(--round-m); line-height: 1; } .month-days b { font-weight: var(--weight-strong); }
+.month-days .today { background: var(--accent-soft); color: var(--accent-soft-ink); } .month-days [aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); } .month-days :is(:disabled, .beside):not([aria-pressed="true"]) { opacity: 0.5; }
+.day-dots { display: flex; align-items: center; gap: 0.2em; height: 0.8em; } .day-dots .icon, .month-key .icon { width: 0.95em; height: 0.95em; color: var(--accent); } .month-days [aria-pressed="true"] .icon { color: inherit; }
+.dot { width: 0.5em; height: 0.5em; border-radius: var(--round-pill); flex: none; } .dot[data-who="a"] { background: var(--person-a); } .dot[data-who="b"] { background: var(--person-b); } .month-days [aria-pressed="true"] .dot { background: currentColor; }
+.month-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-4); margin: var(--space-2) 0 0; font-size: var(--text-xs); } .month-key span { display: inline-flex; align-items: center; gap: var(--space-1); } .month .hint { margin: var(--space-2) var(--space-2) 0; text-align: center; }
+.month-day { padding-bottom: var(--space-3); } .month-day .main-button { width: 100%; margin-top: var(--space-2); }
+
 /* Week */
 .panel-top { display: flex; align-items: center; justify-content: space-between; padding-left: var(--space-2); }
 .pager { display: flex; } .pager .round { color: var(--ink-soft); }
@@ -303,6 +317,7 @@ button[aria-busy="true"] { opacity: 0.55; cursor: progress; }
 .kind { margin: 0; padding: 0 var(--space-4); text-align: center; text-wrap: balance; font-family: var(--font-note); font-size: var(--text-l); line-height: 1.2; }
 .types { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.6rem), 1fr)); gap: var(--space-2); }
 .type-choice { min-height: calc(var(--touch) * 1.45); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); background: var(--card); border: var(--edge) solid var(--card-edge); border-radius: var(--round-m); font-weight: var(--weight-strong); line-height: 1.15; } .type-choice .icon { color: var(--accent); width: 1.8em; height: 1.8em; }
+.my-day { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); } .type-choice.tall { flex-direction: column; justify-content: center; gap: var(--space-2); padding: var(--space-3) var(--space-1); text-align: center; } .tall :is(.icon, .sticker) { width: 2.4em; height: 2.4em; }
 .field { display: grid; gap: var(--space-1); } .field > span { font-size: var(--text-s); font-weight: var(--weight-strong); }
 .field input, .field textarea, .inline-form input { width: 100%; min-height: calc(var(--touch) + var(--space-1)); padding: var(--space-2) var(--space-3); border: var(--edge) solid var(--ink-soft); border-radius: var(--round-m); background: var(--card); font-size: max(var(--text-m), 16px); resize: none; } ::placeholder { color: var(--ink-soft); opacity: 0.75; }
 .inline-form { display: flex; gap: var(--space-2); } .inline-form .small-button { flex: none; white-space: nowrap; }
